@@ -596,11 +596,14 @@ extension FileListController: NSTableViewDataSource, NSTableViewDelegate {
         let id = column.identifier.rawValue
         if id == "name" {
             let cell = tableView.makeView(withIdentifier: NameCell.identifier, owner: nil) as? NameCell ?? NameCell()
-            cell.textField?.stringValue = item.displayName(showExtensions: showExtensions)
+            let name = item.displayName(showExtensions: showExtensions)
+            let terms = data.isSearch ? (model?.highlightTerms ?? []) : []
+            cell.textField?.attributedStringValue = NameCell.text(
+                name, bold: terms, wordStartsOnly: !(model?.searchOptions.matchInsideWords ?? false),
+                color: item.isMissing ? .tertiaryLabelColor : .labelColor)
             cell.imageView?.image = IconCache.icon(for: item)
             cell.alphaValue = isDimmed(item) ? 0.5 : 1
-            cell.textField?.textColor = item.isMissing ? .tertiaryLabelColor : .labelColor
-            cell.toolTip = item.isMissing ? "This item no longer exists." : nil
+            cell.toolTip = item.isMissing ? "This item no longer exists." : (data.isSearch ? item.name : nil)
             return cell
         }
         let cell = tableView.makeView(withIdentifier: TextCell.identifier, owner: nil) as? TextCell ?? TextCell()
@@ -956,6 +959,43 @@ final class NameCell: NSTableCellView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    /// The name, with each search word in bold so it's clear why it matched.
+    /// With `wordStartsOnly`, only places where a word starts are bold,
+    /// following the same rules as the search.
+    static func text(_ name: String, bold terms: [String], wordStartsOnly: Bool, color: NSColor) -> NSAttributedString {
+        let size = NSFont.systemFontSize
+        let s = NSMutableAttributedString(string: name, attributes: [.font: NSFont.systemFont(ofSize: size),
+                                                                     .foregroundColor: color])
+        guard !terms.isEmpty else { return s }
+        let ns = name as NSString
+        let bold = NSFont.boldSystemFont(ofSize: size)
+        for term in terms {
+            var from = 0
+            while from < ns.length {
+                let r = ns.range(of: term, options: [.caseInsensitive, .widthInsensitive],
+                                 range: NSRange(location: from, length: ns.length - from))
+                if r.location == NSNotFound || r.length == 0 { break }
+                if !wordStartsOnly || isWordStart(ns, r.location) {
+                    s.addAttribute(.font, value: bold, range: r)
+                }
+                from = r.location + r.length
+            }
+        }
+        return s
+    }
+
+    private static func isWordStart(_ s: NSString, _ i: Int) -> Bool {
+        guard i > 0 else { return true }
+        let prev = s.character(at: i - 1), cur = s.character(at: i)
+        func isDigit(_ c: unichar) -> Bool { c >= 48 && c <= 57 }
+        func isLower(_ c: unichar) -> Bool { c >= 97 && c <= 122 }
+        func isUpper(_ c: unichar) -> Bool { c >= 65 && c <= 90 }
+        if prev >= 0x80 || cur >= 0x80 { return true }                 // no spaces between words
+        if !(isDigit(prev) || isLower(prev) || isUpper(prev)) { return true }
+        if isDigit(prev) != isDigit(cur) { return true }                // "report2024"
+        return isLower(prev) && isUpper(cur)                           // camelCase
+    }
 }
 
 final class TextCell: NSTableCellView {

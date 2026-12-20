@@ -54,6 +54,7 @@ struct IndexSettings: View {
     @AppStorage(Pref.includeExternal) private var includeExternal = false
     @AppStorage(Pref.searchIncludeHidden) private var includeHidden = true
     @AppStorage(Pref.searchIncludeSystem) private var includeSystem = true
+    @AppStorage(Pref.searchInsideWords) private var insideWords = false
     @ViewState private var excluded: [String] = UserDefaults.standard.stringArray(forKey: Pref.excludedPaths) ?? []
     @ViewState private var selectedExclusion: String?
 
@@ -86,6 +87,7 @@ struct IndexSettings: View {
             Section("Search") {
                 Toggle("Include hidden files in results", isOn: $includeHidden)
                 Toggle("Include system and Library files in results", isOn: $includeSystem)
+                Toggle("Match text inside words (“plan” also finds “explanation”)", isOn: $insideWords)
                 Text("These are the defaults for new windows. Change them for one search from the filter menu in the search box.")
                     .font(.callout).foregroundStyle(.secondary)
             }
@@ -202,7 +204,7 @@ struct SearchTipsView: View {
     @Environment(\.dismiss) private var dismiss
 
     static let tips: [(String, String)] = [
-        ("report", "Names that contain “report”, anywhere on this Mac"),
+        ("report", "Names with a word that starts with “report”, anywhere on this Mac"),
         ("tax 2024", "Both words, in any order"),
         ("\"annual report\"", "The exact phrase"),
         ("invoice | receipt", "Either word (OR also works)"),
@@ -230,7 +232,7 @@ struct SearchTipsView: View {
                     }
                 }
             }
-            Text("To search inside files instead, choose “File contents (Spotlight)” from the filter menu.")
+            Text("A word matches where a word in the name starts: “plan” finds “Site Plan.pdf” and “floorPlan”, not “explanation”. Turn on Match Inside Words in the filter menu to match anywhere. To search inside files instead, choose “File contents (Spotlight)”.")
                 .font(.callout).foregroundStyle(.secondary)
             HStack {
                 Spacer()

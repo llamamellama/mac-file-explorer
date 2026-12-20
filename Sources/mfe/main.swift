@@ -14,7 +14,7 @@ import Foundation
 let args = Array(CommandLine.arguments.dropFirst())
 let cacheURL = IndexLocations.cliCacheURL
 let config = IndexConfiguration()
-let key: SymmetricKey? = try? IndexKeychain.key(account: "mfe-cli")
+let key: SymmetricKey? = try? IndexKeychain.key(account: "mfe-cli", replaceIfDenied: true)
 
 func fmtBytes(_ n: Int) -> String { ByteCountFormatter.string(fromByteCount: Int64(n), countStyle: .memory) }
 
@@ -73,6 +73,37 @@ case "search":
     for w in r.warnings { print("warning: \(w)") }
     for p in r.paths(limit: limit) { print(p) }
     print("— \(r.count) results in \(String(format: "%.1f", ms)) ms")
+
+case "check":
+    // Runs each search and checks every result's name with a separate, slow
+    // test, in every sort order. Prints any result that doesn't contain the term.
+    let terms = args.count > 1 ? Array(args.dropFirst()) : ["report", "budget", "invoice", "photo", "test", "2024", "readme", "plan", "a"]
+    let idx = build()
+    var bad = 0
+    for term in terms {
+        let needle = NameFolding.fold(term)
+        guard let r = SearchEngine.search(term, options: SearchOptions(), in: idx) else { continue }
+        for key in ResultSortKey.allCases {
+            let sorted = key == .relevance ? r : r.sorted(by: key, ascending: true, relevanceOrder: r.items)
+            var wrong: [String] = []
+            for i in 0..<sorted.count {
+                let name = sorted.info(at: i).name
+                if NameFolding.fold(name).withUnsafeBufferPointer({ h in
+                    needle.withUnsafeBufferPointer { n in memmem(h.baseAddress, h.count, n.baseAddress, n.count) == nil }
+                }) { wrong.append(name) }
+            }
+            if sorted.count != r.count { print("\(term) [\(key)]: \(sorted.count) results, expected \(r.count)") }
+            if !wrong.isEmpty {
+                bad += wrong.count
+                print("\(term) [\(key)]: \(wrong.count) of \(sorted.count) results lack the term, e.g. \(wrong.prefix(5))")
+            }
+        }
+        var anywhere = SearchOptions()
+        anywhere.matchInsideWords = true
+        let all = SearchEngine.search(term, options: anywhere, in: idx)?.count ?? 0
+        print("\(term): \(r.count) results checked (\(all) with Match Inside Words)")
+    }
+    print(bad == 0 ? "All results contain their term." : "\(bad) wrong results.")
 
 case "scan":
     for root in args.dropFirst() {

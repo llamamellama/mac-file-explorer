@@ -186,9 +186,11 @@ the place of Ctrl, and Option takes the place of Alt.
 | Operators | Words are AND; `OR` or `|`; `-word` or `NOT word`; `"exact phrase"` | Built |
 | Wildcards | `*` and `?` match the whole name, e.g. `*.pdf`, `IMG_????.jpg` | Built |
 | Path search | A term with `/` matches the full path, e.g. `projects/report` | Built |
-| Joined-up names | Each word matches anywhere in the name | Built |
+| Joined-up names | Each word matches separately, in any order | Built |
+| Word beginnings | As in Windows, a word matches where a word in the name starts: after a space or symbol, between letters and digits ("IMG2024"), or at a capital ("floorPlan"). Match Inside Words turns this off. Japanese and Chinese text matches anywhere | Built |
 | Japanese and accented names | Unicode normalization, case and width folding | Built |
-| Ranking | Exact names first, then names that start with the term, then your own files before system files | Built |
+| Ranking | The whole name first, then names that start with the term, then names where a word starts with it ("Test plan", "unit-tests", "MyTestCase"). With Match Inside Words, those matches ("latest") come last. Within each, your own files come before system files | Built |
+| Highlighting | Search words are bold in the Name column; hover a name to see it in full | Built |
 | Search file contents | Spotlight, as a separate mode | Built |
 | Recent searches | Search field menu | Later |
 
@@ -234,8 +236,10 @@ Windows tool "Everything" does.
 2. The longest plain term is found with `memmem` across the whole folded
    buffer, split across all CPU cores. This finds candidates very quickly.
 3. Each candidate is checked against the other terms, filters and scope.
-4. Results are scored: exact name, name starts with the term, word
-   boundary, and whether the file is in a user folder or a system folder.
+4. Results are scored by how the name matches (whole name, start of the
+   name, start of a word, inside a word), then by whether the file is in a
+   user folder or a system folder. Every place the term appears in a name
+   counts, so "latest test.txt" ranks as a word match.
 
 ### How it stays current
 

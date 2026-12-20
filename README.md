@@ -9,28 +9,21 @@ file and folder on the Mac in milliseconds, with the folder each one is in.
 Finder's Spotlight search skips system folders, hidden files and much more,
 and hides where files are.
 
-## Get it running
+## Install
 
-You need macOS 14 or later and the Xcode Command Line Tools
-(`xcode-select --install`). The full Xcode app isn't needed.
+1. Open `Mac-File-Explorer-1.0.dmg`. A window shows the app, the
+   Applications folder and an arrow between them.
+2. Drag **Mac File Explorer** onto **Applications**.
+3. Eject the "Mac File Explorer" disk in the Finder sidebar, and delete the
+   `.dmg` if you like.
+4. Open Mac File Explorer from Applications or Launchpad.
 
-```bash
-cd ~/Projects/mac-file-explorer
-```
-
-```bash
-scripts/build-app.sh
-```
-
-```bash
-open "dist/Mac File Explorer.app"
-```
-
-To copy the app into `~/Applications` as well:
-
-```bash
-scripts/build-app.sh --install
-```
+**On another Mac**, the first open shows a warning that Apple can't check
+the app, because this build isn't signed with an Apple Developer ID. Click
+**Done**, then go to System Settings › Privacy & Security, scroll down, and
+click **Open Anyway** next to Mac File Explorer. That's needed only once.
+A build signed with a Developer ID and notarized by Apple opens without the
+warning (see "Building" below).
 
 ### The first launch
 
@@ -51,13 +44,48 @@ Each run of `build-app.sh` gives the app a new ad hoc signature. macOS then
 treats it as a new app, so you need to allow Full Disk Access and the
 folders again.
 
+## Building
+
+You need macOS 14 or later and the Xcode Command Line Tools
+(`xcode-select --install`). The full Xcode app isn't needed.
+
+```bash
+cd ~/Projects/mac-file-explorer
+```
+
+To build the installer, `dist/Mac-File-Explorer-1.0.dmg` (this also builds
+the app):
+
+```bash
+scripts/make-dmg.sh
+```
+
+To build only the app, `dist/Mac File Explorer.app`:
+
+```bash
+scripts/build-app.sh
+```
+
+```bash
+open "dist/Mac File Explorer.app"
+```
+
+**For other Macs:** with an Apple Developer ID, set `SIGN_IDENTITY` to sign
+the app and the installer. Also set `NOTARY_PROFILE` to have Apple notarize
+it. Save the profile first with `xcrun notarytool store-credentials`. These
+two settings haven't been tested yet.
+
+```bash
+SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=notary scripts/make-dmg.sh
+```
+
 ## Searching
 
 Press ⌘F (or click the search box) and type. Results appear as you type.
 
 | Type | Finds |
 |---|---|
-| `report` | Names containing "report", anywhere on the Mac |
+| `report` | Names with a word starting with "report", anywhere on the Mac: "Quarterly Report.pdf", "report-draft", "MonthlyReport" |
 | `tax 2024` | Both words, in any order |
 | `"annual report"` | The exact phrase |
 | `invoice \| receipt` or `invoice OR receipt` | Either word |
@@ -71,10 +99,16 @@ Press ⌘F (or click the search box) and type. Results appear as you type.
 | `projects/notes` | A `/` matches the folder path as well |
 | `folder:src`, `file:readme` | Only folders, or only files |
 
+- **Word beginnings:** as in Windows, a word matches where a word in the
+  name starts, so "plan" finds "Site Plan.pdf" but not "explanation". Turn
+  on **Match Inside Words** to match anywhere. Japanese and Chinese text
+  always matches anywhere, since those names have no spaces.
 - **Filter menu:** the menu at the right of the search box sets the scope
-  (This Mac or the current folder). It also has Match Case, Match Full Path,
-  and hidden or system files, plus Kind, Date and Size menus that type the
-  filter for you.
+  (This Mac or the current folder). It also has Match Inside Words, Match
+  Case, Match Full Path, and hidden or system files, plus Kind, Date and Size
+  menus that type the filter for you.
+- **Bold words:** the matched words are bold in the Name column, and the
+  best matches come first.
 - **Contents:** "File contents (Spotlight)" in the same menu searches inside
   files instead of names.
 - **Results:** each result shows its folder. Press ⌥⌘R, or click the
@@ -133,6 +167,8 @@ The build also makes `mfe`. It keeps its own index and Keychain key.
 - `mfe build`: builds the index again.
 - `mfe search <query> [--in <folder>] [--case] [--limit N]`: searches.
 - `mfe bench`: times a fresh build and some sample searches.
+- `mfe check [words…]`: builds the index, runs each search, and confirms
+  every result's name contains the word, in every sort order.
 
 ## For developers
 

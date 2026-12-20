@@ -66,6 +66,22 @@ public struct SearchQuery: Sendable {
 
     public var isEmpty: Bool { groups.isEmpty && scopePath == nil }
 
+    /// The words a result's name was matched on, as typed, for highlighting.
+    /// Excluded words and filters aren't included; wildcards split a word into
+    /// its literal parts ("IMG_*.jpg" gives "IMG_" and ".jpg").
+    public var highlightTerms: [String] {
+        var out: [String] = []
+        for group in groups {
+            for atom in group where !atom.negated {
+                guard case let .text(_, exact, wildcard, field) = atom.test, field == .name else { continue }
+                let text = String(decoding: exact, as: UTF8.self)
+                let parts = wildcard ? text.split(whereSeparator: { $0 == "*" || $0 == "?" }).map(String.init) : [text]
+                for p in parts where !p.isEmpty && !out.contains(p) { out.append(p) }
+            }
+        }
+        return out
+    }
+
     public init() {}
 
     // MARK: - Parsing

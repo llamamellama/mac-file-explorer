@@ -169,6 +169,42 @@ func names(_ r: SearchResult?) -> [String] {
         let r = SearchEngine.search("ext:jpg;png;pdf", options: SearchOptions(), in: idx)!
         #expect(names(r.sorted(by: .name, ascending: true)) == ["beach.png", "IMG_0001.jpg", "IMG_0002.JPG", "Quarterly Report.pdf"])
     }
+
+    /// Relevance puts real word matches first and matches inside a word last.
+    @Test func relevanceRanksWordMatchesFirst() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("mfe-rank-\(UUID().uuidString)").resolvingSymlinksInPath()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let files = ["latest.txt", "contest-results.csv", "Test plan.docx", "test", "test.md",
+                     "unit-tests.log", "MyTestCase.swift", "report2024test.txt", "latest test notes.txt"]
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        for f in files { try Data("x".utf8).write(to: root.appendingPathComponent(f)) }
+        let idx = IndexBuilder.build(configuration: IndexConfiguration(roots: [root.path], hasFullDiskAccess: true))!
+        let wordMatches = [
+            "test", "test.md",                                    // the whole name
+            "Test plan.docx",                                     // starts with it
+            "unit-tests.log", "MyTestCase.swift", "report2024test.txt", "latest test notes.txt",  // a word starts with it
+        ]
+        // By default, as in Windows, a match inside a word doesn't count.
+        #expect(names(SearchEngine.search("test", options: SearchOptions(), in: idx)) == wordMatches)
+        // Match Inside Words adds those, ranked last.
+        var inside = SearchOptions()
+        inside.matchInsideWords = true
+        #expect(names(SearchEngine.search("test", options: inside, in: idx)) == wordMatches + ["latest.txt", "contest-results.csv"])
+        // Each word of a multi-word search follows the same rule.
+        #expect(names(SearchEngine.search("notes latest", options: SearchOptions(), in: idx)) == ["latest test notes.txt"])
+        #expect(names(SearchEngine.search("otes", options: SearchOptions(), in: idx)).isEmpty)
+        #expect(SearchQuery.parse("IMG_*.jpg tax -draft ext:pdf").highlightTerms == ["IMG_", ".jpg", "tax"])
+    }
+
+    /// Japanese and Chinese names have no spaces, so their words match anywhere.
+    @Test func scriptsWithoutSpacesMatchAnywhere() throws {
+        let t = try TempTree()
+        let idx = t.build()
+        #expect(names(SearchEngine.search("会見", options: SearchOptions(), in: idx)) == ["謝罪会見.m4a"])
+        #expect(names(SearchEngine.search("features", options: SearchOptions(), in: idx)) == ["Windows11Features.txt"])
+        #expect(names(SearchEngine.search("indows", options: SearchOptions(), in: idx)).isEmpty)
+    }
 }
 
 @Suite struct UpdateTests {

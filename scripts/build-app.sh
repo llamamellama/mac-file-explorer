@@ -4,7 +4,9 @@
 #   scripts/build-app.sh            build the app
 #   scripts/build-app.sh --install  also copy it to ~/Applications
 #
-# Needs only the Xcode Command Line Tools.
+# Needs only the Xcode Command Line Tools. It signs ad hoc, which suits this
+# Mac. To sign for other Macs, set SIGN_IDENTITY to a Developer ID, such as
+# SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)".
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -61,10 +63,13 @@ PLIST
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 echo "==> Signing with the Hardened Runtime"
-# Ad-hoc signature ("-"). The Hardened Runtime blocks code injection,
-# unsigned libraries and debugger attachment. No entitlements loosen it.
-codesign --force --options runtime --timestamp=none -s - "$APP/Contents/Resources/mfe"
-codesign --force --options runtime --timestamp=none -s - "$APP"
+# The Hardened Runtime blocks code injection, unsigned libraries and debugger
+# attachment. No entitlements loosen it. "-" is an ad hoc signature; a
+# Developer ID also gets a secure timestamp, which notarization requires.
+IDENTITY="${SIGN_IDENTITY:--}"
+if [[ "$IDENTITY" == "-" ]]; then TIMESTAMP="--timestamp=none"; else TIMESTAMP="--timestamp"; fi
+codesign --force --options runtime "$TIMESTAMP" -s "$IDENTITY" "$APP/Contents/Resources/mfe"
+codesign --force --options runtime "$TIMESTAMP" -s "$IDENTITY" "$APP"
 codesign --verify --strict --verbose=1 "$APP"
 codesign -dv "$APP" 2>&1 | grep -E 'flags|Identifier' || true
 

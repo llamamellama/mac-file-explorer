@@ -262,7 +262,7 @@ struct SearchHint: View {
             Image(systemName: "magnifyingglass.circle.fill").font(.system(size: 34)).foregroundStyle(Color.accentColor)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Find any file on this Mac").font(.title3.bold())
-                Text("Type part of a name in the search box (⌘F). Results appear as you type and show the folder each file is in. Try ext:pdf, kind:image, size:>100mb or dm:thisweek.")
+                Text("Type a word from a file's name in the search box (⌘F). Results appear as you type and show the folder each file is in. Try ext:pdf, kind:image, size:>100mb or dm:thisweek.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if !app.hasFullDiskAccess {

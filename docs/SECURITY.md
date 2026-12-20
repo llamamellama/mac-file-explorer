@@ -24,10 +24,11 @@ Nothing else is written, and nothing leaves the Mac.
 - **No plain copy on disk:** if the key can't be read or made, the app keeps
   the index in memory only. A file in an old format, or one this build
   can't read, is deleted at launch.
-- **No prompts:** the app reads the key without letting macOS show a
-  Keychain prompt. If macOS refuses (for example, after a rebuild changed
-  the app's signature), the app makes a new key under a new name. It then
-  builds a new index and replaces the old file.
+- **No prompts:** the app turns off Keychain prompts while it reads the
+  key, so macOS never asks for your password. If macOS refuses (for example,
+  after a rebuild changed the app's signature), the app deletes that key if
+  macOS allows, or else picks a new name. It then makes a new key, builds a
+  new index, and replaces the old file.
 
 ## The index folder is private
 
@@ -55,7 +56,10 @@ It only accepts `smb`, `afp`, `nfs`, `ftp`, `cifs` and `vnc` addresses.
 - no debugger attachment.
 
 The build is signed ad hoc, which suits running it on your own Mac. To give
-it to other people, sign it with a Developer ID certificate and notarize it.
+it to other people, sign it with a Developer ID and have Apple notarize it.
+`scripts/make-dmg.sh` does both when `SIGN_IDENTITY` and `NOTARY_PROFILE`
+are set (see the README). Until then, Gatekeeper warns on the first open
+on other Macs.
 
 The app is **not sandboxed**. A file explorer has to browse and search the
 whole disk, and the App Sandbox would limit it to folders you pick one by one.
@@ -105,5 +109,5 @@ rm -rf ~/Library/Application\ Support/MacFileExplorer
 security delete-generic-password -s "MacFileExplorer index key"
 ```
 
-Run the second command again until it reports that no item was found. The
-app may have made more than one key.
+Run the second command again until it reports that no item was found. Older
+builds may have left more than one key.

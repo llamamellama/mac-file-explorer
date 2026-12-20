@@ -16,6 +16,7 @@ enum Pref {
     static let includeExternal = "includeExternalVolumes"
     static let searchIncludeHidden = "searchIncludeHidden"
     static let searchIncludeSystem = "searchIncludeSystem"
+    static let searchInsideWords = "searchMatchInsideWords"
     static let hiddenColumns = "hiddenColumns"
     static let didOnboard = "didOnboard"
     static let keyAccount = "indexKeyAccount"
@@ -30,6 +31,7 @@ enum Pref {
             includeExternal: false,
             searchIncludeHidden: true,
             searchIncludeSystem: true,
+            searchInsideWords: false,
             hiddenColumns: ["created", "ext"],
         ])
     }
@@ -133,7 +135,8 @@ final class AppModel {
         let defaults = UserDefaults.standard
         let account = defaults.string(forKey: Pref.keyAccount) ?? "index-key-1"
         do {
-            let key = try IndexKeychain.key(account: account)
+            // A key made by an earlier build can't be read; replace it.
+            let key = try IndexKeychain.key(account: account, replaceIfDenied: true)
             defaults.set(account, forKey: Pref.keyAccount)
             return key
         } catch IndexKeychain.Failure.accessDenied {

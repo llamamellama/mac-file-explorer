@@ -7,6 +7,10 @@ public struct SearchOptions: Sendable, Equatable {
     public var includeHidden = true
     /// Include system folders, ~/Library and the inside of app bundles.
     public var includeSystem = true
+    /// Let a word match inside another word ("plan" finds "explanation").
+    /// Off: a word must start the name or a word in it, as in Windows.
+    /// Text in scripts without spaces (Japanese, Chinese) matches anywhere.
+    public var matchInsideWords = false
     /// Limit results to this folder and everything below it.
     public var scopePath: String?
 
@@ -255,6 +259,7 @@ final class CompiledQuery {
     let useFolded: Bool
     let includeHidden: Bool
     let includeSystem: Bool
+    let wordStartsOnly: Bool
     var scope: Int32?
     private(set) var driver: Driver?
     private(set) var primary: UnsafeBufferPointer<UInt8>?
@@ -273,6 +278,7 @@ final class CompiledQuery {
         useFolded = !options.matchCase
         includeHidden = options.includeHidden
         includeSystem = options.includeSystem
+        wordStartsOnly = !options.matchInsideWords
 
         var flat: [Atom] = []
         var starts: [Int] = []
@@ -338,7 +344,8 @@ final class CompiledQuery {
                 let pattern = options.matchCase ? exact : folded
                 let literal = wildcard ? CompiledQuery.longestLiteral(pattern) : pattern
                 if !literal.isEmpty && literal.count > (driverInfo?.literal.count ?? 0) {
-                    driverInfo = (literal, gi, !wildcard)
+                    // A hit proves the group matched only when any position counts.
+                    driverInfo = (literal, gi, !wildcard && options.matchInsideWords)
                 }
                 if primaryBytes == nil && !wildcard { primaryBytes = pattern }
             }
@@ -378,6 +385,7 @@ struct Matcher {
     let useFolded: Bool
     let includeHidden: Bool
     let includeSystem: Bool
+    let wordStartsOnly: Bool
     let scope: Int32
     let primary: UnsafeBufferPointer<UInt8>
     let entries: UnsafeMutablePointer<IndexEntry>
@@ -398,6 +406,7 @@ struct Matcher {
         useFolded = q.useFolded
         includeHidden = q.includeHidden
         includeSystem = q.includeSystem
+        wordStartsOnly = q.wordStartsOnly
         scope = q.scope ?? -1
         primary = q.primary ?? UnsafeBufferPointer(start: nil, count: 0)
         entries = index.entries.base
@@ -519,24 +528,84 @@ struct Matcher {
             if cur != scope { return nil }
         }
 
-        // Score: exact name 16, user location 8, starts with 4, word start 2.
-        var score: UInt64 = 0
-        if e.flags & EntryFlags.lowPriority.rawValue == 0 { score += 8 }
+        // Score: how well the name matches comes first (exact 24, starts with
+        // the term 16, a word starts with it 8, only inside a word 0), then
+        // whether it's the user's own file (4) rather than a system file.
+        var score: UInt64 = e.flags & EntryFlags.lowPriority.rawValue == 0 ? 4 : 0
         if let p = primary.baseAddress, primary.count > 0 {
-            let name = nameSlice(e)
-            if primary.count <= name.count, let r = memmem(name.baseAddress!, name.count, p, primary.count) {
-                let pos = UnsafeRawPointer(r) - UnsafeRawPointer(name.baseAddress!)
-                if pos == 0 {
-                    score += 4
-                    if name.count == primary.count || name[primary.count] == UInt8(ascii: ".") { score += 16 }
-                } else if !Matcher.isWordByte(name[pos - 1]) {
-                    score += 2
-                }
-            }
+            score += UInt64(matchQuality(e, p, primary.count)) * 8
         }
         let nameLen = UInt64(min(Int(e.nameLen), 255))
         return ((31 - score) << 40) | (nameLen << 32) | UInt64(UInt32(i))
     }
+
+    /// 3: the whole name, or the name before its extension. 2: the name starts
+    /// with the term. 1: a word in the name starts with it ("Test plan",
+    /// "unit-tests", "MyTestCase", "IMG2024"). 0: only inside a word ("latest").
+    /// Every place the term appears counts, so "latest test" scores 1.
+    @inline(__always)
+    func matchQuality(_ e: IndexEntry, _ p: UnsafePointer<UInt8>, _ n: Int) -> Int {
+        let name = nameSlice(e)
+        guard n > 0, n <= name.count, let base = name.baseAddress else { return 0 }
+        if memcmp(base, p, n) == 0 {
+            return name.count == n || name[n] == UInt8(ascii: ".") ? 3 : 2
+        }
+        let exact = exactAligned(e, name)
+        var start = 1
+        while start + n <= name.count {
+            guard let r = memmem(base + start, name.count - start, p, n) else { break }
+            let pos = UnsafeRawPointer(r) - UnsafeRawPointer(base)
+            if Matcher.isWordStart(name, exact, pos) { return 1 }
+            start = pos + 1
+        }
+        return 0
+    }
+
+    /// Whether `needle` starts the name or one of the words in it.
+    @inline(__always)
+    func containsAtWordStart(_ e: IndexEntry, _ name: UnsafeBufferPointer<UInt8>,
+                             _ needle: UnsafeBufferPointer<UInt8>) -> Bool {
+        let n = needle.count
+        guard n > 0 else { return true }
+        guard n <= name.count, let base = name.baseAddress, let p = needle.baseAddress else { return false }
+        let exact = exactAligned(e, name)
+        var start = 0
+        while start + n <= name.count {
+            guard let r = memmem(base + start, name.count - start, p, n) else { return false }
+            let pos = UnsafeRawPointer(r) - UnsafeRawPointer(base)
+            if pos == 0 || Matcher.isWordStart(name, exact, pos) { return true }
+            start = pos + 1
+        }
+        return false
+    }
+
+    /// The exact name, which shows capital letters for camelCase, when its
+    /// bytes line up with `name` (folding kept the length). Otherwise nil.
+    @inline(__always)
+    func exactAligned(_ e: IndexEntry, _ name: UnsafeBufferPointer<UInt8>) -> UnsafeBufferPointer<UInt8>? {
+        if !useFolded { return name }
+        guard e.nameLen == e.foldLen else { return nil }
+        return UnsafeBufferPointer(start: namesBase + Int(e.nameOff), count: Int(e.nameLen))
+    }
+
+    @inline(__always) static func isWordStart(_ name: UnsafeBufferPointer<UInt8>,
+                                              _ exact: UnsafeBufferPointer<UInt8>?, _ pos: Int) -> Bool {
+        let prev = name[pos - 1], cur = name[pos]
+        if !isWordByte(prev) { return true }
+        // Japanese, Chinese and other text outside ASCII has no spaces between
+        // words, so it counts as a word start anywhere.
+        if prev >= 0x80 || cur >= 0x80 { return true }
+        // Between letters and digits: "report2024", "IMG2024".
+        if isDigit(prev) != isDigit(cur) { return true }
+        // camelCase: "MyReport".
+        if let x = exact, pos < x.count {
+            let a = x[pos - 1], b = x[pos]
+            if a >= 97 && a <= 122 && b >= 65 && b <= 90 { return true }
+        }
+        return false
+    }
+
+    @inline(__always) static func isDigit(_ b: UInt8) -> Bool { b >= 48 && b <= 57 }
 
     @inline(__always) static func isWordByte(_ b: UInt8) -> Bool {
         (b >= 97 && b <= 122) || (b >= 65 && b <= 90) || (b >= 48 && b <= 57) || b >= 0x80
@@ -547,7 +616,8 @@ struct Matcher {
         switch a.op {
         case .name:
             let name = nameSlice(e)
-            return a.wildcard ? Matcher.glob(a.pattern, name) : Matcher.contains(name, a.pattern)
+            if a.wildcard { return Matcher.glob(a.pattern, name) }
+            return wordStartsOnly ? containsAtWordStart(e, name, a.pattern) : Matcher.contains(name, a.pattern)
         case .path:
             let path = buildPath(i)
             return a.wildcard ? Matcher.glob(a.pattern, path) : Matcher.contains(path, a.pattern)

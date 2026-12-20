@@ -48,6 +48,8 @@ final class ExplorerModel {
     private(set) var searchSummary = ""
     private(set) var searchWarnings: [String] = []
     private(set) var isSearchRunning = false
+    /// Search words to show in bold in result names.
+    private(set) var highlightTerms: [String] = []
     private var relevanceResult: SearchResult?
     private var searchFlag: CancellationFlag?
     private var spotlight: SpotlightSearch?
@@ -79,6 +81,7 @@ final class ExplorerModel {
         showExtensions = d.bool(forKey: Pref.showExtensions)
         searchOptions.includeHidden = d.bool(forKey: Pref.searchIncludeHidden)
         searchOptions.includeSystem = d.bool(forKey: Pref.searchIncludeSystem)
+        searchOptions.matchInsideWords = d.bool(forKey: Pref.searchInsideWords)
         load()
     }
 
@@ -367,6 +370,7 @@ final class ExplorerModel {
         spotlight?.stop()
         spotlight = nil
         searchText = ""
+        highlightTerms = []
         relevanceResult = nil
         searchSummary = ""
         searchWarnings = []
@@ -395,6 +399,7 @@ final class ExplorerModel {
         }
         lastSearchTime = Date()
         lastSearchIndexVersion = AppModel.shared.indexVersion
+        highlightTerms = SearchQuery.parse(text).highlightTerms
 
         if searchMode == .contents {
             runSpotlight(text)

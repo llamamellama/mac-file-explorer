@@ -358,6 +358,7 @@ struct SearchBox: View {
         .onChange(of: model.searchOptions) { _, opts in
             UserDefaults.standard.set(opts.includeHidden, forKey: Pref.searchIncludeHidden)
             UserDefaults.standard.set(opts.includeSystem, forKey: Pref.searchIncludeSystem)
+            UserDefaults.standard.set(opts.matchInsideWords, forKey: Pref.searchInsideWords)
             model.runSearch()
         }
     }
@@ -380,6 +381,7 @@ struct SearchOptionsMenu: View {
             .pickerStyle(.inline)
             Divider()
             Toggle("Match Case", isOn: $model.searchOptions.matchCase)
+            Toggle("Match Inside Words", isOn: $model.searchOptions.matchInsideWords)
             Toggle("Match Full Path", isOn: $model.searchOptions.matchPath)
             Toggle("Include Hidden Files", isOn: $model.searchOptions.includeHidden)
             Toggle("Include System and Library Files", isOn: $model.searchOptions.includeSystem)
