@@ -1,0 +1,557 @@
+import AppKit
+import ExplorerCore
+import Observation
+import SwiftUI
+
+enum SearchScope: String, CaseIterable, Identifiable {
+    case thisMac, currentFolder
+    var id: String { rawValue }
+}
+
+enum SearchMode: String, CaseIterable, Identifiable {
+    case names, contents
+    var id: String { rawValue }
+    var title: String { self == .names ? "File and folder names" : "File contents (Spotlight)" }
+}
+
+/// The state of one explorer window (one tab).
+@MainActor @Observable
+final class ExplorerModel {
+    // MARK: Navigation
+    private(set) var location: Location
+    private(set) var backStack: [Location] = []
+    private(set) var forwardStack: [Location] = []
+
+    // MARK: Contents
+    private(set) var items: [FileItem] = []
+    private(set) var listData: ListData = .empty
+    private(set) var loadError: String?
+    private(set) var isLoading = false
+    var selectedRows = IndexSet()
+
+    // MARK: View
+    var viewMode: ViewMode
+    var sortKey: SortKey = .name
+    var sortAscending = true
+    var searchSortKey: SortKey = .relevance
+    var searchSortAscending = true
+    var groupBy: GroupBy = .none
+    var showHidden: Bool
+    var showExtensions: Bool
+    var pane: DetailPane = .none
+
+    // MARK: Search
+    var searchText = ""
+    var searchScope: SearchScope = .thisMac
+    var searchMode: SearchMode = .names
+    var searchOptions = SearchOptions()
+    private(set) var searchSummary = ""
+    private(set) var searchWarnings: [String] = []
+    private(set) var isSearchRunning = false
+    private var relevanceResult: SearchResult?
+    private var searchFlag: CancellationFlag?
+    private var spotlight: SpotlightSearch?
+    private var lastSearchIndexVersion = -1
+    private var lastSearchTime = Date.distantPast
+
+    // MARK: UI requests
+    var addressEditing = false
+    var focusSearchToken = 0
+    var propertiesTarget: PropertiesTarget?
+    weak var window: NSWindow?
+    weak var list: FileListController?
+
+    private var watcher: FolderWatcher?
+    private var loadGeneration = 0
+    private var reloadScheduled = false
+
+    struct PropertiesTarget: Identifiable {
+        let id = UUID()
+        let urls: [URL]
+    }
+
+    init(start: Location? = nil) {
+        Pref.register()
+        let d = UserDefaults.standard
+        location = start ?? AppModel.startLocation()
+        viewMode = ViewMode(rawValue: d.string(forKey: Pref.defaultView) ?? "") ?? .details
+        showHidden = d.bool(forKey: Pref.showHidden)
+        showExtensions = d.bool(forKey: Pref.showExtensions)
+        searchOptions.includeHidden = d.bool(forKey: Pref.searchIncludeHidden)
+        searchOptions.includeSystem = d.bool(forKey: Pref.searchIncludeSystem)
+        load()
+    }
+
+    // MARK: - Derived state
+
+    var isSearching: Bool { !trimmedSearch.isEmpty }
+    var trimmedSearch: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
+    var currentFolder: URL? { location.url }
+    /// The folder new items and pastes go into (not while searching).
+    var targetFolder: URL? { isSearching ? nil : currentFolder }
+
+    var title: String {
+        if isSearching { return "Search: \(trimmedSearch)" }
+        return location.title
+    }
+
+    var selectedURLs: [URL] { listData.urls(selectedRows) }
+    var selectedItems: [FileItem] { listData.items(selectedRows) }
+    var singleSelection: FileItem? { selectedRows.count == 1 ? listData.item(selectedRows.first!) : nil }
+    var canGoBack: Bool { !backStack.isEmpty || isSearching }
+    var canGoForward: Bool { !forwardStack.isEmpty }
+    var canGoUp: Bool { location != .thisMac }
+
+    var undoManager: UndoManager? { window?.undoManager }
+
+    // MARK: - Navigation
+
+    func navigate(to loc: Location, select: [URL] = []) {
+        let leavingSearch = isSearching
+        if leavingSearch { clearSearch(reload: false) }
+        if loc == location {
+            reload(select: select)
+            return
+        }
+        backStack.append(location)
+        if backStack.count > 100 { backStack.removeFirst() }
+        forwardStack.removeAll()
+        location = loc
+        load(select: select)
+    }
+
+    func navigate(to url: URL, select: [URL] = []) {
+        navigate(to: .folder(url.standardizedFileURL), select: select)
+    }
+
+    func goBack() {
+        if isSearching {
+            clearSearch()
+            return
+        }
+        guard let prev = backStack.popLast() else { return }
+        let from = location
+        forwardStack.append(location)
+        location = prev
+        load(select: from.url.map { [$0] } ?? [])
+    }
+
+    func goForward() {
+        guard let next = forwardStack.popLast() else { return }
+        backStack.append(location)
+        location = next
+        load()
+    }
+
+    /// Up one level, selecting the folder we came from (as Windows does).
+    func goUp() {
+        guard case let .folder(url) = location else { return }
+        if url.path == "/" || url.pathComponents.count <= 1 {
+            navigate(to: .thisMac)
+        } else if url.path.hasPrefix("/Volumes/") && url.pathComponents.count == 3 {
+            navigate(to: .thisMac)
+        } else {
+            navigate(to: url.deletingLastPathComponent(), select: [url])
+        }
+    }
+
+    func refresh() {
+        if isSearching { runSearch(force: true) } else { reload(select: selectedURLs) }
+    }
+
+    /// Typed into the address bar. Accepts ~, ~/Downloads, absolute paths,
+    /// "This Mac", and a path to a file (opens its folder and selects it).
+    @discardableResult
+    func go(toPath raw: String) -> Bool {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty { return false }
+        if text.caseInsensitiveCompare("This Mac") == .orderedSame {
+            navigate(to: .thisMac)
+            return true
+        }
+        var path = SearchQuery.expandPath(text)
+        if path.hasPrefix("file://"), let u = URL(string: path) { path = u.path }
+        if !path.hasPrefix("/") {
+            guard let base = currentFolder else { return false }
+            path = base.appendingPathComponent(path).path
+        }
+        let url = URL(fileURLWithPath: path).standardizedFileURL
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) else { return false }
+        if isDir.boolValue && !NSWorkspace.shared.isFilePackage(atPath: url.path) {
+            navigate(to: url)
+        } else {
+            navigate(to: url.deletingLastPathComponent(), select: [url])
+        }
+        return true
+    }
+
+    // MARK: - Loading
+
+    private func load(select: [URL] = []) {
+        watcher = nil
+        selectedRows = []
+        loadError = nil
+        guard case let .folder(url) = location else {
+            items = []
+            setListData(.empty)
+            return
+        }
+        isLoading = true
+        loadGeneration += 1
+        let generation = loadGeneration
+        let hidden = showHidden
+        Task.detached(priority: .userInitiated) {
+            let result = Result { try FolderLoader.load(url, showHidden: hidden) }
+            await MainActor.run {
+                guard generation == self.loadGeneration else { return }
+                self.isLoading = false
+                switch result {
+                case let .success(list):
+                    self.items = list
+                    self.loadError = nil
+                case let .failure(error):
+                    self.items = []
+                    self.loadError = error.localizedDescription
+                }
+                if !self.isSearching { self.rebuildListData(select: select) }
+                self.watcher = FolderWatcher(url: url) { [weak self] in self?.scheduleReload() }
+            }
+        }
+    }
+
+    func reload(select: [URL]? = nil, rename: URL? = nil) {
+        guard case let .folder(url) = location else { return }
+        let keep = select ?? selectedURLs
+        loadGeneration += 1
+        let generation = loadGeneration
+        let hidden = showHidden
+        Task.detached(priority: .userInitiated) {
+            let result = Result { try FolderLoader.load(url, showHidden: hidden) }
+            await MainActor.run {
+                guard generation == self.loadGeneration else { return }
+                switch result {
+                case let .success(list):
+                    self.items = list
+                    self.loadError = nil
+                case let .failure(error):
+                    self.items = []
+                    self.loadError = error.localizedDescription
+                }
+                if !self.isSearching {
+                    self.rebuildListData(select: keep)
+                    if let rename, let row = self.listData.row(of: rename) { self.list?.beginRename(row: row) }
+                }
+            }
+        }
+    }
+
+    private func scheduleReload() {
+        guard !reloadScheduled else { return }
+        reloadScheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self else { return }
+            self.reloadScheduled = false
+            if self.list?.isRenaming != true { self.reload() }
+        }
+    }
+
+    /// Re-sorts and re-groups the folder listing.
+    func rebuildListData(select: [URL] = []) {
+        let data = ListData.folder(items, sort: sortKey == .relevance || sortKey == .folder ? .name : sortKey,
+                                   ascending: sortAscending,
+                                   foldersFirst: UserDefaults.standard.bool(forKey: Pref.foldersFirst),
+                                   groupBy: groupBy)
+        setListData(data, select: select)
+    }
+
+    private func setListData(_ data: ListData, select: [URL] = []) {
+        listData = data
+        selectedRows = IndexSet(select.compactMap { data.row(of: $0) })
+        list?.show(data, selection: selectedRows)
+    }
+
+    // MARK: - Sorting and view
+
+    func setSort(_ key: SortKey, ascending: Bool? = nil) {
+        if isSearching {
+            if searchSortKey == key, ascending == nil { searchSortAscending.toggle() } else {
+                searchSortKey = key
+                searchSortAscending = ascending ?? (key != .modified && key != .size)
+            }
+            applySearchSort()
+        } else {
+            if sortKey == key, ascending == nil { sortAscending.toggle() } else {
+                sortKey = key
+                sortAscending = ascending ?? true
+            }
+            rebuildListData(select: selectedURLs)
+        }
+    }
+
+    var activeSortKey: SortKey { isSearching ? searchSortKey : sortKey }
+    var activeSortAscending: Bool { isSearching ? searchSortAscending : sortAscending }
+
+    func setGroupBy(_ g: GroupBy) {
+        groupBy = g
+        if !isSearching { rebuildListData(select: selectedURLs) }
+    }
+
+    func setViewMode(_ mode: ViewMode) {
+        viewMode = mode
+    }
+
+    func toggleHidden() {
+        showHidden.toggle()
+        UserDefaults.standard.set(showHidden, forKey: Pref.showHidden)
+        reload()
+    }
+
+    func toggleExtensions() {
+        showExtensions.toggle()
+        UserDefaults.standard.set(showExtensions, forKey: Pref.showExtensions)
+        list?.refreshVisible()
+    }
+
+    func togglePane(_ p: DetailPane) {
+        pane = pane == p ? .none : p
+    }
+
+    // MARK: - Opening
+
+    func open(row: Int, inNewTab: Bool = false) {
+        guard row >= 0 && row < listData.count else { return }
+        open(listData.item(row), inNewTab: inNewTab)
+    }
+
+    func open(_ item: FileItem, inNewTab: Bool = false) {
+        var target = item.url
+        if item.isAlias, let resolved = try? URL(resolvingAliasFileAt: item.url) { target = resolved }
+        var isDir: ObjCBool = false
+        let exists = FileManager.default.fileExists(atPath: target.path, isDirectory: &isDir)
+        if !exists {
+            showAlert("“\(item.name)” can't be found. It may have been moved or deleted.")
+            return
+        }
+        if isDir.boolValue && !NSWorkspace.shared.isFilePackage(atPath: target.path) {
+            if inNewTab { TabCoordinator.openTab(path: target.path, from: window) } else { navigate(to: target) }
+        } else {
+            NSWorkspace.shared.open(target)
+        }
+    }
+
+    func openSelection() {
+        let items = selectedItems
+        guard !items.isEmpty else { return }
+        let folders = items.filter(\.isFolder)
+        let files = items.filter { !$0.isFolder }
+        for f in files { open(f) }
+        if let first = folders.first {
+            for extra in folders.dropFirst() { TabCoordinator.openTab(path: extra.url.path, from: window) }
+            open(first)
+        }
+    }
+
+    /// For search results: open the folder that holds the item and select it.
+    func openFileLocation() {
+        guard let item = singleSelection ?? selectedItems.first else { return }
+        navigate(to: item.parent, select: [item.url])
+    }
+
+    // MARK: - Search
+
+    func focusSearch() { focusSearchToken += 1 }
+
+    func clearSearch(reload: Bool = true) {
+        searchFlag?.cancel()
+        spotlight?.stop()
+        spotlight = nil
+        searchText = ""
+        relevanceResult = nil
+        searchSummary = ""
+        searchWarnings = []
+        isSearchRunning = false
+        if reload { rebuildListData() }
+    }
+
+    var searchScopePath: String? {
+        guard searchScope == .currentFolder, let url = currentFolder else { return nil }
+        return url.path
+    }
+
+    var searchPlaceholder: String {
+        if searchScope == .currentFolder, location != .thisMac { return "Search \(location.title)" }
+        return "Search This Mac"
+    }
+
+    /// Runs the search for the current text. Called as the user types.
+    func runSearch(force: Bool = false) {
+        searchFlag?.cancel()
+        spotlight?.stop()
+        let text = trimmedSearch
+        guard !text.isEmpty else {
+            if relevanceResult != nil || listData.isSearch { clearSearch() }
+            return
+        }
+        lastSearchTime = Date()
+        lastSearchIndexVersion = AppModel.shared.indexVersion
+
+        if searchMode == .contents {
+            runSpotlight(text)
+            return
+        }
+        let service = AppModel.shared.indexService
+        guard service.index != nil else {
+            searchSummary = "The index is still being built. Results appear when it's ready."
+            relevanceResult = nil
+            setListData(ListData(source: .urls([])))
+            return
+        }
+        var opts = searchOptions
+        opts.scopePath = searchScopePath
+        let flag = CancellationFlag()
+        searchFlag = flag
+        isSearchRunning = true
+        let sortKey = searchSortKey, ascending = searchSortAscending
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard let result = service.search(text, options: opts, cancel: flag) else { return }
+            let display = sortKey == .relevance && ascending ? result : result.sorted(by: sortKey.resultSortKey, ascending: ascending)
+            DispatchQueue.main.async {
+                guard !flag.isCancelled else { return }
+                self.isSearchRunning = false
+                self.relevanceResult = result
+                self.searchWarnings = result.warnings
+                self.searchSummary = "\(Format.count(result.count)) results in \(String(format: "%.2f", result.elapsed)) s"
+                self.setListData(ListData(source: .index(display)))
+            }
+        }
+    }
+
+    private func applySearchSort() {
+        guard let base = relevanceResult else {
+            if case let .urls(urls) = listData.source { sortURLResults(urls) }
+            return
+        }
+        let key = searchSortKey, ascending = searchSortAscending
+        isSearchRunning = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            let sorted = base.sorted(by: key.resultSortKey, ascending: ascending, relevanceOrder: base.items)
+            DispatchQueue.main.async {
+                self.isSearchRunning = false
+                guard self.relevanceResult === base else { return }
+                self.setListData(ListData(source: .index(sorted)))
+            }
+        }
+    }
+
+    private func sortURLResults(_ urls: [URL]) {
+        let items = urls.map { FileItem(url: $0) }
+        let key = searchSortKey == .relevance ? SortKey.name : searchSortKey
+        let sorted = items.sorted {
+            let r = ListData.compare($0, $1, by: key)
+            return searchSortAscending ? r == .orderedAscending : r == .orderedDescending
+        }
+        setListData(ListData(source: .urls(sorted.map(\.url))))
+    }
+
+    private func runSpotlight(_ text: String) {
+        isSearchRunning = true
+        relevanceResult = nil
+        let scope = searchScope == .currentFolder ? currentFolder : nil
+        spotlight = SpotlightSearch(text: text, scope: scope) { [weak self] urls, elapsed in
+            guard let self, self.trimmedSearch == text else { return }
+            self.isSearchRunning = false
+            self.searchWarnings = []
+            self.searchSummary = "\(Format.count(urls.count)) Spotlight results in \(String(format: "%.1f", elapsed)) s"
+            self.setListData(ListData(source: .urls(urls)))
+        }
+    }
+
+    /// Re-runs a name search when the index changed, unless the user is in
+    /// the middle of something.
+    func indexDidChange(version: Int) {
+        guard isSearching, searchMode == .names, version != lastSearchIndexVersion else { return }
+        let indexWasMissing = relevanceResult == nil
+        guard indexWasMissing || (selectedRows.isEmpty && list?.isRenaming != true
+                                  && Date().timeIntervalSince(lastSearchTime) > 3) else { return }
+        runSearch()
+    }
+
+    func insertSearchFilter(_ filter: String) {
+        var t = searchText
+        if !t.isEmpty && !t.hasSuffix(" ") { t += " " }
+        searchText = t + filter + " "
+        focusSearch()
+    }
+
+    // MARK: - Messages
+
+    func showAlert(_ message: String, info: String? = nil) {
+        let alert = NSAlert()
+        alert.messageText = message
+        if let info { alert.informativeText = info }
+        if let window { alert.beginSheetModal(for: window) } else { alert.runModal() }
+    }
+}
+
+// MARK: - Folder watching
+
+/// Calls back when a folder's entries change (added, removed, renamed).
+final class FolderWatcher {
+    private var source: DispatchSourceFileSystemObject?
+
+    init?(url: URL, onChange: @escaping @MainActor () -> Void) {
+        let fd = open(url.path, O_EVTONLY)
+        guard fd >= 0 else { return nil }
+        let s = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .delete, .rename, .link],
+                                                          queue: .main)
+        s.setEventHandler { MainActor.assumeIsolated { onChange() } }
+        s.setCancelHandler { close(fd) }
+        s.resume()
+        source = s
+    }
+
+    deinit { source?.cancel() }
+}
+
+// MARK: - Spotlight
+
+/// File-content search through Spotlight.
+@MainActor
+final class SpotlightSearch: NSObject {
+    private let query = NSMetadataQuery()
+    private let completion: ([URL], TimeInterval) -> Void
+    private let start = Date()
+    private var observer: NSObjectProtocol?
+
+    init(text: String, scope: URL?, completion: @escaping ([URL], TimeInterval) -> Void) {
+        self.completion = completion
+        super.init()
+        query.predicate = NSPredicate(format: "(kMDItemTextContent CONTAINS[cd] %@) OR (kMDItemFSName CONTAINS[cd] %@)", text, text)
+        query.searchScopes = scope.map { [$0] } ?? [NSMetadataQueryLocalComputerScope]
+        observer = NotificationCenter.default.addObserver(forName: .NSMetadataQueryDidFinishGathering, object: query,
+                                                          queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.finish() }
+        }
+        query.start()
+    }
+
+    private func finish() {
+        query.disableUpdates()
+        query.stop()
+        var urls: [URL] = []
+        let n = min(query.resultCount, 20_000)
+        for i in 0..<n {
+            if let item = query.result(at: i) as? NSMetadataItem, let path = item.value(forAttribute: NSMetadataItemPathKey) as? String {
+                urls.append(URL(fileURLWithPath: path))
+            }
+        }
+        completion(urls, Date().timeIntervalSince(start))
+    }
+
+    func stop() {
+        query.stop()
+        if let observer { NotificationCenter.default.removeObserver(observer) }
+        observer = nil
+    }
+}

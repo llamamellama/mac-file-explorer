@@ -1,0 +1,10 @@
+# Build output (recreate with scripts/build-app.sh)
+.build/
+.build-release/
+dist/
+*.iconset/
+
+# Editors and macOS
+.swiftpm/
+.DS_Store
+xcuserdata/

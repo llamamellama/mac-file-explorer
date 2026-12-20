@@ -1,0 +1,1165 @@
+import AppKit
+import Quartz
+
+/// The file list: a native table for Details view, a collection view for
+/// the icon views. Both share data, selection, menus, drag and drop,
+/// inline rename and Quick Look.
+@MainActor
+final class FileListController: NSObject {
+    weak var model: ExplorerModel?
+    let container = NSView()
+    let table = FileTableView()
+    let collection = FileCollectionView()
+    private let tableScroll = NSScrollView()
+    private let collectionScroll = NSScrollView()
+    private let emptyLabel = NSTextField(labelWithString: "")
+
+    private(set) var data: ListData = .empty
+    private var rowMap: [RowKind]?       // nil when there are no group headers
+    private var itemToRow: [Int] = []
+    private(set) var mode: ViewMode = .details
+    private var usesTable = true
+    private var suppressSelection = false
+    private var contextKey = ""
+    private var showExtensions = true
+
+    private(set) var isRenaming = false
+    private var renameField: NSTextField?
+    private var renameURL: URL?
+    private var renameCancelled = false
+
+    enum RowKind { case header(Int), item(Int) }
+
+    struct Column {
+        let id: String
+        let title: String
+        let width: CGFloat
+        let sortKey: SortKey
+        var alignRight = false
+    }
+
+    static let columns: [Column] = [
+        Column(id: "name", title: "Name", width: 300, sortKey: .name),
+        Column(id: "folder", title: "Folder", width: 340, sortKey: .folder),
+        Column(id: "modified", title: "Date Modified", width: 150, sortKey: .modified),
+        Column(id: "kind", title: "Type", width: 170, sortKey: .kind),
+        Column(id: "size", title: "Size", width: 90, sortKey: .size, alignRight: true),
+        Column(id: "created", title: "Date Created", width: 150, sortKey: .created),
+        Column(id: "ext", title: "Extension", width: 80, sortKey: .ext),
+    ]
+
+    override init() {
+        super.init()
+        setUpTable()
+        setUpCollection()
+        emptyLabel.textColor = .secondaryLabelColor
+        emptyLabel.alignment = .center
+        emptyLabel.lineBreakMode = .byWordWrapping
+        emptyLabel.maximumNumberOfLines = 4
+        for v in [tableScroll, collectionScroll, emptyLabel] as [NSView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            container.addSubview(v)
+        }
+        NSLayoutConstraint.activate([
+            tableScroll.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            tableScroll.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            tableScroll.topAnchor.constraint(equalTo: container.topAnchor),
+            tableScroll.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            collectionScroll.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            collectionScroll.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            collectionScroll.topAnchor.constraint(equalTo: container.topAnchor),
+            collectionScroll.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+            emptyLabel.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            emptyLabel.topAnchor.constraint(equalTo: container.topAnchor, constant: 60),
+            emptyLabel.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor, multiplier: 0.8),
+        ])
+        collectionScroll.isHidden = true
+    }
+
+    // MARK: - Setup
+
+    private func setUpTable() {
+        table.controller = self
+        table.style = .fullWidth
+        table.usesAlternatingRowBackgroundColors = true
+        table.allowsMultipleSelection = true
+        table.allowsColumnReordering = true
+        table.allowsColumnResizing = true
+        table.allowsTypeSelect = true
+        table.columnAutoresizingStyle = .noColumnAutoresizing
+        table.rowHeight = 22
+        table.intercellSpacing = NSSize(width: 8, height: 2)
+        table.dataSource = self
+        table.delegate = self
+        table.target = self
+        table.doubleAction = #selector(doubleClicked(_:))
+        table.menu = NSMenu()
+        table.menu?.delegate = self
+        table.registerForDraggedTypes([.fileURL])
+        table.setDraggingSourceOperationMask([.copy, .move, .link, .generic], forLocal: false)
+        table.setDraggingSourceOperationMask([.copy, .move, .generic], forLocal: true)
+        table.draggingDestinationFeedbackStyle = .regular
+
+        for c in FileListController.columns {
+            let col = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(c.id))
+            col.title = c.title
+            col.width = c.width
+            col.minWidth = 50
+            col.sortDescriptorPrototype = NSSortDescriptor(key: c.id, ascending: true)
+            if c.alignRight { col.headerCell.alignment = .right }
+            table.addTableColumn(col)
+        }
+        let headerMenu = NSMenu()
+        headerMenu.delegate = self
+        table.headerView?.menu = headerMenu
+        applyHiddenColumns(search: false)
+
+        tableScroll.documentView = table
+        tableScroll.hasVerticalScroller = true
+        tableScroll.hasHorizontalScroller = true
+        tableScroll.autohidesScrollers = true
+    }
+
+    private func setUpCollection() {
+        collection.controller = self
+        let layout = NSCollectionViewFlowLayout()
+        layout.minimumInteritemSpacing = 4
+        layout.minimumLineSpacing = 4
+        layout.sectionInset = NSEdgeInsets(top: 8, left: 10, bottom: 8, right: 10)
+        collection.collectionViewLayout = layout
+        collection.isSelectable = true
+        collection.allowsMultipleSelection = true
+        collection.allowsEmptySelection = true
+        collection.backgroundColors = [.textBackgroundColor]
+        collection.dataSource = self
+        collection.delegate = self
+        collection.register(FileIconItem.self, forItemWithIdentifier: FileIconItem.identifier)
+        collection.register(SectionHeaderView.self, forSupplementaryViewOfKind: NSCollectionView.elementKindSectionHeader,
+                            withIdentifier: SectionHeaderView.identifier)
+        collection.registerForDraggedTypes([.fileURL])
+        collection.setDraggingSourceOperationMask([.copy, .move, .link, .generic], forLocal: false)
+        collection.setDraggingSourceOperationMask([.copy, .move, .generic], forLocal: true)
+        collectionScroll.documentView = collection
+        collectionScroll.hasVerticalScroller = true
+        collectionScroll.autohidesScrollers = true
+    }
+
+    // MARK: - Showing data
+
+    /// Shows new data and selection. Called by the model.
+    func show(_ newData: ListData, selection: IndexSet) {
+        cancelRename()
+        data = newData
+        rebuildRowMap()
+        let key = contextKeyForModel()
+        let newContext = key != contextKey
+        contextKey = key
+        updateMode()
+        suppressSelection = true
+        if usesTable {
+            applyHiddenColumns(search: data.isSearch)
+            updateSortIndicator()
+            table.reloadData()
+            table.selectRowIndexes(tableRows(for: selection), byExtendingSelection: false)
+        } else {
+            configureLayout()
+            collection.reloadData()
+            collection.selectionIndexPaths = indexPaths(for: selection)
+        }
+        suppressSelection = false
+        if let first = selection.first {
+            scrollTo(item: first)
+        } else if newContext {
+            scrollToTop()
+        }
+        updateEmptyLabel()
+        QLPreviewPanel.sharedIfVisible?.reloadData()
+    }
+
+    /// Applies view settings from the model (view mode, extensions).
+    func sync(mode newMode: ViewMode, showExtensions ext: Bool) {
+        let changed = newMode != mode || ext != showExtensions
+        mode = newMode
+        showExtensions = ext
+        guard changed else { return }
+        let selection = model?.selectedRows ?? []
+        show(data, selection: selection)
+    }
+
+    func refreshVisible() {
+        let selection = model?.selectedRows ?? []
+        suppressSelection = true
+        if usesTable {
+            let rows = table.selectedRowIndexes
+            table.reloadData()
+            table.selectRowIndexes(rows, byExtendingSelection: false)
+        } else {
+            collection.reloadData()
+            collection.selectionIndexPaths = indexPaths(for: selection)
+        }
+        suppressSelection = false
+    }
+
+    private func contextKeyForModel() -> String {
+        guard let m = model else { return "" }
+        return "\(m.location)|\(m.isSearching ? m.trimmedSearch : "")"
+    }
+
+    private func updateMode() {
+        // Large result sets always use the table.
+        let forceTable = data.isSearch && data.count > 5000
+        let wantTable = mode == .details || forceTable
+        if wantTable != usesTable {
+            usesTable = wantTable
+            tableScroll.isHidden = !wantTable
+            collectionScroll.isHidden = wantTable
+        }
+        let responder = usesTable ? table as NSView : collection
+        if let w = container.window, let fr = w.firstResponder as? NSView, fr === table || fr === collection, fr !== responder {
+            w.makeFirstResponder(responder)
+        }
+    }
+
+    private func updateEmptyLabel() {
+        guard let m = model else { return }
+        var text = ""
+        if data.count == 0 {
+            if let err = m.loadError, !m.isSearching {
+                text = err
+            } else if m.isSearching {
+                text = m.isSearchRunning ? "Searching…" : (m.searchSummary.hasPrefix("The index") ? m.searchSummary : "No items match your search.")
+            } else if !m.isLoading, m.location != .thisMac {
+                text = "This folder is empty."
+            }
+        }
+        emptyLabel.stringValue = text
+        emptyLabel.isHidden = text.isEmpty
+    }
+
+    private func rebuildRowMap() {
+        guard data.isGrouped && !data.isSearch else {
+            rowMap = nil
+            itemToRow = []
+            return
+        }
+        var map: [RowKind] = []
+        var reverse = [Int](repeating: 0, count: data.count)
+        for (si, s) in data.sections.enumerated() {
+            map.append(.header(si))
+            for i in s.range {
+                reverse[i] = map.count
+                map.append(.item(i))
+            }
+        }
+        rowMap = map
+        itemToRow = reverse
+    }
+
+    // MARK: - Row mapping
+
+    var tableRowCount: Int { rowMap?.count ?? data.count }
+
+    func itemIndex(forTableRow row: Int) -> Int? {
+        guard row >= 0 else { return nil }
+        guard let map = rowMap else { return row < data.count ? row : nil }
+        guard row < map.count, case let .item(i) = map[row] else { return nil }
+        return i
+    }
+
+    func tableRow(forItem i: Int) -> Int { rowMap == nil ? i : itemToRow[i] }
+
+    func tableRows(for items: IndexSet) -> IndexSet {
+        guard rowMap != nil else { return items }
+        return IndexSet(items.compactMap { $0 < itemToRow.count ? itemToRow[$0] : nil })
+    }
+
+    func items(forTableRows rows: IndexSet) -> IndexSet {
+        guard rowMap != nil else { return rows }
+        return IndexSet(rows.compactMap { itemIndex(forTableRow: $0) })
+    }
+
+    var collectionSections: [ListData.Section] {
+        data.isGrouped && !data.isSearch ? data.sections : [ListData.Section(title: "", range: 0..<data.count)]
+    }
+
+    func itemIndex(for path: IndexPath) -> Int? {
+        let sections = collectionSections
+        guard path.section < sections.count else { return nil }
+        let i = sections[path.section].range.lowerBound + path.item
+        return i < data.count ? i : nil
+    }
+
+    func indexPath(forItem i: Int) -> IndexPath? {
+        for (si, s) in collectionSections.enumerated() where s.range.contains(i) {
+            return IndexPath(item: i - s.range.lowerBound, section: si)
+        }
+        return nil
+    }
+
+    func indexPaths(for items: IndexSet) -> Set<IndexPath> {
+        Set(items.compactMap { indexPath(forItem: $0) })
+    }
+
+    var selectedItemIndexes: IndexSet {
+        if usesTable { return items(forTableRows: table.selectedRowIndexes) }
+        return IndexSet(collection.selectionIndexPaths.compactMap { itemIndex(for: $0) })
+    }
+
+    func select(items: IndexSet) {
+        if usesTable {
+            table.selectRowIndexes(tableRows(for: items), byExtendingSelection: false)
+        } else {
+            collection.selectionIndexPaths = indexPaths(for: items)
+            selectionChanged()
+        }
+        if let first = items.first { scrollTo(item: first) }
+    }
+
+    func selectAll() {
+        if usesTable { table.selectAll(nil) } else { select(items: IndexSet(0..<data.count)) }
+    }
+
+    func invertSelection() {
+        let current = selectedItemIndexes
+        select(items: IndexSet(0..<data.count).subtracting(current))
+    }
+
+    private func scrollTo(item i: Int) {
+        if usesTable {
+            table.scrollRowToVisible(tableRow(forItem: i))
+        } else if let p = indexPath(forItem: i) {
+            collection.scrollToItems(at: [p], scrollPosition: .nearestHorizontalEdge)
+        }
+    }
+
+    private func scrollToTop() {
+        let scroll = usesTable ? tableScroll : collectionScroll
+        scroll.contentView.scroll(to: .zero)
+        scroll.reflectScrolledClipView(scroll.contentView)
+    }
+
+    func focus() {
+        container.window?.makeFirstResponder(usesTable ? table : collection)
+    }
+
+    fileprivate func selectionChanged() {
+        guard !suppressSelection, let m = model else { return }
+        m.selectedRows = selectedItemIndexes
+        QLPreviewPanel.sharedIfVisible?.reloadData()
+    }
+
+    // MARK: - Columns
+
+    private func applyHiddenColumns(search: Bool) {
+        let hidden = Set(UserDefaults.standard.stringArray(forKey: Pref.hiddenColumns) ?? [])
+        for col in table.tableColumns {
+            let id = col.identifier.rawValue
+            if id == "name" { continue }
+            col.isHidden = id == "folder" ? !search : hidden.contains(id)
+        }
+    }
+
+    func updateSortIndicator() {
+        guard let m = model else { return }
+        let key = m.activeSortKey
+        suppressSelection = true
+        if key == .relevance {
+            table.sortDescriptors = []
+        } else if let col = FileListController.columns.first(where: { $0.sortKey == key }) {
+            table.sortDescriptors = [NSSortDescriptor(key: col.id, ascending: m.activeSortAscending)]
+        }
+        suppressSelection = false
+    }
+
+    private func toggleColumn(_ id: String) {
+        var hidden = Set(UserDefaults.standard.stringArray(forKey: Pref.hiddenColumns) ?? [])
+        if hidden.contains(id) { hidden.remove(id) } else { hidden.insert(id) }
+        UserDefaults.standard.set(Array(hidden), forKey: Pref.hiddenColumns)
+        applyHiddenColumns(search: data.isSearch)
+    }
+
+    // MARK: - Actions
+
+    @objc func doubleClicked(_ sender: Any?) {
+        let row = table.clickedRow
+        guard let i = itemIndex(forTableRow: row) else { return }
+        model?.open(row: i, inNewTab: NSEvent.modifierFlags.contains(.command))
+    }
+
+    func openItem(at i: Int, newTab: Bool) {
+        model?.open(row: i, inNewTab: newTab)
+    }
+
+    /// Keys shared by the table and the icon views. Returns true if handled.
+    func handleKey(_ event: NSEvent) -> Bool {
+        guard let m = model else { return false }
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        switch event.keyCode {
+        case 36, 76:  // Return, Enter: open (Windows)
+            if flags.contains(.command) || flags.isEmpty || flags == .function { m.openSelection(); return true }
+        case 49:  // Space: Quick Look
+            if flags.isEmpty { toggleQuickLook(); return true }
+        case 120:  // F2: rename
+            beginRenameSelection()
+            return true
+        case 96:  // F5: refresh
+            m.refresh()
+            return true
+        case 51, 117:  // Delete / Forward Delete
+            let urls = m.selectedURLs
+            guard !urls.isEmpty else { return true }
+            if flags.contains(.shift) { FileActions.deletePermanently(urls, model: m) } else { FileActions.trash(urls, model: m) }
+            return true
+        case 125 where flags.contains(.command):  // Cmd+Down: open
+            m.openSelection()
+            return true
+        case 53:  // Escape
+            AppModel.shared.clearCut()
+            refreshVisible()
+            if m.isSearching { m.clearSearch() }
+            return true
+        default:
+            break
+        }
+        return false
+    }
+
+    // MARK: - Rename
+
+    func beginRenameSelection() {
+        guard let i = selectedItemIndexes.first, selectedItemIndexes.count == 1 else { return }
+        beginRename(row: i)
+    }
+
+    /// Starts in-place rename. Selects the name without its extension.
+    func beginRename(row i: Int) {
+        guard i < data.count, let window = container.window else { return }
+        cancelRename()
+        select(items: IndexSet(integer: i))
+        let item = data.item(i)
+        let host: NSView
+        var frame: NSRect
+        if usesTable {
+            let r = tableRow(forItem: i)
+            table.scrollRowToVisible(r)
+            let colIndex = table.column(withIdentifier: NSUserInterfaceItemIdentifier("name"))
+            guard colIndex >= 0 else { return }
+            let cell = table.frameOfCell(atColumn: colIndex, row: r)
+            frame = NSRect(x: cell.minX + 22, y: cell.minY, width: max(cell.width - 22, 160), height: cell.height)
+            host = table
+        } else {
+            guard let path = indexPath(forItem: i) else { return }
+            collection.scrollToItems(at: [path], scrollPosition: .nearestHorizontalEdge)
+            collection.layoutSubtreeIfNeeded()
+            guard let cell = collection.item(at: path) as? FileIconItem else { return }
+            frame = cell.view.convert(cell.labelFrame, to: collection)
+            frame.size.height = max(frame.height, 22)
+            frame = frame.insetBy(dx: -4, dy: 0)
+            host = collection
+        }
+        let field = RenameField(frame: frame)
+        field.stringValue = item.name
+        field.font = .systemFont(ofSize: NSFont.systemFontSize)
+        field.delegate = self
+        field.cell?.isScrollable = true
+        field.cell?.wraps = false
+        host.addSubview(field)
+        renameField = field
+        renameURL = item.url
+        renameCancelled = false
+        isRenaming = true
+        window.makeFirstResponder(field)
+        if let editor = field.currentEditor() {
+            let base = item.isFolder || item.ext.isEmpty ? item.name : (item.name as NSString).deletingPathExtension
+            editor.selectedRange = NSRange(location: 0, length: (base as NSString).length)
+        }
+    }
+
+    func cancelRename() {
+        guard let field = renameField else { return }
+        renameCancelled = true
+        renameField = nil
+        field.delegate = nil
+        field.removeFromSuperview()
+        isRenaming = false
+    }
+
+    private func finishRename(commit: Bool) {
+        guard let field = renameField, let url = renameURL, let m = model else { return }
+        let newName = field.stringValue
+        renameField = nil
+        field.delegate = nil
+        field.removeFromSuperview()
+        isRenaming = false
+        focus()
+        if commit, newName != url.lastPathComponent {
+            if let renamed = FileActions.rename(url, to: newName, model: m), m.isSearching {
+                _ = renamed
+                m.refresh()
+            }
+        }
+    }
+
+    // MARK: - Quick Look
+
+    func toggleQuickLook() {
+        guard let panel = QLPreviewPanel.shared() else { return }
+        if QLPreviewPanel.sharedPreviewPanelExists() && panel.isVisible {
+            panel.orderOut(nil)
+        } else {
+            panel.makeKeyAndOrderFront(nil)
+        }
+    }
+
+    // MARK: - Drag and drop
+
+    func fileURLs(from info: NSDraggingInfo) -> [URL] {
+        info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    }
+
+    func dragOperation(for info: NSDraggingInfo, into dest: URL) -> NSDragOperation {
+        let urls = fileURLs(from: info)
+        guard !urls.isEmpty else { return [] }
+        if urls.contains(where: { $0.standardizedFileURL == dest.standardizedFileURL || dest.path.hasPrefix($0.path + "/") }) { return [] }
+        let mask = info.draggingSourceOperationMask
+        if mask == .copy { return .copy }  // Option held
+        let sameVolume = urls.allSatisfy { FileListController.volumeID($0) == FileListController.volumeID(dest) }
+        if sameVolume && (mask.contains(.move) || mask.contains(.generic)) {
+            if urls.allSatisfy({ $0.deletingLastPathComponent().standardizedFileURL == dest.standardizedFileURL }) { return [] }
+            return .move
+        }
+        if mask.contains(.copy) { return .copy }
+        return mask.contains(.move) ? .move : []
+    }
+
+    func performDrop(_ info: NSDraggingInfo, into dest: URL) -> Bool {
+        let op = dragOperation(for: info, into: dest)
+        guard !op.isEmpty, let m = model else { return false }
+        let urls = fileURLs(from: info)
+        AppModel.shared.operations.transfer(urls, to: dest, move: op == .move, undo: m.undoManager) { [weak m] created in
+            guard let m else { return }
+            if dest.standardizedFileURL == m.currentFolder?.standardizedFileURL { m.reload(select: created) } else { m.reload() }
+        }
+        return true
+    }
+
+    nonisolated static func volumeID(_ url: URL) -> NSObject? {
+        (try? url.resourceValues(forKeys: [.volumeIdentifierKey]))?.volumeIdentifier as? NSObject
+    }
+
+    // MARK: - Cell content
+
+    func iconImage(for item: FileItem, size: CGFloat, update: @escaping (NSImage) -> Void) -> NSImage {
+        if mode.usesThumbnails, size >= 32, let thumb = ThumbnailCache.shared.thumbnail(for: item, size: size, completion: update) {
+            return thumb
+        }
+        return IconCache.icon(for: item)
+    }
+
+    func isDimmed(_ item: FileItem) -> Bool {
+        AppModel.shared.cutURLs.contains(item.url) || item.isHidden
+    }
+
+    func configureLayout() {
+        guard let layout = collection.collectionViewLayout as? NSCollectionViewFlowLayout else { return }
+        let width = max(collectionScroll.contentSize.width - 24, 200)
+        layout.scrollDirection = mode == .list ? .horizontal : .vertical
+        layout.itemSize = FileIconItem.itemSize(for: mode, availableWidth: width)
+        layout.headerReferenceSize = collectionSections.count > 1 || data.isGrouped && !data.isSearch ? NSSize(width: width, height: 28) : .zero
+        layout.invalidateLayout()
+    }
+}
+
+// MARK: - NSTableView data source and delegate
+
+extension FileListController: NSTableViewDataSource, NSTableViewDelegate {
+    func numberOfRows(in tableView: NSTableView) -> Int { tableRowCount }
+
+    func tableView(_ tableView: NSTableView, isGroupRow row: Int) -> Bool {
+        if let map = rowMap, row < map.count, case .header = map[row] { return true }
+        return false
+    }
+
+    func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
+        itemIndex(forTableRow: row) != nil
+    }
+
+    func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
+        if let map = rowMap, row < map.count, case let .header(si) = map[row] {
+            let v = tableView.makeView(withIdentifier: GroupHeaderCell.identifier, owner: nil) as? GroupHeaderCell ?? GroupHeaderCell()
+            let s = data.sections[si]
+            v.textField?.stringValue = "\(s.title)  (\(s.range.count))"
+            return v
+        }
+        guard let column = tableColumn, let i = itemIndex(forTableRow: row) else { return nil }
+        let item = data.item(i)
+        let id = column.identifier.rawValue
+        if id == "name" {
+            let cell = tableView.makeView(withIdentifier: NameCell.identifier, owner: nil) as? NameCell ?? NameCell()
+            cell.textField?.stringValue = item.displayName(showExtensions: showExtensions)
+            cell.imageView?.image = IconCache.icon(for: item)
+            cell.alphaValue = isDimmed(item) ? 0.5 : 1
+            cell.textField?.textColor = item.isMissing ? .tertiaryLabelColor : .labelColor
+            cell.toolTip = item.isMissing ? "This item no longer exists." : nil
+            return cell
+        }
+        let cell = tableView.makeView(withIdentifier: TextCell.identifier, owner: nil) as? TextCell ?? TextCell()
+        let text: String
+        switch id {
+        case "folder": text = (item.parent.path as NSString).abbreviatingWithTildeInPath
+        case "modified": text = Format.date(item.modified)
+        case "created": text = Format.date(item.created)
+        case "kind": text = item.kind
+        case "size": text = Format.sizeKB(item.size)
+        case "ext": text = item.isFolder ? "" : item.ext
+        default: text = ""
+        }
+        cell.textField?.stringValue = text
+        cell.textField?.alignment = id == "size" ? .right : .left
+        cell.textField?.textColor = item.isMissing ? .tertiaryLabelColor : .secondaryLabelColor
+        cell.toolTip = id == "folder" ? item.parent.path : nil
+        return cell
+    }
+
+    func tableViewSelectionDidChange(_ notification: Notification) {
+        selectionChanged()
+    }
+
+    func tableView(_ tableView: NSTableView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
+        guard !suppressSelection, let d = tableView.sortDescriptors.first, let key = d.key,
+              let col = FileListController.columns.first(where: { $0.id == key }) else { return }
+        model?.setSort(col.sortKey, ascending: d.ascending)
+    }
+
+    func tableView(_ tableView: NSTableView, typeSelectStringFor tableColumn: NSTableColumn?, row: Int) -> String? {
+        guard let i = itemIndex(forTableRow: row), tableColumn?.identifier.rawValue == "name" else { return nil }
+        return data.item(i).name
+    }
+
+    func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
+        guard let i = itemIndex(forTableRow: row) else { return nil }
+        return data.url(i) as NSURL
+    }
+
+    func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int,
+                   proposedDropOperation dropOperation: NSTableView.DropOperation) -> NSDragOperation {
+        if dropOperation == .on, let i = itemIndex(forTableRow: row), data.item(i).isFolder {
+            return dragOperation(for: info, into: data.item(i).url)
+        }
+        guard let folder = model?.targetFolder else { return [] }
+        tableView.setDropRow(-1, dropOperation: .on)
+        return dragOperation(for: info, into: folder)
+    }
+
+    func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int,
+                   dropOperation: NSTableView.DropOperation) -> Bool {
+        if row >= 0, let i = itemIndex(forTableRow: row), data.item(i).isFolder {
+            return performDrop(info, into: data.item(i).url)
+        }
+        guard let folder = model?.targetFolder else { return false }
+        return performDrop(info, into: folder)
+    }
+}
+
+// MARK: - NSCollectionView data source and delegate
+
+extension FileListController: NSCollectionViewDataSource, NSCollectionViewDelegate, NSCollectionViewDelegateFlowLayout {
+    func numberOfSections(in collectionView: NSCollectionView) -> Int { collectionSections.count }
+
+    func collectionView(_ collectionView: NSCollectionView, numberOfItemsInSection section: Int) -> Int {
+        collectionSections[section].range.count
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath) -> NSCollectionViewItem {
+        let cell = collectionView.makeItem(withIdentifier: FileIconItem.identifier, for: indexPath) as! FileIconItem
+        guard let i = itemIndex(for: indexPath) else { return cell }
+        let item = data.item(i)
+        let size = mode.iconSize
+        let url = item.url
+        let image = iconImage(for: item, size: size) { [weak cell] img in
+            if cell?.representedURL == url { cell?.iconView.image = img }
+        }
+        cell.configure(item: item, mode: mode, image: image, showExtensions: showExtensions, dimmed: isDimmed(item))
+        return cell
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, viewForSupplementaryElementOfKind kind: NSCollectionView.SupplementaryElementKind,
+                        at indexPath: IndexPath) -> NSView {
+        let v = collectionView.makeSupplementaryView(ofKind: kind, withIdentifier: SectionHeaderView.identifier, for: indexPath) as! SectionHeaderView
+        let s = collectionSections[indexPath.section]
+        v.label.stringValue = s.title.isEmpty ? "" : "\(s.title)  (\(s.range.count))"
+        return v
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) { selectionChanged() }
+    func collectionView(_ collectionView: NSCollectionView, didDeselectItemsAt indexPaths: Set<IndexPath>) { selectionChanged() }
+
+    func collectionView(_ collectionView: NSCollectionView, canDragItemsAt indexPaths: Set<IndexPath>, with event: NSEvent) -> Bool { true }
+
+    func collectionView(_ collectionView: NSCollectionView, pasteboardWriterForItemAt indexPath: IndexPath) -> NSPasteboardWriting? {
+        guard let i = itemIndex(for: indexPath) else { return nil }
+        return data.url(i) as NSURL
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, validateDrop draggingInfo: NSDraggingInfo,
+                        proposedIndexPath: AutoreleasingUnsafeMutablePointer<NSIndexPath>,
+                        dropOperation: UnsafeMutablePointer<NSCollectionView.DropOperation>) -> NSDragOperation {
+        let path = proposedIndexPath.pointee as IndexPath
+        if dropOperation.pointee == .on, let i = itemIndex(for: path), data.item(i).isFolder {
+            return dragOperation(for: draggingInfo, into: data.item(i).url)
+        }
+        guard let folder = model?.targetFolder else { return [] }
+        return dragOperation(for: draggingInfo, into: folder)
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, acceptDrop draggingInfo: NSDraggingInfo,
+                        indexPath: IndexPath, dropOperation: NSCollectionView.DropOperation) -> Bool {
+        if dropOperation == .on, let i = itemIndex(for: indexPath), data.item(i).isFolder {
+            return performDrop(draggingInfo, into: data.item(i).url)
+        }
+        guard let folder = model?.targetFolder else { return false }
+        return performDrop(draggingInfo, into: folder)
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, layout collectionViewLayout: NSCollectionViewLayout,
+                        referenceSizeForHeaderInSection section: Int) -> NSSize {
+        let s = collectionSections[section]
+        return s.title.isEmpty ? .zero : NSSize(width: collectionView.bounds.width, height: 28)
+    }
+}
+
+// MARK: - Menus
+
+extension FileListController: NSMenuDelegate {
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        guard let m = model else { return }
+        if menu === table.headerView?.menu {
+            for c in FileListController.columns where c.id != "name" && c.id != "folder" {
+                let hidden = Set(UserDefaults.standard.stringArray(forKey: Pref.hiddenColumns) ?? []).contains(c.id)
+                let item = ActionMenuItem(c.title) { [weak self] in self?.toggleColumn(c.id) }
+                item.state = hidden ? .off : .on
+                menu.addItem(item)
+            }
+            return
+        }
+        // Right-clicking an unselected row selects it, as in Windows.
+        let row = table.clickedRow
+        if let i = itemIndex(forTableRow: row) {
+            if !selectedItemIndexes.contains(i) { select(items: IndexSet(integer: i)) }
+            MenuBuilder.addItemMenu(to: menu, model: m, controller: self)
+        } else {
+            if row < 0 { table.deselectAll(nil) }
+            MenuBuilder.addBackgroundMenu(to: menu, model: m, controller: self)
+        }
+    }
+
+    func menuForCollection(at point: NSPoint) -> NSMenu? {
+        guard let m = model else { return nil }
+        let menu = NSMenu()
+        if let path = collection.indexPathForItem(at: point), let i = itemIndex(for: path) {
+            if !selectedItemIndexes.contains(i) { select(items: IndexSet(integer: i)) }
+            MenuBuilder.addItemMenu(to: menu, model: m, controller: self)
+        } else {
+            collection.deselectAll(nil)
+            selectionChanged()
+            MenuBuilder.addBackgroundMenu(to: menu, model: m, controller: self)
+        }
+        return menu
+    }
+}
+
+// MARK: - Rename field delegate
+
+extension FileListController: NSTextFieldDelegate {
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        guard control === renameField else { return false }
+        if selector == #selector(NSResponder.cancelOperation(_:)) {
+            renameCancelled = true
+            finishRename(commit: false)
+            return true
+        }
+        if selector == #selector(NSResponder.insertNewline(_:)) {
+            finishRename(commit: true)
+            return true
+        }
+        return false
+    }
+
+    func controlTextDidEndEditing(_ obj: Notification) {
+        guard (obj.object as? NSTextField) === renameField else { return }
+        finishRename(commit: !renameCancelled)
+    }
+}
+
+// MARK: - Quick Look panel
+
+extension FileListController: @preconcurrency QLPreviewPanelDataSource, @preconcurrency QLPreviewPanelDelegate {
+    func numberOfPreviewItems(in panel: QLPreviewPanel!) -> Int {
+        min(model?.selectedRows.count ?? 0, 500)
+    }
+
+    func previewPanel(_ panel: QLPreviewPanel!, previewItemAt index: Int) -> QLPreviewItem! {
+        guard let m = model else { return nil }
+        let rows = Array(m.selectedRows.prefix(500))
+        guard index < rows.count else { return nil }
+        return m.listData.url(rows[index]) as NSURL
+    }
+
+    func previewPanel(_ panel: QLPreviewPanel!, handle event: NSEvent!) -> Bool {
+        // Arrow keys in the panel move the selection in the list.
+        if event.type == .keyDown, [123, 124, 125, 126].contains(event.keyCode) {
+            (usesTable ? table as NSView : collection).keyDown(with: event)
+            return true
+        }
+        return false
+    }
+}
+
+extension QLPreviewPanel {
+    static var sharedIfVisible: QLPreviewPanel? {
+        guard sharedPreviewPanelExists(), let p = shared(), p.isVisible else { return nil }
+        return p
+    }
+}
+
+// MARK: - Views
+
+/// The details table. Forwards keys and clipboard commands to the controller.
+final class FileTableView: NSTableView {
+    weak var controller: FileListController?
+
+    override func keyDown(with event: NSEvent) {
+        if controller?.handleKey(event) == true { return }
+        super.keyDown(with: event)
+    }
+
+    override func otherMouseDown(with event: NSEvent) {
+        // Middle-click a folder: open it in a new tab.
+        let row = self.row(at: convert(event.locationInWindow, from: nil))
+        if let c = controller, let i = c.itemIndex(forTableRow: row), c.data.item(i).isFolder {
+            c.openItem(at: i, newTab: true)
+            return
+        }
+        super.otherMouseDown(with: event)
+    }
+
+    @objc func copy(_ sender: Any?) { if let m = controller?.model { FileActions.copy(m) } }
+    @objc func cut(_ sender: Any?) { if let m = controller?.model { FileActions.cut(m) } }
+    @objc func paste(_ sender: Any?) { if let m = controller?.model { FileActions.paste(model: m) } }
+    @objc func delete(_ sender: Any?) { if let m = controller?.model { FileActions.trash(m.selectedURLs, model: m) } }
+
+    override func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
+        switch item.action {
+        case #selector(copy(_:)), #selector(cut(_:)), #selector(delete(_:)): return selectedRow >= 0
+        case #selector(paste(_:)): return controller?.model?.targetFolder != nil && AppModel.shared.canPaste
+        default: return super.validateUserInterfaceItem(item)
+        }
+    }
+
+    override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { true }
+    override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        panel.dataSource = controller
+        panel.delegate = controller
+    }
+    override func endPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        panel.dataSource = nil
+        panel.delegate = nil
+    }
+}
+
+/// The icon views.
+final class FileCollectionView: NSCollectionView {
+    weak var controller: FileListController?
+
+    override func keyDown(with event: NSEvent) {
+        if controller?.handleKey(event) == true { return }
+        super.keyDown(with: event)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        super.mouseDown(with: event)
+        if event.clickCount == 2 {
+            let p = convert(event.locationInWindow, from: nil)
+            if let path = indexPathForItem(at: p), let i = controller?.itemIndex(for: path) {
+                controller?.openItem(at: i, newTab: event.modifierFlags.contains(.command))
+            }
+        }
+    }
+
+    override func otherMouseDown(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        if let c = controller, let path = indexPathForItem(at: p), let i = c.itemIndex(for: path), c.data.item(i).isFolder {
+            c.openItem(at: i, newTab: true)
+            return
+        }
+        super.otherMouseDown(with: event)
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        controller?.menuForCollection(at: convert(event.locationInWindow, from: nil))
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        let changed = abs(newSize.width - frame.width) > 1
+        super.setFrameSize(newSize)
+        if changed, let c = controller, c.mode == .content { c.configureLayout() }
+    }
+
+    @objc func copy(_ sender: Any?) { if let m = controller?.model { FileActions.copy(m) } }
+    @objc func cut(_ sender: Any?) { if let m = controller?.model { FileActions.cut(m) } }
+    @objc func paste(_ sender: Any?) { if let m = controller?.model { FileActions.paste(model: m) } }
+    @objc func delete(_ sender: Any?) { if let m = controller?.model { FileActions.trash(m.selectedURLs, model: m) } }
+
+    override func selectAll(_ sender: Any?) { controller?.selectAll() }
+
+    override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { true }
+    override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        panel.dataSource = controller
+        panel.delegate = controller
+    }
+    override func endPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        panel.dataSource = nil
+        panel.delegate = nil
+    }
+}
+
+final class RenameField: NSTextField {
+    override var acceptsFirstResponder: Bool { true }
+}
+
+final class NameCell: NSTableCellView {
+    static let identifier = NSUserInterfaceItemIdentifier("NameCell")
+
+    init() {
+        super.init(frame: .zero)
+        identifier = NameCell.identifier
+        let image = NSImageView()
+        image.imageScaling = .scaleProportionallyUpOrDown
+        let text = NSTextField(labelWithString: "")
+        text.lineBreakMode = .byTruncatingMiddle
+        for v in [image, text] as [NSView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(v)
+        }
+        NSLayoutConstraint.activate([
+            image.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            image.centerYAnchor.constraint(equalTo: centerYAnchor),
+            image.widthAnchor.constraint(equalToConstant: 16),
+            image.heightAnchor.constraint(equalToConstant: 16),
+            text.leadingAnchor.constraint(equalTo: image.trailingAnchor, constant: 6),
+            text.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
+            text.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+        imageView = image
+        textField = text
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+}
+
+final class TextCell: NSTableCellView {
+    static let identifier = NSUserInterfaceItemIdentifier("TextCell")
+
+    init() {
+        super.init(frame: .zero)
+        identifier = TextCell.identifier
+        let text = NSTextField(labelWithString: "")
+        text.lineBreakMode = .byTruncatingMiddle
+        text.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(text)
+        NSLayoutConstraint.activate([
+            text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            text.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
+            text.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+        textField = text
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+}
+
+final class GroupHeaderCell: NSTableCellView {
+    static let identifier = NSUserInterfaceItemIdentifier("GroupHeaderCell")
+
+    init() {
+        super.init(frame: .zero)
+        identifier = GroupHeaderCell.identifier
+        let text = NSTextField(labelWithString: "")
+        text.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
+        text.textColor = .controlAccentColor
+        text.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(text)
+        NSLayoutConstraint.activate([
+            text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            text.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+        textField = text
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+}
+
+final class SectionHeaderView: NSView, NSCollectionViewElement {
+    static let identifier = NSUserInterfaceItemIdentifier("SectionHeaderView")
+    let label = NSTextField(labelWithString: "")
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        label.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
+        label.textColor = .controlAccentColor
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            label.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+}
+
+/// One item in the icon views. Lays itself out per view mode.
+final class FileIconItem: NSCollectionViewItem {
+    static let identifier = NSUserInterfaceItemIdentifier("FileIconItem")
+    let iconView = NSImageView()
+    let nameLabel = NSTextField(labelWithString: "")
+    let detailLabel = NSTextField(labelWithString: "")
+    let extraLabel = NSTextField(labelWithString: "")
+    private(set) var representedURL: URL?
+    private var mode: ViewMode = .large
+
+    static func itemSize(for mode: ViewMode, availableWidth: CGFloat) -> NSSize {
+        switch mode {
+        case .extraLarge: return NSSize(width: 220, height: 244)
+        case .large: return NSSize(width: 124, height: 140)
+        case .medium: return NSSize(width: 92, height: 100)
+        case .small: return NSSize(width: 220, height: 22)
+        case .list: return NSSize(width: 240, height: 22)
+        case .tiles: return NSSize(width: 280, height: 66)
+        case .content: return NSSize(width: max(availableWidth - 4, 300), height: 50)
+        case .details: return NSSize(width: 200, height: 22)
+        }
+    }
+
+    override func loadView() {
+        view = NSView()
+        view.wantsLayer = true
+        view.layer?.cornerRadius = 6
+        iconView.imageScaling = .scaleProportionallyUpOrDown
+        for l in [nameLabel, detailLabel, extraLabel] {
+            l.lineBreakMode = .byTruncatingMiddle
+            l.cell?.truncatesLastVisibleLine = true
+        }
+        detailLabel.textColor = .secondaryLabelColor
+        extraLabel.textColor = .secondaryLabelColor
+        detailLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        extraLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        for v in [iconView, nameLabel, detailLabel, extraLabel] as [NSView] { view.addSubview(v) }
+    }
+
+    var labelFrame: NSRect { nameLabel.frame }
+
+    func configure(item: FileItem, mode: ViewMode, image: NSImage, showExtensions: Bool, dimmed: Bool) {
+        self.mode = mode
+        representedURL = item.url
+        iconView.image = image
+        nameLabel.stringValue = item.displayName(showExtensions: showExtensions)
+        nameLabel.textColor = item.isMissing ? .tertiaryLabelColor : .labelColor
+        switch mode {
+        case .tiles:
+            detailLabel.stringValue = item.kind
+            extraLabel.stringValue = item.isFolder ? "" : Format.size(item.size)
+        case .content:
+            detailLabel.stringValue = item.isFolder ? "Folder" : "\(item.kind) · \(Format.size(item.size))"
+            extraLabel.stringValue = "Modified \(Format.date(item.modified))"
+            view.toolTip = item.url.path
+        default:
+            detailLabel.stringValue = ""
+            extraLabel.stringValue = ""
+            view.toolTip = item.name
+        }
+        view.alphaValue = dimmed ? 0.5 : 1
+        view.needsLayout = true
+        layoutForMode()
+        updateSelection()
+    }
+
+    override var isSelected: Bool { didSet { updateSelection() } }
+    override var highlightState: NSCollectionViewItem.HighlightState { didSet { updateSelection() } }
+
+    private func updateSelection() {
+        let on = isSelected || highlightState == .forSelection
+        view.layer?.backgroundColor = on ? NSColor.selectedContentBackgroundColor.withAlphaComponent(0.35).cgColor : nil
+    }
+
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        layoutForMode()
+    }
+
+    private func layoutForMode() {
+        let b = view.bounds
+        let icon = mode.iconSize
+        switch mode {
+        case .extraLarge, .large, .medium:
+            iconView.frame = NSRect(x: (b.width - icon) / 2, y: b.height - icon - 4, width: icon, height: icon)
+            nameLabel.alignment = .center
+            nameLabel.maximumNumberOfLines = 2
+            nameLabel.lineBreakMode = .byWordWrapping
+            nameLabel.frame = NSRect(x: 2, y: 2, width: b.width - 4, height: max(b.height - icon - 10, 16))
+            detailLabel.isHidden = true
+            extraLabel.isHidden = true
+        case .small, .list, .details:
+            iconView.frame = NSRect(x: 4, y: (b.height - 16) / 2, width: 16, height: 16)
+            nameLabel.alignment = .left
+            nameLabel.maximumNumberOfLines = 1
+            nameLabel.lineBreakMode = .byTruncatingMiddle
+            nameLabel.frame = NSRect(x: 26, y: (b.height - 17) / 2, width: b.width - 30, height: 17)
+            detailLabel.isHidden = true
+            extraLabel.isHidden = true
+        case .tiles:
+            iconView.frame = NSRect(x: 6, y: (b.height - icon) / 2, width: icon, height: icon)
+            let x = icon + 14
+            nameLabel.alignment = .left
+            nameLabel.maximumNumberOfLines = 1
+            nameLabel.lineBreakMode = .byTruncatingMiddle
+            nameLabel.frame = NSRect(x: x, y: b.height - 24, width: b.width - x - 4, height: 17)
+            detailLabel.frame = NSRect(x: x, y: b.height - 41, width: b.width - x - 4, height: 15)
+            extraLabel.frame = NSRect(x: x, y: b.height - 57, width: b.width - x - 4, height: 15)
+            detailLabel.isHidden = false
+            extraLabel.isHidden = false
+        case .content:
+            iconView.frame = NSRect(x: 8, y: (b.height - icon) / 2, width: icon, height: icon)
+            let x = icon + 18
+            nameLabel.alignment = .left
+            nameLabel.maximumNumberOfLines = 1
+            nameLabel.lineBreakMode = .byTruncatingMiddle
+            let right: CGFloat = 220
+            nameLabel.frame = NSRect(x: x, y: b.height - 24, width: b.width - x - right, height: 17)
+            detailLabel.frame = NSRect(x: x, y: 6, width: b.width - x - right, height: 15)
+            extraLabel.frame = NSRect(x: b.width - right + 8, y: (b.height - 15) / 2, width: right - 16, height: 15)
+            extraLabel.alignment = .right
+            detailLabel.isHidden = false
+            extraLabel.isHidden = false
+        }
+    }
+}
+
+/// An NSMenuItem that runs a closure.
+final class ActionMenuItem: NSMenuItem {
+    private let handler: () -> Void
+
+    init(_ title: String, symbol: String? = nil, key: String = "", modifiers: NSEvent.ModifierFlags = .command,
+         handler: @escaping () -> Void) {
+        self.handler = handler
+        super.init(title: title, action: #selector(fire), keyEquivalent: key)
+        target = self
+        keyEquivalentModifierMask = modifiers
+        if let symbol { image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
+    }
+
+    required init(coder: NSCoder) { fatalError() }
+
+    @objc private func fire() { handler() }
+}
