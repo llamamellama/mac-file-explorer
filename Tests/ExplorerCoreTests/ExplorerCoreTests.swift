@@ -188,6 +188,121 @@ func names(_ r: SearchResult?) -> [String] {
         #expect(names(SearchEngine.search("ＲＥＡＤＭＥ", options: SearchOptions(), in: idx)) == ["README.md"])
     }
 
+    /// Folder sizes come from the index: every file inside, at any depth.
+    @Test func folderTotals() throws {
+        let t = try TempTree()
+        let locked = t.root.appendingPathComponent("Locked")
+        try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
+        try Data(count: 10).write(to: locked.appendingPathComponent("inside.bin"))
+        chmod(locked.path, 0)
+        defer { chmod(locked.path, 0o755) }
+
+        let config = IndexConfiguration(roots: [t.path], hasFullDiskAccess: true)
+        let idx = IndexBuilder.build(configuration: config)!
+        let totals = try #require(idx.folderTotals(inside: t.path))
+        #expect(totals["Big"] == FolderTotal(bytes: 3 * 1024 * 1024, files: 1, complete: true))
+        #expect(totals["Documents"] == FolderTotal(bytes: 3, files: 3, complete: true))
+        #expect(totals["Pictures"]?.files == 3)
+        #expect(idx.folderTotals(inside: t.path + "/Applications")?["Tool.app"] == FolderTotal(bytes: 1, files: 1, complete: true))
+        // A folder it couldn't read is marked, so the size shows as "at least".
+        #expect(totals["Locked"]?.complete == false)
+        #expect(idx.folderTotals(inside: t.path + "/Nope") == nil)
+
+        // A folder that becomes unreadable is marked; readable again, it's cleared.
+        let music = t.root.appendingPathComponent("Music")
+        chmod(music.path, 0)
+        idx.refresh(directories: [(music.path, false)], configuration: config)
+        #expect(idx.folderTotal(path: music.path)?.complete == false)
+        chmod(music.path, 0o755)
+        idx.refresh(directories: [(music.path, false)], configuration: config)
+        #expect(idx.folderTotal(path: music.path)?.complete == true)
+
+        // Totals follow changes.
+        let docs = t.root.appendingPathComponent("Documents")
+        try Data(count: 100).write(to: docs.appendingPathComponent("Taxes/receipt.pdf"))
+        try FileManager.default.removeItem(at: docs.appendingPathComponent("report-draft.docx"))
+        idx.refresh(directories: [(docs.path, true)], configuration: config)
+        #expect(idx.folderTotal(path: docs.path) == FolderTotal(bytes: 102, files: 3, complete: true))
+    }
+
+    /// Grouping by folder keeps the best match first and each folder together.
+    @Test func groupedByFolder() throws {
+        let t = try TempTree()
+        let idx = t.build()
+        let r = try #require(SearchEngine.search("ext:jpg;png;pdf", options: SearchOptions(), in: idx))
+            .sorted(by: .name, ascending: true)
+        let g = try #require(r.groupedByFolder())
+        #expect(g.result.count == r.count)
+        #expect(g.folders.map { ($0.path as NSString).lastPathComponent } == ["vacation", "Pictures", "Documents"])
+        #expect(g.folders.map(\.range.count) == [1, 2, 1])
+        #expect(names(g.result) == ["beach.png", "IMG_0001.jpg", "IMG_0002.JPG", "Quarterly Report.pdf"])
+        #expect(r.groupedByFolder(limit: 3) == nil)
+    }
+
+    /// Accents don't matter, but Japanese voiced kana stay distinct.
+    @Test func accentsAreIgnored() throws {
+        let t = try TempTree()
+        for name in ["Documents/déjà vu.txt", "Music/がっこう.m4a", "Music/かっこう.m4a"] {
+            try Data("x".utf8).write(to: t.root.appendingPathComponent(name))
+        }
+        let idx = t.build()
+        func find(_ q: String, _ o: SearchOptions = SearchOptions()) -> Set<String> {
+            Set(names(SearchEngine.search(q, options: o, in: idx)))
+        }
+        #expect(find("deja") == ["déjà vu.txt"])
+        #expect(find("DÉJÀ") == ["déjà vu.txt"])
+        #expect(find("cafe del") == ["Café del Mar.mp3"])
+        #expect(find("かっこう") == ["かっこう.m4a"])
+        #expect(find("がっこう") == ["がっこう.m4a"])
+        // Match Case compares the name exactly, accents included.
+        var exact = SearchOptions()
+        exact.matchCase = true
+        #expect(find("deja", exact).isEmpty)
+        #expect(find("déjà", exact) == ["déjà vu.txt"])
+    }
+
+    /// Parentheses group words; NOT can apply to a whole group.
+    @Test func parentheses() throws {
+        let t = try TempTree()
+        try Data("x".utf8).write(to: t.root.appendingPathComponent("Pictures/IMG(1).jpg"))
+        let idx = t.build()
+        func find(_ q: String) -> Set<String> { Set(names(SearchEngine.search(q, options: SearchOptions(), in: idx))) }
+        #expect(find("(beach OR taxes) ext:png") == ["beach.png"])
+        #expect(find("(report OR readme) -(pdf OR md)") == ["report-draft.docx"])
+        #expect(find("(quarterly report) OR beach") == ["Quarterly Report.pdf", "beach.png"])
+        #expect(find("NOT (ext:jpg OR ext:pdf) kind:image") == ["beach.png"])
+        // A parenthesis inside a word is part of the name.
+        #expect(find("IMG(1)") == ["IMG(1).jpg"])
+        // An unclosed group still works.
+        #expect(find("(beach OR taxes") == ["beach.png", "2024 taxes.xlsx", "Taxes"])
+        // Too many combinations are cut, with a warning.
+        let big = SearchQuery.parse("(a b c d e f g h) OR (i j k l m n o p) OR (q r s t u v w x)")
+        #expect(big.groups.count == SearchQuery.maxGroups)
+        #expect(!big.warnings.isEmpty)
+        // "kind:image;video" means either; "-kind:image;video" means neither.
+        #expect(SearchQuery.parse("kind:image;video").groups.count == 1)
+        #expect(SearchQuery.parse("-kind:image;video").groups.count == 2)
+    }
+
+    /// regex: matches names with POSIX regular expressions.
+    @Test func regexPatterns() throws {
+        let t = try TempTree()
+        let idx = t.build()
+        func find(_ q: String, _ o: SearchOptions = SearchOptions()) -> Set<String> {
+            Set(names(SearchEngine.search(q, options: o, in: idx)))
+        }
+        #expect(find(#"regex:^IMG_\d{4}\.jpe?g$"#) == ["IMG_0001.jpg", "IMG_0002.JPG"])
+        #expect(find(#"regex:"^img_000[12]\.JPG$""#) == ["IMG_0001.jpg", "IMG_0002.JPG"])
+        var exact = SearchOptions()
+        exact.matchCase = true
+        #expect(find(#"regex:\.JPG$"#, exact) == ["IMG_0002.JPG"])
+        #expect(find(#"kind:image -regex:^IMG"#) == ["beach.png"])
+        // Bad patterns and back-references give a warning and match nothing extra.
+        #expect(!SearchQuery.parse("regex:([").warnings.isEmpty)
+        #expect(!SearchQuery.parse(#"regex:(a)\1"#).warnings.isEmpty)
+        #expect(SearchQuery.parse(#"regex:(a)\1"#).groups.isEmpty)
+    }
+
     @Test func hiddenAndSystemOptions() throws {
         let t = try TempTree()
         let idx = t.build()
@@ -354,6 +469,8 @@ func names(_ r: SearchResult?) -> [String] {
         let idx = IndexBuilder.build(configuration: config)!
         #expect(idx.lookup(path: t.path + "/Documents") != nil)
         #expect(idx.isUnlisted(path: t.path + "/Documents"))
+        // Its size is unknown until it's listed, not zero.
+        #expect(idx.folderTotal(path: t.path + "/Documents")?.complete == false)
         #expect(names(SearchEngine.search("quarterly", options: SearchOptions(), in: idx)).isEmpty)
         #expect(names(SearchEngine.search("beach", options: SearchOptions(), in: idx)) == ["beach.png"])
 
@@ -364,6 +481,7 @@ func names(_ r: SearchResult?) -> [String] {
 
         idx.refresh(directories: [(path: t.path + "/Documents", recursive: true)], configuration: config)
         #expect(!idx.isUnlisted(path: t.path + "/Documents"))
+        #expect(idx.folderTotal(path: t.path + "/Documents") == FolderTotal(bytes: 3, files: 3, complete: true))
         #expect(names(SearchEngine.search("quarterly", options: SearchOptions(), in: idx)) == ["Quarterly Report.pdf"])
         #expect(names(SearchEngine.search("2024 taxes", options: SearchOptions(), in: idx)) == ["2024 taxes.xlsx"])
     }
@@ -557,3 +675,64 @@ func names(_ r: SearchResult?) -> [String] {
         }
     }
 }
+
+@Suite struct CopierTests {
+    func tree() throws -> URL {
+        let root = realTemporaryDirectory.appendingPathComponent("mfe-copy-\(UUID().uuidString)")
+        let fm = FileManager.default
+        try fm.createDirectory(at: root.appendingPathComponent("src/sub/deeper"), withIntermediateDirectories: true)
+        try Data(count: 1000).write(to: root.appendingPathComponent("src/a.bin"))
+        try Data(count: 2000).write(to: root.appendingPathComponent("src/sub/b.bin"))
+        try Data(count: 3000).write(to: root.appendingPathComponent("src/sub/deeper/c.bin"))
+        try fm.createSymbolicLink(atPath: root.appendingPathComponent("src/link").path, withDestinationPath: "/etc/hosts")
+        return root
+    }
+
+    @Test func copiesEverythingAndCounts() throws {
+        let root = try tree()
+        defer { try? FileManager.default.removeItem(at: root) }
+        var reported: UInt64 = 0
+        let copier = FileCopier { reported = $0 }
+        let src = root.appendingPathComponent("src").path, dst = root.appendingPathComponent("dst").path
+        #expect(FileCopier.totalSize(of: src) == 6000)
+        #expect(try copier.copy(src, to: dst) == .complete)
+        #expect(copier.bytesDone == 6000)
+        #expect(reported == 6000)
+        #expect(FileManager.default.contents(atPath: dst + "/sub/deeper/c.bin")?.count == 3000)
+        // Links are copied as links.
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: dst + "/link") == "/etc/hosts")
+        // A destination that exists is refused.
+        #expect(throws: (any Error).self) { try copier.copy(src, to: dst) }
+        // A single file counts too.
+        let one = FileCopier()
+        #expect(try one.copy(src + "/a.bin", to: root.appendingPathComponent("one.bin").path) == .complete)
+        #expect(one.bytesDone == 1000)
+    }
+
+    @Test func skipsWhatItCantRead() throws {
+        let root = try tree()
+        let bad = root.appendingPathComponent("src/sub/b.bin").path
+        chmod(bad, 0)
+        defer { chmod(bad, 0o644); try? FileManager.default.removeItem(at: root) }
+        let copier = FileCopier()
+        let dst = root.appendingPathComponent("dst").path
+        #expect(try copier.copy(root.appendingPathComponent("src").path, to: dst) == .partial)
+        #expect(copier.skipped.map(\.path) == [bad])
+        #expect(!FileManager.default.fileExists(atPath: dst + "/sub/b.bin"))
+        #expect(FileManager.default.contents(atPath: dst + "/sub/deeper/c.bin")?.count == 3000)
+        // A single file it can't read fails and leaves nothing.
+        #expect(throws: (any Error).self) { try FileCopier().copy(bad, to: root.appendingPathComponent("x.bin").path) }
+        #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("x.bin").path))
+    }
+
+    @Test func stopLeavesNothing() throws {
+        let root = try tree()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let flag = CancellationFlag()
+        flag.cancel()
+        let dst = root.appendingPathComponent("dst").path
+        #expect(try FileCopier(cancel: flag).copy(root.appendingPathComponent("src").path, to: dst) == .stopped)
+        #expect(!FileManager.default.fileExists(atPath: dst))
+    }
+}
+

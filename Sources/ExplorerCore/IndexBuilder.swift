@@ -18,7 +18,7 @@ public struct IndexConfiguration: Sendable, Equatable {
 
     /// Stored with the index. A different signature forces a rebuild.
     public var signature: String {
-        "v5|" + roots.sorted().joined(separator: ",") + "|" + excludedPaths.sorted().joined(separator: ",")
+        "v6|" + roots.sorted().joined(separator: ",") + "|" + excludedPaths.sorted().joined(separator: ",")
             + "|fda=" + (hasFullDiskAccess ? "1" : "0")
     }
 
@@ -178,6 +178,10 @@ struct ListedBlock {
                 let path = ScanRules.childPath(parentPath, name)
                 if rules.shouldDescend(path: path, name: name, parentPath: parentPath, flags: flags) {
                     subdirectories.append((k, name))
+                } else if rules.deferred.contains(path) {
+                    // Listed later, once macOS may ask about it. Until then its
+                    // contents (and size) are unknown, not empty.
+                    entries[entries.count - 1].flags |= EntryFlags.unreadable.rawValue
                 }
             }
         }
@@ -228,7 +232,10 @@ public enum IndexBuilder {
         for root in configuration.roots {
             let path = FileIndex.normalize(path: root)
             let r = index.addRoot(path: path)
-            if rules.deferred.contains(path) { continue }
+            if rules.deferred.contains(path) {
+                index.entries[Int(r)].flags |= EntryFlags.unreadable.rawValue
+                continue
+            }
             stack.append(WorkItem(dir: r, path: path, flags: 0))
         }
 

@@ -23,6 +23,22 @@ struct SidebarView: View {
                 }
                 .onMove { app.movePinned(from: $0, to: $1) }
             }
+            if !app.savedSearches.isEmpty {
+                Section("Saved searches") {
+                    ForEach(app.savedSearches) { s in
+                        Button { model.useSearch(s.query) } label: {
+                            Label(s.name, systemImage: "magnifyingglass").lineLimit(1)
+                        }
+                        .buttonStyle(.plain)
+                        .help(s.query)
+                        .contextMenu {
+                            Button("Run Search") { model.useSearch(s.query) }
+                            Button("Remove from Sidebar") { app.removeSavedSearch(s) }
+                        }
+                    }
+                    .onMove { app.moveSavedSearches(from: $0, to: $1) }
+                }
+            }
             if let icloud = AppModel.iCloudDrive {
                 Section("iCloud") {
                     SidebarRow(url: icloud, model: model, title: "iCloud Drive")

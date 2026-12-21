@@ -71,7 +71,9 @@ match text anywhere inside a name, turn on **Match Inside Words** in the
 search menu (the button at the right of the search box). Japanese and
 Chinese names always match anywhere, since they have no spaces.
 
-**Capital letters don't matter** unless you turn on **Match Case**.
+**Capital letters and accents don't matter**: `deja` finds "Déjà vu.mp3". Turn
+on **Match Case** to match capitals and accents exactly. Japanese kana with
+and without voicing marks stay different: が doesn't match か.
 
 **Best matches come first.** An exact name beats one that starts with your
 words, which beats one with your words further in. Your own files come
@@ -90,6 +92,8 @@ Combine any of these in one search. Separate them with spaces.
 | `"annual report"` | The exact phrase, in that order |
 | `invoice OR receipt`, `invoice \| receipt` | Either word |
 | `photo -thumb`, `photo NOT thumb`, `photo !thumb` | "photo" but not "thumb" |
+| `(invoice OR receipt) 2024` | Parentheses group words: either word, and 2024 |
+| `report -(draft OR old)` | NOT before parentheses leaves out every word inside |
 | `*.psd` | Wildcard: `*` stands for any text |
 | `IMG_????.jpg` | Wildcard: `?` stands for exactly one character |
 
@@ -110,6 +114,7 @@ A filter is a word, a colon and a value, with no space after the colon:
 | `file:` | Only files, optionally with a name | `file:readme` |
 | `name:` | The word must be in the name (the default) | `name:budget` |
 | `path:` | The word can be anywhere in the folder path | `path:clients` |
+| `regex:` | A pattern (regular expression) for the name. Quote it if it has spaces | `regex:^IMG_\d{4}\.jpg$` |
 | A `/` in a word | Matches folder and file name together | `projects/notes`, `2024/receipt` |
 
 **Kinds for `kind:`**
@@ -130,6 +135,12 @@ A filter is a word, a colon and a value, with no space after the colon:
 
 Everyday words work too: `kind:photo`, `kind:music`, `kind:movie`, `kind:doc`,
 `kind:program`.
+
+**Patterns for `regex:`** use the standard extended syntax, plus `\d` (a
+digit), `\w` (a letter or digit) and `\b` (a word edge). `^` is the start of
+the name and `$` the end. Capital letters don't matter unless Match Case is
+on. Patterns don't ignore accents, and back-references such as `\1` aren't
+supported. For most searches, plain words and `*` are simpler.
 
 **Sizes for `size:`**
 
@@ -155,7 +166,26 @@ The button at the right end of the search box opens a menu with:
   and **Include System and Library Files**.
 - **Kind**, **Date Modified**, **Date Created** and **Size** menus, which type
   a filter into the search box for you.
+- **Recent Searches**, your last 15 searches, and **Save Search…** (see
+  below).
 - **Search Tips…**, a short version of this section.
+
+### Recent and saved searches
+
+- **Recent Searches** in the search menu lists what you searched for lately.
+  A search goes on the list once you open a result or leave it in place
+  for a few seconds. **Clear Recent Searches** empties it. The list stays on
+  this Mac.
+- **Save Search…** keeps the current search in the sidebar under **Saved
+  searches**. Click it to run it again. Right-click it to remove it. A
+  search limited to the current folder remembers that folder.
+
+### Search from any app
+
+Press **⌃⌥Space** (Control-Option-Space) in any app. Mac File Explorer comes
+to the front with the search box ready. Change the shortcut or turn it off
+in Settings › General › **Search from any app**. If another app already uses
+the shortcut, Settings says so; pick another one.
 
 ## Searching by date
 
@@ -202,6 +232,10 @@ Examples: `dm:today`, `dc:lastmonth`, `dm:>2025-06-01`, `dc:2022..2023`.
   opens with the file selected.
 - **Sort:** click a column heading. Click **Relevance** (or choose it in
   Sort) to go back to best matches first.
+- **Group by folder:** choose **Sort › Group by Folder** to show the results
+  under a header for each folder, like a tree. The folder with the best match
+  comes first. Double-click a header to open that folder. Grouping works for
+  up to 50,000 results; past that the list stays flat.
 - **Act on results** as you would on files in a folder: open, copy, cut,
   drag, compress, rename or move to the Trash. Moving several results to
   the Trash asks first.
@@ -266,6 +300,13 @@ a path, such as `~/Downloads` or `/Applications`.
 
 Space shows a Quick Look preview of the selected file, as in Finder.
 
+**Renaming:** while you rename, press **Tab** to save and rename the next
+item, or **⇧Tab** for the one before, as in Windows. If the name is already
+taken, the app says so and keeps what you typed, so you can fix it.
+
+**Mouse buttons:** the back and forward buttons on a mouse go back and
+forward, as in a browser.
+
 ### Right-click menu
 
 Right-click a file or folder for: Open, Open With, Open File Location (in
@@ -275,6 +316,19 @@ Permanently, Compress to ZIP File, Extract All (for archives), Create Shortcut
 Share and Properties.
 
 **New** in the toolbar makes a new folder or a new text document.
+
+### Folder sizes
+
+The **Size** column shows how much each folder holds, added up from the
+index, so it appears at once even for huge folders. It updates as files
+change.
+
+- **≥ 12 GB** means "at least": macOS kept part of the folder private, so the
+  real size is larger. Allow Full Disk Access to see all of it.
+- **—** means macOS hasn't let the app read the folder yet.
+- A blank size means the index doesn't cover that folder, such as a network
+  drive or a folder you left out of the index.
+- Sort by Size to find what takes up space.
 
 ### Copying, moving and replacing
 
@@ -286,8 +340,16 @@ Share and Properties.
   leaves that item out. Tick the box to use the same answer for the rest.
 - **Undo (⌘Z)** reverses rename, move, copy, move to Trash and new folder,
   including a Replace.
-- **Progress** for long copies shows at the bottom of the window, with a
-  button to stop.
+- **Progress** for copies shows at the bottom of the window: how much is
+  done, the speed and the time left, with a button to stop. Stopping removes
+  the unfinished copy.
+- **A file that can't be copied doesn't stop the job.** The rest are copied,
+  and at the end a list shows what was skipped and why. **Copy List** puts
+  the whole list on the clipboard.
+- **Moving to another drive** copies first and removes the original only if
+  every file arrived. If some couldn't be copied, the original stays where it
+  was.
+- **Duplicate (⌘D)** makes a copy next to the original, named "Name - Copy".
 
 ### Archives
 
@@ -338,7 +400,7 @@ Trash…** to delete its contents for good. This asks first and can't be undone.
 
 | Going places | |
 |---|---|
-| ⌘[ / ⌘] | Back / forward |
+| ⌘[ / ⌘] | Back / forward (or the mouse's back and forward buttons) |
 | ⌘↑ | Up to the parent folder |
 | ⌘L or ⇧⌘G | Type a path in the address bar |
 | ⇧⌘C | This Mac |
@@ -351,6 +413,7 @@ Trash…** to delete its contents for good. This asks first and can't be undone.
 | Search | |
 |---|---|
 | ⌘F or ⌘E | Search |
+| ⌃⌥Space | Search from any app |
 | Esc | Clear the search |
 | ⌥⌘R | Open file location |
 
@@ -359,6 +422,8 @@ Trash…** to delete its contents for good. This asks first and can't be undone.
 | Return | Open |
 | Space | Quick Look |
 | F2 or ⇧⌘Return | Rename |
+| Tab / ⇧Tab | While renaming: rename the next or previous item |
+| ⌘D | Duplicate |
 | ⇧⌘N | New folder |
 | ⌘C / ⌘X / ⌘V | Copy / cut / paste |
 | ⌥⌘C | Copy as path |
@@ -386,7 +451,8 @@ Settings › Shortcuts has the same list inside the app.
 Open **Mac File Explorer › Settings… (⌘,)**.
 
 - **General:** the folder new windows open to, the default view, file name
-  extensions, hidden items, and keeping folders on top when sorting by name.
+  extensions, hidden items, keeping folders on top when sorting by name, and
+  the shortcut that searches from any app.
 - **Search & Index:** index status, Full Disk Access, external drives, the
   default search options for new windows, and folders to leave out of the
   index.
@@ -422,8 +488,10 @@ be turned on again. The app also rebuilds its list of file names once.
 **How do I find a file by what's in it?** Choose **File contents
 (Spotlight)** in the search menu.
 
-**Why is a folder's size blank?** Folder sizes aren't shown in lists yet.
-Select the folder and press **⌘I** to count its size.
+**Why is a folder's size blank, "—" or "≥"?** Blank means the index doesn't
+cover that folder (a network drive, or a folder left out of the index); press
+**⌘I** to count it. "—" and "≥" mean macOS kept some or all of the folder
+private; allow Full Disk Access to see its full size.
 
 **Does it replace Finder?** No. Finder keeps running, and open and save
 dialogs in other apps are unchanged. Right-click any item and choose **Show

@@ -1,4 +1,5 @@
 import AppKit
+import ExplorerCore
 import Observation
 
 /// Runs copy and move jobs in the background and reports progress.
@@ -10,6 +11,11 @@ final class FileOperationCenter {
         var fraction: Double = 0
         var detail = ""
         var cancelled = false
+        /// Read from the copying thread without waiting for the main thread.
+        let flag = CancellationFlag()
+        var totalBytes: UInt64 = 0
+        var doneBytes: UInt64 = 0
+        var started = Date()
         init(title: String) { self.title = title }
     }
 
@@ -19,7 +25,15 @@ final class FileOperationCenter {
 
     enum ConflictChoice { case replace, keepBoth, skip, stop }
 
+    /// How one item got to its new place.
+    private enum Placement { case renamed, copied(partial: Bool), stopped }
+
     /// Copies or moves `urls` into `folder`. Calls `done` with the new URLs.
+    ///
+    /// Copies (and moves to another drive) go through `FileCopier`, which
+    /// reports bytes, skips files it can't read instead of stopping, and
+    /// stops promptly. A move to another drive deletes the original only
+    /// once every file arrived. A move on the same drive is a rename.
     func transfer(_ urls: [URL], to folder: URL, move: Bool, undo: UndoManager?, done: (([URL]) -> Void)? = nil) {
         let sources = urls.map(\.standardizedFileURL)
         guard !sources.isEmpty else { return }
@@ -27,6 +41,7 @@ final class FileOperationCenter {
         let job = Job(title: "\(verb) \(Format.items(sources.count)) to “\(FileItem.displayName(folder))”")
         jobs.append(job)
         let dest = folder.standardizedFileURL
+        let index = AppModel.shared.indexService.index
 
         DispatchQueue.global(qos: .userInitiated).async {
             let fm = FileManager()
@@ -38,10 +53,39 @@ final class FileOperationCenter {
             // files with the same name; the second must never replace the first.
             var placed = Set<NSObject>()
 
+            // Which items need their data copied, and how much that is.
+            func sameDrive(_ a: URL, _ b: URL) -> Bool {
+                var x = stat(), y = stat()
+                return lstat(a.path, &x) == 0 && stat(b.path, &y) == 0 && x.st_dev == y.st_dev
+            }
+            let needsCopy = sources.map { !move || !sameDrive($0, dest) }
+            Self.progress(job, 0, "Getting ready…")
+            var total: UInt64 = 0
+            for (src, copy) in zip(sources, needsCopy) where copy {
+                total &+= FileCopier.totalSize(of: src.path, index: index, cancel: job.flag)
+            }
+            let copier = FileCopier(cancel: job.flag) { bytes in Self.progressBytes(job, done: bytes, total: total) }
+            Self.startBytes(job, total: total)
+
+            func place(_ src: URL, at dst: URL, copy: Bool) throws -> Placement {
+                if !copy {
+                    try fm.moveItem(at: src, to: dst)
+                    return .renamed
+                }
+                switch try copier.copy(src.path, to: dst.path) {
+                case .complete: return .copied(partial: false)
+                case .partial: return .copied(partial: true)
+                case .stopped: return .stopped
+                }
+            }
+            func undoPlacement(_ p: Placement, src: URL, at dst: URL) {
+                if case .renamed = p { try? fm.moveItem(at: dst, to: src) } else { try? fm.removeItem(at: dst) }
+            }
+
             outer: for (k, src) in sources.enumerated() {
-                if Self.isCancelled(job) { break }
+                if job.flag.isCancelled { break }
                 let shown = FileItem.visible(src.lastPathComponent)
-                Self.progress(job, Double(k) / Double(sources.count), shown)
+                if total == 0 { Self.progress(job, Double(k) / Double(sources.count), shown) }
                 var target = dest.appendingPathComponent(src.lastPathComponent)
                 var replacing: URL?
 
@@ -76,37 +120,59 @@ final class FileOperationCenter {
                     }
                 }
                 do {
+                    let placement: Placement
+                    let final: URL
                     if let old = replacing {
                         // Put the new item next to the old one under a hidden name
                         // first. The old one goes to the Trash only once that worked.
                         let temp = dest.appendingPathComponent(".mfe-\(UUID().uuidString)-\(src.lastPathComponent)")
-                        if move { try fm.moveItem(at: src, to: temp) } else { try fm.copyItem(at: src, to: temp) }
+                        placement = try place(src, at: temp, copy: needsCopy[k])
+                        if case .stopped = placement { break outer }
                         var trashed: NSURL?
                         do {
                             try fm.trashItem(at: old, resultingItemURL: &trashed)
                         } catch {
-                            if move { try? fm.moveItem(at: temp, to: src) } else { try? fm.removeItem(at: temp) }
+                            undoPlacement(placement, src: src, at: temp)
                             throw error
                         }
                         do {
                             try fm.moveItem(at: temp, to: old)
                         } catch {
                             if let t = trashed as URL? { try? fm.moveItem(at: t, to: old) }
-                            if move { try? fm.moveItem(at: temp, to: src) } else { try? fm.removeItem(at: temp) }
+                            undoPlacement(placement, src: src, at: temp)
                             throw error
                         }
-                        results.append((src, old))
-                        if let id = FileIdentity.id(old) { placed.insert(id) }
                         if let t = trashed as URL? { replaced.append((original: old, trashed: t)) }
+                        final = old
                     } else {
-                        if move { try fm.moveItem(at: src, to: target) } else { try fm.copyItem(at: src, to: target) }
-                        results.append((src, target))
-                        if let id = FileIdentity.id(target) { placed.insert(id) }
+                        placement = try place(src, at: target, copy: needsCopy[k])
+                        if case .stopped = placement { break outer }
+                        final = target
                     }
+                    if let id = FileIdentity.id(final) { placed.insert(id) }
+                    if move, case let .copied(partial) = placement {
+                        // A move to another drive: remove the original only if
+                        // every file arrived.
+                        if partial {
+                            errors.append("“\(shown)”: some files inside couldn't be moved, so the original was kept.")
+                            continue
+                        }
+                        do {
+                            try fm.removeItem(at: src)
+                        } catch {
+                            errors.append("“\(shown)” was copied, but the original couldn't be removed: \(FileActions.explain(error))")
+                            continue
+                        }
+                    }
+                    if !move, case .copied(true) = placement {
+                        errors.append("“\(shown)”: some files inside couldn't be copied.")
+                    }
+                    results.append((src, final))
                 } catch {
                     errors.append("“\(shown)”: \(FileActions.explain(error))")
                 }
             }
+            let skipped = copier.skipped.map { "\(FileItem.visible(($0.path as NSString).abbreviatingWithTildeInPath)): \($0.reason)" }
 
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
@@ -120,18 +186,22 @@ final class FileOperationCenter {
                             FileActions.registerCopyUndo(results.map(\.to), restoring: replaced, undo: undo)
                         }
                     }
-                    if !errors.isEmpty { FileActions.alert("Some items couldn't be \(move ? "moved" : "copied").", info: errors.prefix(8).joined(separator: "\n")) }
+                    let problems = errors + skipped
+                    if !problems.isEmpty {
+                        FileOperationCenter.reportProblems(problems, move: move)
+                    }
                     done?(results.map(\.to))
                 }
             }
         }
     }
 
-    func cancel(_ job: Job) { job.cancelled = true }
-
-    nonisolated static func isCancelled(_ job: Job) -> Bool {
-        DispatchQueue.main.sync { job.cancelled }
+    func cancel(_ job: Job) {
+        job.cancelled = true
+        job.flag.cancel()
     }
+
+    nonisolated static func isCancelled(_ job: Job) -> Bool { job.flag.isCancelled }
 
     nonisolated private static func progress(_ job: Job, _ fraction: Double, _ detail: String) {
         DispatchQueue.main.async {
@@ -140,6 +210,76 @@ final class FileOperationCenter {
                 job.detail = detail
                 AppModel.shared.operations.tick += 1
             }
+        }
+    }
+
+    nonisolated private static func startBytes(_ job: Job, total: UInt64) {
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                job.totalBytes = total
+                job.started = Date()
+                job.detail = total > 0 ? "0 KB of \(Format.size(Int64(clamping: total)))" : ""
+                AppModel.shared.operations.tick += 1
+            }
+        }
+    }
+
+    /// "1.2 GB of 4.5 GB · 85 MB/s · about 40 s left"
+    nonisolated private static func progressBytes(_ job: Job, done: UInt64, total: UInt64) {
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                job.doneBytes = done
+                guard total > 0 else { return }
+                job.fraction = min(1, Double(done) / Double(total))
+                var parts = ["\(Format.size(Int64(clamping: done))) of \(Format.size(Int64(clamping: total)))"]
+                let elapsed = Date().timeIntervalSince(job.started)
+                if elapsed > 1, done > 0 {
+                    let speed = Double(done) / elapsed
+                    parts.append("\(Format.size(Int64(speed)))/s")
+                    let left = Double(total &- min(done, total)) / speed
+                    if left >= 1, let t = remainingFormatter.string(from: left) { parts.append("about \(t) left") }
+                }
+                job.detail = parts.joined(separator: " · ")
+                AppModel.shared.operations.tick += 1
+                #if DEBUG
+                if logToConsole { print("progress:", job.detail) }
+                #endif
+            }
+        }
+    }
+
+    private static let remainingFormatter: DateComponentsFormatter = {
+        let f = DateComponentsFormatter()
+        f.allowedUnits = [.hour, .minute, .second]
+        f.unitsStyle = .abbreviated
+        f.maximumUnitCount = 2
+        return f
+    }()
+
+    #if DEBUG
+    /// Debug checks from a script: print progress and problems instead of
+    /// showing them.
+    static var logToConsole = false
+    #endif
+
+    /// Lists what went wrong. Long lists can be copied in full.
+    static func reportProblems(_ problems: [String], move: Bool) {
+        #if DEBUG
+        if logToConsole {
+            for p in problems { print("problem:", p) }
+            return
+        }
+        #endif
+        let alert = NSAlert()
+        alert.messageText = "Some items couldn't be \(move ? "moved" : "copied")."
+        var info = problems.prefix(8).joined(separator: "\n")
+        if problems.count > 8 { info += "\n…and \(problems.count - 8) more." }
+        alert.informativeText = info
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Copy List")
+        if alert.runModal() == .alertSecondButtonReturn {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(problems.joined(separator: "\n"), forType: .string)
         }
     }
 
@@ -252,14 +392,22 @@ enum FileActions {
 
     // MARK: Rename
 
-    /// Returns the new URL, or nil if the rename didn't happen.
+    enum RenameResult {
+        case renamed(URL)
+        case unchanged
+        /// The name can't be used; edit it again, keeping what was typed.
+        case editAgain
+    }
+
+    /// Renames in place. `thenRename` starts renaming that item once the
+    /// folder reloads (Tab moves to the next name).
     @discardableResult
-    static func rename(_ url: URL, to rawName: String, model: ExplorerModel) -> URL? {
+    static func rename(_ url: URL, to rawName: String, model: ExplorerModel, thenRename: URL? = nil) -> RenameResult {
         let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty, name != url.lastPathComponent else { return nil }
+        guard !name.isEmpty, name != url.lastPathComponent else { return .unchanged }
         guard !name.contains("/"), name != ".", name != ".." else {
             alert("A file name can't contain “/”.")
-            return nil
+            return .editAgain
         }
         let target = url.deletingLastPathComponent().appendingPathComponent(name)
         let oldExt = url.pathExtension, newExt = target.pathExtension
@@ -271,20 +419,33 @@ enum FileActions {
             a.informativeText = "If you change a file name extension, the file might open in a different app or become unusable."
             a.addButton(withTitle: "Change")
             a.addButton(withTitle: "Cancel")
-            if a.runModal() != .alertFirstButtonReturn { return nil }
+            if a.runModal() != .alertFirstButtonReturn { return .editAgain }
         }
         if fm.fileExists(atPath: target.path) && target.path.lowercased() != url.path.lowercased() {
-            alert("There is already an item named “\(name)” in this folder.")
-            return nil
+            alert("There is already an item named “\(FileItem.visible(name))” in this folder.",
+                  info: "Choose a different name.")
+            return .editAgain
         }
         do {
             try fm.moveItem(at: url, to: target)
             registerRenameUndo(from: url, to: target, undo: model.undoManager)
-            if !model.isSearching { model.reload(select: [target]) }
-            return target
+            if !model.isSearching { model.reload(select: [target], rename: thenRename) }
+            return .renamed(target)
         } catch {
-            alert("Couldn't rename “\(url.lastPathComponent)”.", info: explain(error))
-            return nil
+            alert("Couldn't rename “\(FileItem.visible(url.lastPathComponent))”.", info: explain(error))
+            return .editAgain
+        }
+    }
+
+    // MARK: Duplicate
+
+    /// ⌘D: a copy of each item next to it, named "Name - Copy".
+    static func duplicate(_ urls: [URL], model: ExplorerModel) {
+        let byFolder = Dictionary(grouping: urls, by: { $0.deletingLastPathComponent().standardizedFileURL })
+        for (folder, items) in byFolder {
+            AppModel.shared.operations.transfer(items, to: folder, move: false, undo: model.undoManager) { copies in
+                if !model.isSearching, !copies.isEmpty { model.reload(select: copies) }
+            }
         }
     }
 

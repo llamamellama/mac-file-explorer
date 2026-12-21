@@ -50,6 +50,43 @@ public final class SearchResult: @unchecked Sendable {
         index.lock.read { items.prefix(limit).map { index.pathUnlocked(Int($0)) } }
     }
 
+    /// The most matches that can be grouped by folder; past this the list
+    /// stays flat, so a huge result doesn't make thousands of headers.
+    public static let groupingLimit = 50_000
+
+    /// The same matches with those in one folder next to each other. Folders
+    /// come in the order of their first match, so the best match still leads,
+    /// and matches keep their order inside a folder. Nil past `limit`.
+    public func groupedByFolder(limit: Int = SearchResult.groupingLimit) -> (result: SearchResult, folders: [(path: String, range: Range<Int>)])? {
+        guard items.count <= limit else { return nil }
+        let idx = index
+        return idx.lock.read {
+            var group: [Int32: Int] = [:]
+            var parents: [Int32] = []
+            var buckets: [[Int32]] = []
+            for i in items {
+                let p = idx.entries[Int(i)].parent
+                if let g = group[p] {
+                    buckets[g].append(i)
+                } else {
+                    group[p] = buckets.count
+                    parents.append(p)
+                    buckets.append([i])
+                }
+            }
+            var out: [Int32] = []
+            out.reserveCapacity(items.count)
+            var folders: [(path: String, range: Range<Int>)] = []
+            for (k, bucket) in buckets.enumerated() {
+                let path = parents[k] >= 0 ? idx.pathUnlocked(Int(parents[k])) : ""
+                folders.append((path, out.count..<(out.count + bucket.count)))
+                out.append(contentsOf: bucket)
+            }
+            return (SearchResult(index: idx, items: out, elapsed: elapsed, generation: generation, warnings: warnings,
+                                 sortKey: sortKey, ascending: ascending), folders)
+        }
+    }
+
     /// Returns the same matches in a different order. Relevance order is the original.
     public func sorted(by key: ResultSortKey, ascending: Bool, relevanceOrder: [Int32]? = nil) -> SearchResult {
         let idx = index
@@ -233,7 +270,7 @@ public enum SearchEngine {
 /// A query turned into flat, reference-free data so that eight threads can
 /// read it without fighting over reference counts.
 final class CompiledQuery {
-    enum Op: UInt8 { case name, path, ext, kind, size, modified, created }
+    enum Op: UInt8 { case name, path, ext, kind, size, modified, created, regex }
     enum KindCode: UInt8 { case folder, file, app, byExtension }
 
     struct Atom {
@@ -247,6 +284,8 @@ final class CompiledQuery {
         var longExts = UnsafeBufferPointer<UInt8>(start: nil, count: 0)
         var sizeRange: ClosedRange<UInt64> = 0...0
         var timeRange: ClosedRange<Int64> = 0...0
+        /// Position in `regexPatterns`.
+        var regexIndex = -1
     }
 
     struct Driver {
@@ -268,6 +307,9 @@ final class CompiledQuery {
     var scope: Int32?
     private(set) var driver: Driver?
     private(set) var primary: UnsafeBufferPointer<UInt8>?
+    /// Patterns for regex: atoms. Each matching thread compiles its own copy.
+    private(set) var regexPatterns: [String] = []
+    let regexFlags: Int32
 
     deinit { for p in allocations { free(p) } }
 
@@ -284,11 +326,17 @@ final class CompiledQuery {
         includeHidden = options.includeHidden
         includeSystem = options.includeSystem
         wordStartsOnly = !options.matchInsideWords
+        regexFlags = RegexCheck.flags(matchCase: options.matchCase)
 
         var flat: [Atom] = []
         var starts: [Int] = []
         var driverInfo: (literal: [UInt8], group: Int, satisfies: Bool)?
         var primaryBytes: [UInt8]?
+        // Match Case compares names byte for byte, and macOS usually stores
+        // "é" as "e" plus an accent mark. So a typed accent is also tried in
+        // that form: in the same group when wanted, as its own group when
+        // excluded (neither form may appear).
+        var excludedForms: [Atom] = []
 
         for g in query.groups {
             let before = flat.count
@@ -306,6 +354,14 @@ final class CompiledQuery {
                     atom.negated = a.negated
                     atom.pattern = copy(pattern)
                     flat.append(atom)
+                    if options.matchCase {
+                        let decomposed = Array(String(decoding: pattern, as: UTF8.self).decomposedStringWithCanonicalMapping.utf8)
+                        if decomposed != pattern {
+                            var alt = atom
+                            alt.pattern = copy(decomposed)
+                            if a.negated { excludedForms.append(alt) } else { flat.append(alt) }
+                        }
+                    }
                 case let .ext(list):
                     var keys: [UInt64] = []
                     var long: [UInt8] = []
@@ -343,6 +399,12 @@ final class CompiledQuery {
                     atom.negated = a.negated
                     atom.timeRange = r
                     flat.append(atom)
+                case let .regex(pattern):
+                    var atom = Atom(op: .regex)
+                    atom.negated = a.negated
+                    atom.regexIndex = regexPatterns.count
+                    regexPatterns.append(pattern)
+                    flat.append(atom)
                 }
             }
             guard flat.count > before else { continue }
@@ -359,6 +421,10 @@ final class CompiledQuery {
                 }
                 if primaryBytes == nil && !wildcard { primaryBytes = pattern }
             }
+        }
+        for alt in excludedForms {
+            starts.append(flat.count)
+            flat.append(alt)
         }
         starts.append(flat.count)
 
@@ -408,6 +474,10 @@ struct Matcher {
     private let pathCap = 16_384
     private let chain: UnsafeMutablePointer<Int32>
     private let chainCap = 2048
+    /// This thread's compiled regex: patterns; a nil slot never matches.
+    private let regexes: UnsafeMutablePointer<regex_t>
+    private let regexOK: UnsafeMutablePointer<Bool>
+    private let regexCount: Int
 
     init(_ q: CompiledQuery, index: FileIndex) {
         atoms = q.atoms
@@ -427,11 +497,20 @@ struct Matcher {
         namesCount = index.names.count
         pathBuf = .allocate(capacity: pathCap)
         chain = .allocate(capacity: chainCap)
+        regexCount = q.regexPatterns.count
+        regexes = .allocate(capacity: max(regexCount, 1))
+        regexOK = .allocate(capacity: max(regexCount, 1))
+        for (k, pattern) in q.regexPatterns.enumerated() {
+            regexOK[k] = regcomp(regexes + k, pattern, q.regexFlags) == 0
+        }
     }
 
     func release() {
         pathBuf.deallocate()
         chain.deallocate()
+        for k in 0..<regexCount where regexOK[k] { regfree(regexes + k) }
+        regexes.deallocate()
+        regexOK.deallocate()
     }
 
     @inline(__always) func nameSlice(_ e: IndexEntry) -> UnsafeBufferPointer<UInt8> {
@@ -654,6 +733,11 @@ struct Matcher {
             return a.timeRange.contains(Int64(e.mtime))
         case .created:
             return a.timeRange.contains(Int64(e.ctime))
+        case .regex:
+            // Names are stored with a 0 byte after them, as C expects.
+            guard regexOK[a.regexIndex] else { return false }
+            let cname = UnsafeRawPointer(namesBase + Int(e.nameOff)).assumingMemoryBound(to: CChar.self)
+            return regexec(regexes + a.regexIndex, cname, 0, nil, 0) == 0
         }
     }
 

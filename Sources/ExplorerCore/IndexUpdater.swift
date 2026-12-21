@@ -78,7 +78,23 @@ extension FileIndex {
                 }
                 continue
             }
+            if err == EPERM || err == EACCES {
+                // macOS refused: its contents (and size) are unknown, not empty.
+                lock.write {
+                    if entries[Int(dirIndex)].flags & EntryFlags.unreadable.rawValue == 0 {
+                        entries[Int(dirIndex)].flags |= EntryFlags.unreadable.rawValue
+                        generation += 1
+                    }
+                }
+                continue
+            }
             if err != 0 { continue }
+            lock.write {
+                if entries[Int(dirIndex)].flags & EntryFlags.unreadable.rawValue != 0 {
+                    entries[Int(dirIndex)].flags &= ~EntryFlags.unreadable.rawValue
+                    generation += 1
+                }
+            }
 
             let block = ListedBlock(listing: &listing, parent: dirIndex, parentPath: dirPath,
                                     parentFlags: entry.flags, rules: rules)

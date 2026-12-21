@@ -128,6 +128,10 @@ struct ExplorerWindow: View {
             .onAppear {
                 TabCoordinator.openWindowAction = openWindow
                 if !didOnboard { showOnboarding = true }
+                if AppModel.shared.pendingSearchFocus {
+                    AppModel.shared.pendingSearchFocus = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { model.focusSearch() }
+                }
                 #if DEBUG
                 DebugSnapshot.attach(model)
                 #endif
@@ -201,6 +205,9 @@ struct ExplorerCommands: Commands {
                 .disabled(model?.targetFolder == nil)
             Button("New Text Document") { if let m = model { FileActions.newTextDocument(in: m) } }
                 .disabled(model?.targetFolder == nil)
+            Button("Duplicate") { if let m = model { FileActions.duplicate(m.selectedURLs, model: m) } }
+                .keyboardShortcut("d")
+                .disabled(model?.selectedRows.isEmpty ?? true)
             Divider()
             Button("Open") { model?.openSelection() }
                 .keyboardShortcut("o")

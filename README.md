@@ -133,6 +133,7 @@ Press ⌘F (or click the search box) and type. Results appear as you type.
 | `"annual report"` | The exact phrase |
 | `invoice \| receipt` or `invoice OR receipt` | Either word |
 | `photo -thumb` | "photo" but not "thumb" (also `NOT`, `!`) |
+| `(invoice OR receipt) 2024` | Parentheses group words |
 | `*.psd`, `IMG_????.jpg` | Wildcards: `*` is any text, `?` is one character |
 | `ext:pdf`, `ext:jpg;png` | By extension |
 | `kind:image` | By kind: folder, file, image, video, audio, document, archive, app, code, pdf, text |
@@ -142,6 +143,7 @@ Press ⌘F (or click the search box) and type. Results appear as you type.
 | `in:~/Documents budget`, `in:"~/Work Files"` | Only inside one folder. Quote a folder name with spaces |
 | `projects/notes` | A `/` matches the folder path as well |
 | `folder:src`, `file:readme` | Only folders, or only files |
+| `regex:^IMG_\d{4}` | A pattern (regular expression) for the name |
 
 - **Word beginnings:** as in Windows, a word matches where a word in the
   name starts, so "plan" finds "Site Plan.pdf" but not "explanation". Turn
@@ -151,8 +153,15 @@ Press ⌘F (or click the search box) and type. Results appear as you type.
   (This Mac or the current folder). It also has Match Inside Words, Match
   Case, Match Full Path, and hidden or system files, plus Kind, Date and Size
   menus that type the filter for you.
+- **Accents:** capital letters and accents don't matter, so "deja" finds
+  "Déjà vu". Match Case matches both exactly.
 - **Bold words:** the matched words are bold in the Name column, and the
-  best matches come first.
+  best matches come first. **Sort › Group by Folder** puts the results under
+  a header for each folder.
+- **Recent and saved searches** are in the search menu. A saved search
+  appears in the sidebar.
+- **From any app:** press ⌃⌥Space to bring up search. Settings › General
+  changes or turns off the shortcut.
 - **Contents:** "File contents (Spotlight)" in the same menu searches inside
   files instead of names.
 - **More:** the [user guide](docs/USER-GUIDE.md) lists every date word,
@@ -175,6 +184,9 @@ Press ⌘F (or click the search box) and type. Results appear as you type.
 | Ctrl+Shift+1…8 | ⌘1…⌘8 switch views (Extra large icons through Content) |
 | Alt+P, Alt+Shift+P | ⌥P preview pane, ⌥⇧P details pane |
 | — | Space shows Quick Look |
+| — | ⌘D duplicates the selection, as "Name - Copy" |
+| Tab while renaming | Saves and renames the next item |
+| Mouse back and forward | Go back and forward |
 
 - **Right-click menus:** open with, compress to ZIP, extract, create an
   alias (a shortcut), copy as path, pin to Quick access, open in Terminal,
@@ -182,6 +194,10 @@ Press ⌘F (or click the search box) and type. Results appear as you type.
 - **Drag and drop:** dragging moves an item on the same disk and copies it to
   another disk. Hold ⌥ to copy.
 - **Undo:** ⌘Z undoes rename, move, copy, trash and new folder.
+- **Folder sizes:** the Size column shows each folder's total, from the
+  index, at once.
+- **Copies:** progress shows the speed and time left. A file that can't be
+  copied is skipped and listed at the end, instead of stopping the job.
 
 Settings (⌘,) has the start folder, default view, hidden items and
 extensions, external drives, folders to leave out of the index, and a list

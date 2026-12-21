@@ -239,7 +239,7 @@ final class FileListController: NSObject {
     }
 
     private func rebuildRowMap() {
-        guard data.isGrouped && !data.isSearch else {
+        guard data.isGrouped else {
             rowMap = nil
             itemToRow = []
             return
@@ -281,7 +281,7 @@ final class FileListController: NSObject {
     }
 
     var collectionSections: [ListData.Section] {
-        data.isGrouped && !data.isSearch ? data.sections : [ListData.Section(title: "", range: 0..<data.count)]
+        data.isGrouped ? data.sections : [ListData.Section(title: "", range: 0..<data.count)]
     }
 
     func itemIndex(for path: IndexPath) -> Int? {
@@ -384,6 +384,12 @@ final class FileListController: NSObject {
 
     @objc func doubleClicked(_ sender: Any?) {
         let row = table.clickedRow
+        // A folder header in grouped search results opens that folder.
+        if let map = rowMap, row >= 0, row < map.count, case let .header(si) = map[row],
+           si < data.sections.count, let path = data.sections[si].path {
+            model?.navigate(to: URL(fileURLWithPath: path, isDirectory: true))
+            return
+        }
         guard let i = itemIndex(forTableRow: row) else { return }
         model?.open(row: i, inNewTab: NSEvent.modifierFlags.contains(.command))
     }
@@ -449,7 +455,8 @@ final class FileListController: NSObject {
     }
 
     /// Starts in-place rename. Selects the name without its extension.
-    func beginRename(row i: Int) {
+    /// `text` puts back a name that couldn't be used, to fix it.
+    func beginRename(row i: Int, text: String? = nil) {
         guard i < data.count, let window = container.window else { return }
         cancelRename()
         select(items: IndexSet(integer: i))
@@ -475,7 +482,8 @@ final class FileListController: NSObject {
             host = collection
         }
         let field = RenameField(frame: frame)
-        field.stringValue = item.name
+        let shown = text ?? item.name
+        field.stringValue = shown
         field.font = .systemFont(ofSize: NSFont.systemFontSize)
         field.delegate = self
         field.cell?.isScrollable = true
@@ -487,7 +495,8 @@ final class FileListController: NSObject {
         isRenaming = true
         window.makeFirstResponder(field)
         if let editor = field.currentEditor() {
-            let base = item.isFolder || item.ext.isEmpty ? item.name : (item.name as NSString).deletingPathExtension
+            let ext = (shown as NSString).pathExtension
+            let base = item.isFolder || ext.isEmpty ? shown : (shown as NSString).deletingPathExtension
             editor.selectedRange = NSRange(location: 0, length: (base as NSString).length)
         }
     }
@@ -501,19 +510,27 @@ final class FileListController: NSObject {
         isRenaming = false
     }
 
-    private func finishRename(commit: Bool) {
+    /// Ends rename. `move` is +1 for Tab and -1 for Shift-Tab: rename the
+    /// next or previous item, as in Windows.
+    private func finishRename(commit: Bool, move: Int = 0) {
         guard let field = renameField, let url = renameURL, let m = model else { return }
         let newName = field.stringValue
+        let row = data.row(of: url) ?? selectedItemIndexes.first
+        var next: URL?
+        if move != 0, !m.isSearching, let r = row, r + move >= 0, r + move < data.count { next = data.url(r + move) }
         renameField = nil
         field.delegate = nil
         field.removeFromSuperview()
         isRenaming = false
         focus()
-        if commit, newName != url.lastPathComponent {
-            if let renamed = FileActions.rename(url, to: newName, model: m), m.isSearching {
-                _ = renamed
-                m.refresh()
-            }
+        guard commit else { return }
+        switch FileActions.rename(url, to: newName, model: m, thenRename: next) {
+        case .renamed:
+            if m.isSearching { m.refresh() }
+        case .unchanged:
+            if let next, let r = data.row(of: next) { beginRename(row: r) }
+        case .editAgain:
+            if let r = row { beginRename(row: r, text: newName) }
         }
     }
 
@@ -630,14 +647,18 @@ extension FileListController: NSTableViewDataSource, NSTableViewDelegate {
         case "modified": text = Format.date(item.modified)
         case "created": text = Format.date(item.created)
         case "kind": text = item.kind
-        case "size": text = Format.sizeKB(item.size)
+        case "size":
+            // Nothing readable inside: the size is unknown, not zero.
+            text = item.sizeIsPartial && (item.size ?? 0) == 0 ? "—"
+                : (item.sizeIsPartial ? "≥ " : "") + Format.sizeKB(item.size)
         case "ext": text = item.isFolder ? "" : item.ext
         default: text = ""
         }
         cell.textField?.stringValue = text
         cell.textField?.alignment = id == "size" ? .right : .left
         cell.textField?.textColor = item.isMissing ? .tertiaryLabelColor : .secondaryLabelColor
-        cell.toolTip = id == "folder" ? item.parent.path : nil
+        cell.toolTip = id == "folder" ? item.parent.path
+            : (id == "size" && item.sizeIsPartial ? "macOS hasn't let the app read all of this folder, so its full size is unknown. Allow Full Disk Access to see it." : nil)
         return cell
     }
 
@@ -801,6 +822,10 @@ extension FileListController: NSTextFieldDelegate {
         }
         if selector == #selector(NSResponder.insertNewline(_:)) {
             finishRename(commit: true)
+            return true
+        }
+        if selector == #selector(NSResponder.insertTab(_:)) || selector == #selector(NSResponder.insertBacktab(_:)) {
+            finishRename(commit: true, move: selector == #selector(NSResponder.insertTab(_:)) ? 1 : -1)
             return true
         }
         return false
@@ -992,7 +1017,7 @@ final class NameCell: NSTableCellView {
         for term in terms {
             var from = 0
             while from < ns.length {
-                let r = ns.range(of: term, options: [.caseInsensitive, .widthInsensitive],
+                let r = ns.range(of: term, options: [.caseInsensitive, .widthInsensitive, .diacriticInsensitive],
                                  range: NSRange(location: from, length: ns.length - from))
                 if r.location == NSNotFound || r.length == 0 { break }
                 if !wordStartsOnly || isWordStart(ns, r.location) {

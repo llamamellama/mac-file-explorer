@@ -31,8 +31,11 @@ struct FileItem: Identifiable, Hashable {
     let isSymlink: Bool
     let isAlias: Bool
     let isHidden: Bool
-    /// nil for folders.
-    let size: Int64?
+    /// For folders and packages, the total of everything inside, filled in
+    /// from the index after the listing loads; nil until then.
+    var size: Int64?
+    /// The folder's total skips parts macOS wouldn't let the app read.
+    var sizeIsPartial = false
     let modified: Date?
     let created: Date?
     let kind: String

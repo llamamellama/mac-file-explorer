@@ -117,7 +117,8 @@ case "bench":
     _ = try IndexStore.load(from: benchFile, key: benchKey)
     print("Load (decrypt): \(String(format: "%.2f", Date().timeIntervalSince(t1))) s")
     for q in ["a", "e", "report", "readme", "png", "*.pdf", "ext:jpg;png", "kind:image", "size:>100mb",
-              "dm:today", "projects/readme", "swift main", "zzzzqqq", "謝罪"] {
+              "dm:today", "projects/readme", "swift main", "zzzzqqq", "謝罪", "cafe", "(invoice OR receipt) 2024",
+              #"regex:^IMG_\d{4}\.(jpe?g|heic)$"#, #"report regex:\d{4}"#] {
         let (r, ms) = timeSearch(q, SearchOptions(), in: idx)
         print(String(format: "%-18@ %9d results %8.1f ms", q as NSString, r.count, ms))
     }
@@ -129,6 +130,16 @@ case "bench":
     let t2 = CFAbsoluteTimeGetCurrent()
     _ = r2.sorted(by: .name, ascending: true)
     print(String(format: "sort %d by name: %.0f ms", r2.count, (CFAbsoluteTimeGetCurrent() - t2) * 1000))
+    let t3 = CFAbsoluteTimeGetCurrent()
+    let g = r2.groupedByFolder(limit: .max)
+    print(String(format: "group %d by folder (%d folders): %.0f ms", r2.count, g?.folders.count ?? 0,
+                 (CFAbsoluteTimeGetCurrent() - t3) * 1000))
+    for folder in ["/", NSHomeDirectory(), NSHomeDirectory() + "/Library"] {
+        let t4 = CFAbsoluteTimeGetCurrent()
+        let totals = idx.folderTotals(inside: folder) ?? [:]
+        print(String(format: "folder sizes inside %@ (%d folders): %.0f ms", folder as NSString, totals.count,
+                     (CFAbsoluteTimeGetCurrent() - t4) * 1000))
+    }
 
 default:
     print("""

@@ -17,6 +17,10 @@ enum Pref {
     static let searchIncludeHidden = "searchIncludeHidden"
     static let searchIncludeSystem = "searchIncludeSystem"
     static let searchInsideWords = "searchMatchInsideWords"
+    static let searchGroupByFolder = "searchGroupByFolder"
+    static let globalShortcut = "globalSearchShortcut"
+    static let recentSearches = "recentSearches"
+    static let savedSearches = "savedSearches"
     static let hiddenColumns = "hiddenColumns"
     static let didOnboard = "didOnboard"
     static let hideAccessReminder = "hideAccessReminder"
@@ -32,9 +36,17 @@ enum Pref {
             searchIncludeHidden: true,
             searchIncludeSystem: true,
             searchInsideWords: false,
+            globalShortcut: GlobalShortcut.Choice.controlOptionSpace.rawValue,
             hiddenColumns: ["created", "ext"],
         ])
     }
+}
+
+/// A search kept in the sidebar to run again with one click.
+struct SavedSearch: Codable, Hashable, Identifiable {
+    var id = UUID()
+    var name: String
+    var query: String
 }
 
 /// App-wide state: the search index, pinned folders, the file clipboard.
@@ -55,10 +67,25 @@ final class AppModel {
     var cutChangeCount = -1
     var volumes: [URL] = []
     let operations = FileOperationCenter()
+    /// The last searches, newest first. Kept on this Mac only.
+    var recentSearches: [String] = []
+    var savedSearches: [SavedSearch] = []
+    /// A window opened by the global shortcut focuses its search box.
+    @ObservationIgnored var pendingSearchFocus = false
+    /// Every window's model, for the shortcut and mouse buttons. Not watched
+    /// by views: windows register while SwiftUI builds them, and a watched
+    /// change there would rebuild them again, forever.
+    @ObservationIgnored private var explorers: [WeakExplorer] = []
 
     private init() {
         Pref.register()
         pinned = (UserDefaults.standard.stringArray(forKey: Pref.pinned) ?? []).map { URL(fileURLWithPath: $0) }
+        recentSearches = UserDefaults.standard.stringArray(forKey: Pref.recentSearches) ?? []
+        if let data = UserDefaults.standard.data(forKey: Pref.savedSearches),
+           let list = try? JSONDecoder().decode([SavedSearch].self, from: data) {
+            savedSearches = list
+        }
+        DispatchQueue.main.async { GlobalShortcut.apply() }
         indexService = IndexService(configuration: AppModel.makeIndexConfiguration(),
                                     cacheURL: IndexLocations.cacheURL,
                                     keyProvider: { AppModel.indexKey() })
@@ -77,6 +104,18 @@ final class AppModel {
         }
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             Task { @MainActor in AppModel.shared.recheckFullDiskAccess() }
+        }
+        // The back and forward buttons on a mouse (buttons 4 and 5).
+        NSEvent.addLocalMonitorForEvents(matching: .otherMouseUp) { event in
+            guard event.buttonNumber == 3 || event.buttonNumber == 4 else { return event }
+            // Local event monitors run on the main thread.
+            nonisolated(unsafe) let e = event
+            let handled = MainActor.assumeIsolated {
+                guard let m = AppModel.shared.explorer(for: e.window) else { return false }
+                if e.buttonNumber == 3 { m.goBack() } else { m.goForward() }
+                return true
+            }
+            return handled ? nil : event
         }
     }
 
@@ -164,6 +203,74 @@ final class AppModel {
     // MARK: - Pinned folders
 
     func isPinned(_ url: URL) -> Bool { pinned.contains(url.standardizedFileURL) }
+
+    // MARK: - Searches
+
+    static let recentLimit = 15
+
+    func noteRecentSearch(_ text: String) {
+        let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty, q.count <= 300 else { return }
+        recentSearches.removeAll { $0 == q }
+        recentSearches.insert(q, at: 0)
+        if recentSearches.count > AppModel.recentLimit { recentSearches.removeLast(recentSearches.count - AppModel.recentLimit) }
+        UserDefaults.standard.set(recentSearches, forKey: Pref.recentSearches)
+    }
+
+    func clearRecentSearches() {
+        recentSearches = []
+        UserDefaults.standard.removeObject(forKey: Pref.recentSearches)
+    }
+
+    func saveSearch(name: String, query: String) {
+        savedSearches.append(SavedSearch(name: name, query: query))
+        storeSavedSearches()
+    }
+
+    func removeSavedSearch(_ s: SavedSearch) {
+        savedSearches.removeAll { $0.id == s.id }
+        storeSavedSearches()
+    }
+
+    func moveSavedSearches(from: IndexSet, to: Int) {
+        savedSearches.move(fromOffsets: from, toOffset: to)
+        storeSavedSearches()
+    }
+
+    private func storeSavedSearches() {
+        if let data = try? JSONEncoder().encode(savedSearches) {
+            UserDefaults.standard.set(data, forKey: Pref.savedSearches)
+        }
+    }
+
+    // MARK: - Windows
+
+    private struct WeakExplorer { weak var model: ExplorerModel? }
+
+    func register(_ model: ExplorerModel) {
+        explorers.removeAll { $0.model == nil }
+        explorers.append(WeakExplorer(model: model))
+    }
+
+    func explorer(for window: NSWindow?) -> ExplorerModel? {
+        guard let window else { return nil }
+        return explorers.compactMap(\.model).first { $0.window === window }
+    }
+
+    /// For the global shortcut: the front window's search box, or a new window.
+    func focusSearchInFrontWindow() {
+        let models = explorers.compactMap(\.model)
+        let front = [NSApp.keyWindow, NSApp.mainWindow].compactMap { $0 } + NSApp.orderedWindows.filter(\.isVisible)
+        for w in front {
+            if let m = models.first(where: { $0.window === w }) {
+                w.makeKeyAndOrderFront(nil)
+                m.focusSearch()
+                return
+            }
+        }
+        pendingSearchFocus = true
+        TabCoordinator.openWindow(path: nil)
+    }
 
     func pin(_ url: URL) {
         let u = url.standardizedFileURL

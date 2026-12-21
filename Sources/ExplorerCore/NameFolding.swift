@@ -1,7 +1,7 @@
 import Foundation
 
-/// Turns names and queries into a form where case, Unicode composition and
-/// character width don't matter. Both sides of a comparison go through here.
+/// Turns names and queries into a form where case, accents, Unicode
+/// composition and character width don't matter. Both sides of a comparison go through here.
 public enum NameFolding {
     /// Folds UTF-8 bytes and appends the result to `out`.
     /// ASCII names (the vast majority) take a fast path.
@@ -32,7 +32,10 @@ public enum NameFolding {
     }
 
     static func foldString(_ s: String) -> String {
-        s.folding(options: [.caseInsensitive, .widthInsensitive], locale: nil)
+        // Accents don't matter either: "deja" finds "déjà". Japanese voiced
+        // kana stay distinct (が isn't か); Foundation doesn't treat their
+        // marks as accents.
+        s.folding(options: [.caseInsensitive, .widthInsensitive, .diacriticInsensitive], locale: nil)
             .precomposedStringWithCanonicalMapping
     }
 

@@ -416,6 +416,17 @@ struct SearchOptionsMenu: View {
                 }
             }
             Divider()
+            Menu("Recent Searches") {
+                ForEach(AppModel.shared.recentSearches, id: \.self) { q in
+                    Button(q) { model.useSearch(q) }
+                }
+                Divider()
+                Button("Clear Recent Searches") { AppModel.shared.clearRecentSearches() }
+            }
+            .disabled(AppModel.shared.recentSearches.isEmpty)
+            Button("Save Search…") { model.promptSaveSearch() }
+                .disabled(!model.isSearching)
+            Divider()
             Button("Search Tips…") { showSearchTips = true }
         } label: {
             Image(systemName: "line.3.horizontal.decrease.circle")
@@ -486,7 +497,11 @@ struct CommandBar: View {
                 Button { model.setSort(model.activeSortKey, ascending: false) } label: {
                     if !model.activeSortAscending { Label("Descending", systemImage: "checkmark") } else { Text("Descending") }
                 }
-                if !model.isSearching {
+                if model.isSearching {
+                    Divider()
+                    Toggle("Group by Folder", isOn: Binding(get: { model.groupResultsByFolder },
+                                                            set: { model.groupResultsByFolder = $0 }))
+                } else {
                     Divider()
                     Menu("Group By") {
                         ForEach(GroupBy.allCases) { g in
@@ -613,7 +628,9 @@ struct StatusBar: View {
             ForEach(app.operations.jobs) { job in
                 HStack(spacing: 6) {
                     ProgressView(value: job.fraction).frame(width: 90)
-                    Text(job.title).lineLimit(1).frame(maxWidth: 260)
+                    Text(job.detail.isEmpty ? job.title : "\(job.title) · \(job.detail)")
+                        .lineLimit(1).truncationMode(.head).frame(maxWidth: 460)
+                        .help(job.detail.isEmpty ? job.title : "\(job.title)\n\(job.detail)")
                     Button { app.operations.cancel(job) } label: { Image(systemName: "xmark.circle.fill") }
                         .buttonStyle(.plain)
                         .help("Stop")

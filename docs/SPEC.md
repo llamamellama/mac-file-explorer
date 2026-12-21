@@ -119,7 +119,7 @@ the place of Ctrl, and Option takes the place of Alt.
 | New window | Cmd+N | Built |
 | Address bar breadcrumbs | Each segment is a button; the chevron after it lists subfolders | Built |
 | Type a path | Click the bar or Cmd+L. Accepts `~`, `~/Downloads`, absolute paths | Built |
-| Back, Forward, Up, Refresh | Buttons, plus Cmd+[ / Cmd+] / Cmd+Up / Cmd+R | Built |
+| Back, Forward, Up, Refresh | Buttons, plus Cmd+[ / Cmd+] / Cmd+Up / Cmd+R, and a mouse's back and forward buttons | Built |
 | Search box | Always visible next to the address bar | Built |
 | Command bar | New, Cut, Copy, Paste, Rename, Share, Trash, Sort, View, "..." | Built |
 | Navigation pane | Home folder, standard folders, pinned folders, drives, iCloud Drive, Trash | Built |
@@ -155,11 +155,14 @@ the place of Ctrl, and Option takes the place of Alt.
 | New text document | New menu | Built |
 | Cut / Copy / Paste | Cmd+X / Cmd+C / Cmd+V. Real Cut for files (Finder has none). Works with Finder's clipboard | Built |
 | Copy as path | Cmd+Option+C. Paths that aren't plain are quoted for Terminal | Built |
-| Rename | F2, Cmd+Shift+Return or the menu. Selects the name without the extension | Built |
+| Rename | F2, Cmd+Shift+Return or the menu. Selects the name without the extension. Tab and Shift+Tab save and rename the next or previous item. A name that's taken keeps the typed text for editing | Built |
+| Duplicate | Cmd+D and the context menu: "Name - Copy" next to the original | Built |
 | Delete | Delete key or Cmd+Delete moves to Trash (asks for 20+ items or several search results). Shift+Delete or Shift+Cmd+Delete deletes forever after a prompt | Built |
 | Undo / Redo | Cmd+Z / Shift+Cmd+Z for rename, move, copy, trash, new folder | Built |
 | Drag and drop | Move on the same disk, copy across disks; hold Option to copy | Built |
-| Progress for copy and move | Progress strip with cancel | Built |
+| Progress for copy and move | Bytes done, speed and time left, with Stop. Copies use copyfile(3): APFS clones when possible, links copied as links, Stop removes the unfinished copy | Built |
+| Keep going past errors | A file that can't be copied is skipped; the end shows the list, with Copy List. A move to another drive removes the original only if every file arrived | Built |
+| Folder sizes | Size column for folders and packages, totaled from the index (no disk reads). "≥" when part is unreadable, "—" when none is | Built |
 | Conflict dialog | Keep Both (default), Replace, Skip, Stop, "Apply to all", with both items' size and date. Replace trashes the old item only after the new one is in place | Built |
 | Compress / Extract | ZIP (via `ditto` or `zip`), including items from several folders; Extract All. Stop cancels | Built |
 | Open, Open with, Open in Terminal | Context menu. Opening a program macOS won't check, or more than 15 items, asks first | Built |
@@ -182,17 +185,21 @@ the place of Ctrl, and Option takes the place of Alt.
 | Keeps itself up to date | macOS FSEvents; catches changes made while the app was closed | Built |
 | Starts fast | Index saved to disk and reloaded at launch | Built |
 | Filters | `ext:`, `kind:`, `size:`, `dm:`/`datemodified:`, `dc:`/`datecreated:`, `folder:`, `file:`, `in:` (quoted values allowed) | Built |
-| Filter menus | Kind, Date modified, Size menus that insert the filter for you | Built |
-| Operators | Words are AND; `OR` or `|`; `-word` or `NOT word`; `"exact phrase"` | Built |
+| Filter menus | Kind, Date modified, Date created, Size menus that insert the filter for you | Built |
+| Operators | Words are AND; `OR` or `|`; `-word` or `NOT word`; `"exact phrase"`; parentheses group, and NOT applies to a whole group. Expanded to at most 64 AND groups | Built |
+| Patterns | `regex:` with POSIX extended syntax plus `\d \w \b`; no back-references, so no pattern can make search hang | Built |
 | Wildcards | `*` and `?` match the whole name, e.g. `*.pdf`, `IMG_????.jpg` | Built |
 | Path search | A term with `/` matches the full path, e.g. `projects/report` | Built |
 | Joined-up names | Each word matches separately, in any order | Built |
 | Word beginnings | As in Windows, a word matches where a word in the name starts: after a space or symbol, between letters and digits ("IMG2024"), or at a capital ("floorPlan"). Match Inside Words turns this off. Japanese and Chinese text matches anywhere | Built |
-| Japanese and accented names | Unicode normalization, case and width folding | Built |
+| Japanese and accented names | Unicode normalization, case, width and accent folding ("deja" finds "déjà"; が stays distinct from か). Match Case also tries the decomposed form macOS stores | Built |
 | Ranking | The whole name first, then names that start with the term, then names where a word starts with it ("Test plan", "unit-tests", "MyTestCase"). With Match Inside Words, those matches ("latest") come last. Within each, your own files come before system files | Built |
 | Highlighting | Search words are bold in the Name column; hover a name to see it in full | Built |
 | Search file contents | Spotlight, as a separate mode | Built |
-| Recent searches | Search field menu | Later |
+| Recent searches | Search menu: the last 15, kept on this Mac; Clear Recent Searches | Built |
+| Saved searches | Save Search… puts it in the sidebar | Built |
+| Group by folder | Sort › Group by Folder: a header per folder, best match first; double-click a header to open it. Up to 50,000 results | Built |
+| Search from any app | A system hot key, ⌃⌥Space by default (Settings › General). Needs no Accessibility permission | Built |
 
 ### Settings
 

@@ -31,6 +31,7 @@ enum MenuBuilder {
         menu.addItem(.separator())
         menu.addItem(ActionMenuItem("Cut", symbol: "scissors") { FileActions.cut(m) })
         menu.addItem(ActionMenuItem("Copy", symbol: "doc.on.doc") { FileActions.copy(m) })
+        menu.addItem(ActionMenuItem("Duplicate", symbol: "plus.square.on.square") { FileActions.duplicate(m.selectedURLs, model: m) })
         if let f = single, f.isFolder, AppModel.shared.canPaste {
             menu.addItem(ActionMenuItem("Paste into Folder", symbol: "doc.on.clipboard") { FileActions.paste(into: f.url, model: m) })
         }

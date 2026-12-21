@@ -52,6 +52,8 @@ public struct SearchQuery: Sendable {
         case size(ClosedRange<UInt64>)
         case modified(ClosedRange<Int64>)
         case created(ClosedRange<Int64>)
+        /// A regular expression matched against the name.
+        case regex(String)
     }
 
     public struct Atom: Sendable {
@@ -87,7 +89,12 @@ public struct SearchQuery: Sendable {
 
     // MARK: - Parsing
 
-    struct Token { var text: String; var quoted: Bool }
+    struct Token {
+        enum Mark { case none, open, close, negate }
+        var text: String
+        var quoted: Bool
+        var mark: Mark = .none
+    }
 
     static func tokenize(_ s: String) -> [Token] {
         var tokens: [Token] = []
@@ -95,6 +102,7 @@ public struct SearchQuery: Sendable {
         var quoted = false
         var inQuote = false
         var valueQuote = false
+        var depth = 0
         func flush() {
             if !cur.isEmpty || quoted { tokens.append(Token(text: cur, quoted: quoted)) }
             cur = ""
@@ -119,6 +127,19 @@ public struct SearchQuery: Sendable {
                 continue
             }
             if !inQuote && ch.isWhitespace { flush(); continue }
+            if !inQuote && ch == "(" && !quoted && (cur.isEmpty || cur == "-" || cur == "!") {
+                if !cur.isEmpty { tokens.append(Token(text: cur, quoted: false, mark: .negate)) }
+                cur = ""
+                tokens.append(Token(text: "(", quoted: false, mark: .open))
+                depth += 1
+                continue
+            }
+            if !inQuote && ch == ")" && depth > 0 {
+                flush()
+                tokens.append(Token(text: ")", quoted: false, mark: .close))
+                depth -= 1
+                continue
+            }
             if !inQuote && ch == "|" && !cur.contains(":") {
                 flush()
                 tokens.append(Token(text: "|", quoted: false))
@@ -130,6 +151,19 @@ public struct SearchQuery: Sendable {
         return tokens.filter { !$0.text.isEmpty }
     }
 
+    /// A parsed search before it's flattened: leaves are already AND-of-OR
+    /// lists of atoms.
+    private indirect enum Node {
+        case leaf([[Atom]])
+        case all([Node])
+        case any([Node])
+        case not(Node)
+    }
+
+    /// The most AND groups a search may expand to. Parentheses and OR can
+    /// multiply them; past this, the rest is left out with a warning.
+    static let maxGroups = 64
+
     /// Longer searches are cut to this many characters, so a huge paste
     /// can't make parsing or matching slow.
     public static let maxLength = 2000
@@ -137,96 +171,182 @@ public struct SearchQuery: Sendable {
     public static func parse(_ rawText: String, now: Date = Date(), calendar: Calendar = .current) -> SearchQuery {
         let text = rawText.count > maxLength ? String(rawText.prefix(maxLength)) : rawText
         var q = SearchQuery()
-        var pendingOr = false
-        var negateNext = false
+        let tokens = tokenize(text)
+        var pos = 0
 
-        for token in tokenize(text) {
-            if !token.quoted {
-                switch token.text {
-                case "|", "OR": pendingOr = true; continue
-                case "AND", "&": continue
-                case "NOT": negateNext = true; continue
-                default: break
-                }
-            }
-            var t = token.text
-            var negated = negateNext
-            negateNext = false
-            if !token.quoted, t.count > 1, t.first == "-" || t.first == "!" {
-                negated.toggle()
-                t.removeFirst()
-            }
-
-            var atoms: [Atom] = []
-            if !token.quoted, let colon = t.firstIndex(of: ":"), colon != t.startIndex {
-                let key = t[..<colon].lowercased()
-                var value = String(t[t.index(after: colon)...])
-                if value.hasPrefix("\"") { value.removeFirst() }
-                if value.hasSuffix("\"") { value.removeLast() }
-                switch key {
-                case "ext", "extension":
-                    let exts = value.split(whereSeparator: { ";,|".contains($0) }).map { part -> [UInt8] in
-                        var e = String(part)
-                        if e.hasPrefix("*.") { e.removeFirst(2) } else if e.hasPrefix(".") { e.removeFirst() }
-                        return NameFolding.fold(e)
-                    }.filter { !$0.isEmpty }
-                    if exts.isEmpty { q.warnings.append("ext: needs a value") } else {
-                        atoms.append(Atom(test: .ext(exts), negated: negated))
-                    }
-                case "kind", "type":
-                    let kinds = value.split(whereSeparator: { ";,|".contains($0) }).compactMap { KindFilter.from(String($0)) }
-                    if kinds.isEmpty { q.warnings.append("Unknown kind \"\(value)\"") }
-                    // Several kinds in one filter mean any of them.
-                    if kinds.count > 1 {
-                        q.append(kinds.map { Atom(test: .kind($0), negated: negated) }, or: pendingOr)
-                        pendingOr = false
-                        continue
-                    }
-                    if let k = kinds.first { atoms.append(Atom(test: .kind(k), negated: negated)) }
-                case "size":
-                    if let r = parseSize(value) { atoms.append(Atom(test: .size(r), negated: negated)) }
-                    else { q.warnings.append("Can't read size \"\(value)\"") }
-                case "dm", "datemodified", "modified", "date":
-                    if let r = parseDate(value, now: now, calendar: calendar) {
-                        atoms.append(Atom(test: .modified(r), negated: negated))
-                    } else { q.warnings.append("Can't read date \"\(value)\"") }
-                case "dc", "datecreated", "created":
-                    if let r = parseDate(value, now: now, calendar: calendar) {
-                        atoms.append(Atom(test: .created(r), negated: negated))
-                    } else { q.warnings.append("Can't read date \"\(value)\"") }
-                case "folder", "folders":
-                    atoms.append(Atom(test: .kind(.folder), negated: false))
-                    if !value.isEmpty { atoms.append(textAtom(value, negated: negated)) }
-                case "file", "files":
-                    atoms.append(Atom(test: .kind(.file), negated: false))
-                    if !value.isEmpty { atoms.append(textAtom(value, negated: negated)) }
-                case "name":
-                    if !value.isEmpty { atoms.append(textAtom(value, negated: negated, field: .name)) }
-                case "path":
-                    if !value.isEmpty { atoms.append(textAtom(value, negated: negated, field: .path)) }
-                case "in", "infolder", "scope", "parent":
-                    if !value.isEmpty { q.scopePath = expandPath(value) }
-                    continue
-                default:
-                    atoms.append(textAtom(t, negated: negated))
-                }
-            } else {
-                atoms.append(textAtom(t, negated: negated))
-            }
-
-            for (i, atom) in atoms.enumerated() {
-                q.append([atom], or: pendingOr && i == 0)
-            }
-            pendingOr = false
+        func isWord(_ t: Token, _ words: Set<String>) -> Bool {
+            t.mark == .none && !t.quoted && words.contains(t.text)
         }
+        let orWords: Set<String> = ["|", "OR"], andWords: Set<String> = ["AND", "&"], notWords: Set<String> = ["NOT"]
+
+        // Words side by side are AND; OR binds tighter: "a b | c" is a AND (b OR c).
+        func parseAll() -> Node {
+            var parts: [Node] = []
+            while pos < tokens.count, tokens[pos].mark != .close {
+                if isWord(tokens[pos], andWords) || isWord(tokens[pos], orWords) { pos += 1; continue }
+                if let n = parseAny() { parts.append(n) }
+            }
+            return .all(parts)
+        }
+        func parseAny() -> Node? {
+            var parts: [Node] = []
+            if let first = parseUnary() { parts.append(first) }
+            while pos < tokens.count, isWord(tokens[pos], orWords) {
+                pos += 1
+                if let next = parseUnary() { parts.append(next) }
+            }
+            if parts.isEmpty { return nil }
+            return parts.count == 1 ? parts[0] : .any(parts)
+        }
+        func parseUnary() -> Node? {
+            guard pos < tokens.count else { return nil }
+            let t = tokens[pos]
+            if t.mark == .close { return nil }
+            if t.mark == .negate || isWord(t, notWords) {
+                pos += 1
+                // NOT before a single word negates that word, as before;
+                // before a group it negates the whole group.
+                if pos < tokens.count, tokens[pos].mark == .none, !isWord(tokens[pos], orWords.union(andWords).union(notWords)) {
+                    let w = tokens[pos]
+                    pos += 1
+                    return leaf(w, negated: true, into: &q, now: now, calendar: calendar).map { .leaf($0) }
+                }
+                return parseUnary().map { .not($0) }
+            }
+            if t.mark == .open {
+                pos += 1
+                let inner = parseAll()
+                if pos < tokens.count, tokens[pos].mark == .close { pos += 1 }
+                return inner
+            }
+            if isWord(t, orWords) || isWord(t, andWords) { pos += 1; return nil }
+            pos += 1
+            return leaf(t, negated: false, into: &q, now: now, calendar: calendar).map { .leaf($0) }
+        }
+
+        var tree: [Node] = []
+        while pos < tokens.count {
+            tree.append(parseAll())
+            if pos < tokens.count { pos += 1 }  // a stray ")"
+        }
+        var truncated = false
+        q.groups = flatten(.all(tree), truncated: &truncated).filter { !$0.isEmpty }
+        if truncated { q.warnings.append("This search is too complex, so part of it was left out.") }
         return q
     }
 
-    mutating func append(_ atoms: [Atom], or: Bool) {
-        if or, !groups.isEmpty {
-            groups[groups.count - 1].append(contentsOf: atoms)
-        } else {
-            groups.append(atoms)
+    /// Turns the tree into AND-of-OR groups, which the engine runs.
+    private static func flatten(_ node: Node, truncated: inout Bool) -> [[Atom]] {
+        func product(_ a: [[Atom]], _ b: [[Atom]]) -> [[Atom]] {
+            // An empty list means "no condition", which absorbs an OR.
+            if a.isEmpty || b.isEmpty { return [] }
+            var out: [[Atom]] = []
+            for x in a {
+                for y in b {
+                    if out.count >= maxGroups { truncated = true; return out }
+                    out.append(x + y)
+                }
+            }
+            return out
+        }
+        func negate(_ a: Atom) -> Atom { var n = a; n.negated.toggle(); return n }
+        switch node {
+        case let .leaf(groups):
+            return groups
+        case let .all(parts):
+            var out: [[Atom]] = []
+            for p in parts { out += flatten(p, truncated: &truncated) }
+            if out.count > maxGroups { truncated = true; out = Array(out.prefix(maxGroups)) }
+            return out
+        case let .any(parts):
+            var acc: [[Atom]]?
+            for p in parts {
+                let f = flatten(p, truncated: &truncated)
+                acc = acc.map { product($0, f) } ?? f
+            }
+            return acc ?? []
+        case let .not(inner):
+            // NOT (A AND B) is (NOT A) OR (NOT B); NOT (x OR y) is NOT x AND NOT y.
+            let groups = flatten(inner, truncated: &truncated)
+            var acc: [[Atom]]?
+            for g in groups {
+                let negated = g.map { [negate($0)] }
+                acc = acc.map { product($0, negated) } ?? negated
+            }
+            return acc ?? []
+        }
+    }
+
+    /// The conditions for one word or filter, as AND-of-OR groups. Nil when
+    /// it adds none (in:, or a filter it couldn't read).
+    private static func leaf(_ token: Token, negated: Bool, into q: inout SearchQuery,
+                             now: Date, calendar: Calendar) -> [[Atom]]? {
+        var t = token.text
+        var negated = negated
+        if !token.quoted, t.count > 1, t.first == "-" || t.first == "!" {
+            negated.toggle()
+            t.removeFirst()
+        }
+        guard !token.quoted, let colon = t.firstIndex(of: ":"), colon != t.startIndex else {
+            return [[textAtom(t, negated: negated)]]
+        }
+        let key = t[..<colon].lowercased()
+        var value = String(t[t.index(after: colon)...])
+        if value.hasPrefix("\"") { value.removeFirst() }
+        if value.hasSuffix("\"") { value.removeLast() }
+        switch key {
+        case "ext", "extension":
+            let exts = value.split(whereSeparator: { ";,|".contains($0) }).map { part -> [UInt8] in
+                var e = String(part)
+                if e.hasPrefix("*.") { e.removeFirst(2) } else if e.hasPrefix(".") { e.removeFirst() }
+                return NameFolding.fold(e)
+            }.filter { !$0.isEmpty }
+            if exts.isEmpty { q.warnings.append("ext: needs a value"); return nil }
+            return [[Atom(test: .ext(exts), negated: negated)]]
+        case "kind", "type":
+            let kinds = value.split(whereSeparator: { ";,|".contains($0) }).compactMap { KindFilter.from(String($0)) }
+            if kinds.isEmpty { q.warnings.append("Unknown kind \"\(value)\""); return nil }
+            // Several kinds in one filter mean any of them; leaving them out
+            // means none of them.
+            let atoms = kinds.map { Atom(test: .kind($0), negated: negated) }
+            return negated ? atoms.map { [$0] } : [atoms]
+        case "size":
+            guard let r = parseSize(value) else { q.warnings.append("Can't read size \"\(value)\""); return nil }
+            return [[Atom(test: .size(r), negated: negated)]]
+        case "dm", "datemodified", "modified", "date":
+            guard let r = parseDate(value, now: now, calendar: calendar) else {
+                q.warnings.append("Can't read date \"\(value)\""); return nil
+            }
+            return [[Atom(test: .modified(r), negated: negated)]]
+        case "dc", "datecreated", "created":
+            guard let r = parseDate(value, now: now, calendar: calendar) else {
+                q.warnings.append("Can't read date \"\(value)\""); return nil
+            }
+            return [[Atom(test: .created(r), negated: negated)]]
+        case "regex", "re":
+            guard !value.isEmpty else { q.warnings.append("regex: needs a pattern"); return nil }
+            if let problem = RegexCheck.problem(value) {
+                q.warnings.append("Can't read pattern \"\(value)\": \(problem)")
+                return nil
+            }
+            return [[Atom(test: .regex(value), negated: negated)]]
+        case "folder", "folders":
+            var out: [[Atom]] = [[Atom(test: .kind(.folder), negated: false)]]
+            if !value.isEmpty { out.append([textAtom(value, negated: negated)]) }
+            return out
+        case "file", "files":
+            var out: [[Atom]] = [[Atom(test: .kind(.file), negated: false)]]
+            if !value.isEmpty { out.append([textAtom(value, negated: negated)]) }
+            return out
+        case "name":
+            return value.isEmpty ? nil : [[textAtom(value, negated: negated, field: .name)]]
+        case "path":
+            return value.isEmpty ? nil : [[textAtom(value, negated: negated, field: .path)]]
+        case "in", "infolder", "scope", "parent":
+            if !value.isEmpty { q.scopePath = expandPath(value) }
+            return nil
+        default:
+            return [[textAtom(t, negated: negated)]]
         }
     }
 

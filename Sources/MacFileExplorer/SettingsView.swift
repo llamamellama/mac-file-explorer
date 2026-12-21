@@ -24,6 +24,7 @@ struct GeneralSettings: View {
     @AppStorage(Pref.showExtensions) private var showExtensions = true
     @AppStorage(Pref.showHidden) private var showHidden = false
     @AppStorage(Pref.foldersFirst) private var foldersFirst = true
+    @AppStorage(Pref.globalShortcut) private var shortcut = GlobalShortcut.Choice.controlOptionSpace.rawValue
 
     var body: some View {
         Form {
@@ -41,6 +42,14 @@ struct GeneralSettings: View {
             Toggle("Show hidden items", isOn: $showHidden)
             Toggle("Keep folders on top when sorting by name", isOn: $foldersFirst)
                 .onChange(of: foldersFirst) { NotificationCenter.default.post(name: .explorerListPrefsChanged, object: nil) }
+            Picker("Search from any app", selection: $shortcut) {
+                ForEach(GlobalShortcut.Choice.allCases) { Text($0.title).tag($0.rawValue) }
+            }
+            .onChange(of: shortcut) { GlobalShortcut.apply() }
+            if shortcut != GlobalShortcut.Choice.off.rawValue && !GlobalShortcut.isRegistered {
+                Text("Another app already uses this shortcut. Choose a different one.")
+                    .font(.callout).foregroundStyle(.orange)
+            }
             Text("Extensions and hidden items apply to new windows. Use the View menu to change them in an open window.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -166,14 +175,17 @@ struct ShortcutsList: View {
             ("⌘N", "New window"), ("⌘T", "New tab"), ("⌘W", "Close tab"), ("⌃Tab", "Next tab"),
         ]),
         ("Go", [
-            ("⌘[", "Back"), ("⌘]", "Forward"), ("⌘↑", "Up to parent folder"),
+            ("⌘[  or  mouse back button", "Back"), ("⌘]  or  mouse forward button", "Forward"), ("⌘↑", "Up to parent folder"),
             ("⌘L", "Type in the address bar"), ("⇧⌘G", "Go to folder"), ("⇧⌘C", "This Mac"), ("⇧⌘H", "Home"),
         ]),
         ("Search", [
-            ("⌘F  or  ⌘E", "Search"), ("Esc", "Clear the search"), ("⌥⌘R", "Open file location"),
+            ("⌘F  or  ⌘E", "Search"), ("⌃⌥Space", "Search from any app (Settings › General)"), ("Esc", "Clear the search"),
+            ("⌥⌘R", "Open file location"),
         ]),
         ("Files", [
-            ("Return", "Open"), ("Space", "Quick Look"), ("F2  or  ⇧⌘Return", "Rename"), ("⇧⌘N", "New folder"),
+            ("Return", "Open"), ("Space", "Quick Look"), ("F2  or  ⇧⌘Return", "Rename"),
+            ("Tab  /  ⇧Tab", "While renaming: save and rename the next or previous item"), ("⌘D", "Duplicate"),
+            ("⇧⌘N", "New folder"),
             ("⌘C / ⌘X / ⌘V", "Copy / cut / paste"), ("Delete  or  ⌘⌫", "Move to Trash"),
             ("⇧Delete  or  ⇧⌘⌫", "Delete permanently"), ("⌘I", "Properties"), ("⌥⌘C", "Copy as path"), ("⌘Z", "Undo"),
             ("⌘A", "Select all"),
@@ -208,6 +220,7 @@ struct SearchTipsView: View {
         ("tax 2024", "Both words, in any order"),
         ("\"annual report\"", "The exact phrase"),
         ("invoice | receipt", "Either word (OR also works)"),
+        ("(invoice OR receipt) 2024", "Parentheses group words"),
         ("photo -thumb", "Leave out names with “thumb” (or NOT, !)"),
         ("*.psd  or  IMG_????.jpg", "Wildcards: * is any text, ? is one character"),
         ("ext:pdf  or  ext:jpg;png", "By extension"),
@@ -218,6 +231,7 @@ struct SearchTipsView: View {
         ("in:~/Documents budget", "Only inside a folder"),
         ("projects/notes", "A / matches the folder path, too"),
         ("folder:src  file:readme", "Only folders, or only files"),
+        ("regex:^IMG_\\d{4}", "A pattern (regular expression) for the name"),
     ]
 
     var body: some View {
@@ -233,7 +247,7 @@ struct SearchTipsView: View {
                     }
                 }
             }
-            Text("A word matches where a word in the name starts: “plan” finds “Site Plan.pdf” and “floorPlan”, not “explanation”. Turn on Match Inside Words in the filter menu to match anywhere. To search inside files instead, choose “File contents (Spotlight)”.")
+            Text("A word matches where a word in the name starts: “plan” finds “Site Plan.pdf” and “floorPlan”, not “explanation”. Capital letters and accents don't matter: “deja” finds “Déjà vu”. Turn on Match Inside Words in the filter menu to match anywhere. To search inside files instead, choose “File contents (Spotlight)”.")
                 .font(.callout).foregroundStyle(.secondary)
             HStack {
                 Spacer()

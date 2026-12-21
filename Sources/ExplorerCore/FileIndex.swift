@@ -63,6 +63,16 @@ public struct EntryInfo: Sendable, Hashable {
     public func hash(into h: inout Hasher) { h.combine(id); h.combine(path) }
 }
 
+/// The size of everything inside a folder, added up from the index.
+/// Hard links count once per name, as in Finder's "Calculate All Sizes".
+public struct FolderTotal: Sendable, Equatable {
+    public let bytes: UInt64
+    public let files: Int
+    /// False when part of the folder couldn't be read (protected folders
+    /// without Full Disk Access) or is another drive: the real total is larger.
+    public let complete: Bool
+}
+
 /// An in-memory index of every file and folder name on the scanned volumes.
 ///
 /// All storage lives in a few large buffers. Readers take `lock.read`,
@@ -128,6 +138,58 @@ public final class FileIndex: @unchecked Sendable {
             let e = entries[Int(d)]
             return e.isDirectory && !e.has(.deleted) && childRange(e).isEmpty && extraChildren[d] == nil
         }
+    }
+
+    /// Totals for the folders and packages directly inside `path`, keyed by
+    /// name (NFC). Nil if the index doesn't have that folder. Each total
+    /// comes from the index alone, so no disk is read.
+    public func folderTotals(inside path: String) -> [String: FolderTotal]? {
+        lock.read {
+            guard let d = lookupUnlocked(path: path).found else { return nil }
+            let de = entries[Int(d)]
+            guard de.isDirectory, !de.has(.deleted) else { return nil }
+            var out: [String: FolderTotal] = [:]
+            var stack: [Int32] = []
+            for c in childrenUnlocked(Int(d)) where entries[Int(c)].isDirectory {
+                out[nameUnlocked(Int(c)).precomposedStringWithCanonicalMapping] = totalUnlocked(c, stack: &stack)
+            }
+            return out
+        }
+    }
+
+    /// The total for one folder, or nil if the index doesn't have it.
+    public func folderTotal(path: String) -> FolderTotal? {
+        lock.read {
+            guard let d = lookupUnlocked(path: path).found, entries[Int(d)].isDirectory else { return nil }
+            var stack: [Int32] = []
+            return totalUnlocked(d, stack: &stack)
+        }
+    }
+
+    func totalUnlocked(_ root: Int32, stack: inout [Int32]) -> FolderTotal {
+        var bytes: UInt64 = 0
+        var files = 0
+        var complete = true
+        stack.removeAll(keepingCapacity: true)
+        stack.append(root)
+        while let d = stack.popLast() {
+            let e = entries[Int(d)]
+            // A folder macOS wouldn't let us read, or another drive.
+            if e.has(.unreadable) || (d != root && e.has(.mountPoint)) { complete = false }
+            for c in childRange(e) {
+                let ce = entries[c]
+                if ce.has(.deleted) { continue }
+                if ce.isDirectory { stack.append(Int32(c)) } else { bytes &+= ce.sizeOrChildren; files += 1 }
+            }
+            if let extra = extraChildren[d] {
+                for c in extra {
+                    let ce = entries[Int(c)]
+                    if ce.has(.deleted) { continue }
+                    if ce.isDirectory { stack.append(c) } else { bytes &+= ce.sizeOrChildren; files += 1 }
+                }
+            }
+        }
+        return FolderTotal(bytes: bytes, files: files, complete: complete)
     }
 
     /// Names of the live children of a folder (for tests and diagnostics).

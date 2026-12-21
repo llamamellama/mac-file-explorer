@@ -10,7 +10,7 @@ import ExplorerCore
 ///
 /// `--recapture <seconds>` waits after the folder shot and takes another.
 /// `--copy-into <folder> <file>...` copies the files there and prints where
-/// each one went, then quits.
+/// each one went, then quits. `--move-into` moves them instead.
 @MainActor
 enum DebugSnapshot {
     private static var started = false
@@ -22,11 +22,14 @@ enum DebugSnapshot {
     }
 
     static func attach(_ model: ExplorerModel) {
-        if let i = args.firstIndex(of: "--copy-into"), i + 2 < args.count, !started {
+        if let i = args.firstIndex(where: { $0 == "--copy-into" || $0 == "--move-into" }), i + 2 < args.count, !started {
             started = true
+            setvbuf(stdout, nil, _IOLBF, 0)
+            FileOperationCenter.logToConsole = true
+            print("transfer: starting")
             let dest = URL(fileURLWithPath: args[i + 1])
             let files = args[(i + 2)...].prefix { !$0.hasPrefix("-") }.map { URL(fileURLWithPath: $0) }
-            AppModel.shared.operations.transfer(files, to: dest, move: false, undo: nil) { placed in
+            AppModel.shared.operations.transfer(files, to: dest, move: args[i] == "--move-into", undo: nil) { placed in
                 for u in placed { print("placed:", u.path) }
                 exit(0)
             }

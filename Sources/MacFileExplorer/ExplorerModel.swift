@@ -36,6 +36,13 @@ final class ExplorerModel {
     var sortAscending = true
     var searchSortKey: SortKey = .relevance
     var searchSortAscending = true
+    /// Search results under a header for each folder, like a tree.
+    var groupResultsByFolder = UserDefaults.standard.bool(forKey: Pref.searchGroupByFolder) {
+        didSet {
+            UserDefaults.standard.set(groupResultsByFolder, forKey: Pref.searchGroupByFolder)
+            if isSearching { applySearchSort() }
+        }
+    }
     var groupBy: GroupBy = .none
     var showHidden: Bool
     var showExtensions: Bool
@@ -67,6 +74,7 @@ final class ExplorerModel {
     private var watcher: FolderWatcher?
     private var loadGeneration = 0
     private var reloadScheduled = false
+    private var folderSizesScheduled = false
 
     struct PropertiesTarget: Identifiable {
         let id = UUID()
@@ -84,6 +92,7 @@ final class ExplorerModel {
         searchOptions.includeSystem = d.bool(forKey: Pref.searchIncludeSystem)
         searchOptions.matchInsideWords = d.bool(forKey: Pref.searchInsideWords)
         load()
+        AppModel.shared.register(self)
     }
 
     // MARK: - Derived state
@@ -220,6 +229,7 @@ final class ExplorerModel {
                 }
                 if !self.isSearching { self.rebuildListData(select: select) }
                 self.watcher = FolderWatcher(url: url) { [weak self] in self?.scheduleReload() }
+                self.loadFolderSizes(url, generation: generation)
             }
         }
     }
@@ -245,6 +255,35 @@ final class ExplorerModel {
                 if !self.isSearching {
                     self.rebuildListData(select: keep)
                     if let rename, let row = self.listData.row(of: rename) { self.list?.beginRename(row: row) }
+                }
+                self.loadFolderSizes(url, generation: generation)
+            }
+        }
+    }
+
+    /// Fills in the sizes of the folders in this listing from the index,
+    /// which already knows the size of every file. Folders the index doesn't
+    /// cover (network drives, folders left out) keep a blank size.
+    private func loadFolderSizes(_ url: URL, generation: Int) {
+        guard items.contains(where: { $0.isFolder || $0.isPackage }),
+              let index = AppModel.shared.indexService.index else { return }
+        let path = FolderWatcher.canonical(url.path)
+        Task.detached(priority: .utility) {
+            let totals = index.folderTotals(inside: path)
+            await MainActor.run {
+                guard generation == self.loadGeneration, let totals else { return }
+                var changed = false
+                for k in self.items.indices where self.items[k].isFolder || self.items[k].isPackage {
+                    guard let t = totals[self.items[k].name.precomposedStringWithCanonicalMapping] else { continue }
+                    let size = Int64(clamping: t.bytes)
+                    if self.items[k].size != size || self.items[k].sizeIsPartial == t.complete {
+                        self.items[k].size = size
+                        self.items[k].sizeIsPartial = !t.complete
+                        changed = true
+                    }
+                }
+                if changed, !self.isSearching, self.list?.isRenaming != true {
+                    self.rebuildListData(select: self.selectedURLs)
                 }
             }
         }
@@ -329,6 +368,7 @@ final class ExplorerModel {
     }
 
     func open(_ item: FileItem, inNewTab: Bool = false) {
+        if isSearching { AppModel.shared.noteRecentSearch(trimmedSearch) }
         var target = item.url
         if item.isAlias, let resolved = try? URL(resolvingAliasFileAt: item.url) { target = resolved }
         var isDir: ObjCBool = false
@@ -438,6 +478,11 @@ final class ExplorerModel {
         }
         lastSearchTime = Date()
         lastSearchIndexVersion = AppModel.shared.indexVersion
+        // A search left in place for a moment goes into Recent Searches.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+            guard let self, self.trimmedSearch == text, self.listData.count > 0 else { return }
+            AppModel.shared.noteRecentSearch(text)
+        }
         highlightTerms = SearchQuery.parse(text).highlightTerms
 
         if searchMode == .contents {
@@ -456,17 +501,18 @@ final class ExplorerModel {
         let flag = CancellationFlag()
         searchFlag = flag
         isSearchRunning = true
-        let sortKey = searchSortKey, ascending = searchSortAscending
+        let sortKey = searchSortKey, ascending = searchSortAscending, grouped = groupResultsByFolder
         DispatchQueue.global(qos: .userInitiated).async {
             guard let result = service.search(text, options: opts, cancel: flag) else { return }
             let display = sortKey == .relevance && ascending ? result : result.sorted(by: sortKey.resultSortKey, ascending: ascending)
+            let grouping = grouped ? display.groupedByFolder() : nil
             DispatchQueue.main.async {
                 guard !flag.isCancelled else { return }
                 self.isSearchRunning = false
                 self.relevanceResult = result
                 self.searchWarnings = result.warnings
-                self.searchSummary = "\(Format.count(result.count)) results in \(String(format: "%.2f", result.elapsed)) s"
-                self.setListData(ListData(source: .index(display)))
+                self.searchSummary = ExplorerModel.summary(result, grouped: grouped)
+                self.setListData(ExplorerModel.searchListData(display, grouping: grouping))
             }
         }
     }
@@ -476,16 +522,38 @@ final class ExplorerModel {
             if case let .urls(urls) = listData.source { sortURLResults(urls) }
             return
         }
-        let key = searchSortKey, ascending = searchSortAscending
+        let key = searchSortKey, ascending = searchSortAscending, grouped = groupResultsByFolder
         isSearchRunning = true
         DispatchQueue.global(qos: .userInitiated).async {
             let sorted = base.sorted(by: key.resultSortKey, ascending: ascending, relevanceOrder: base.items)
+            let grouping = grouped ? sorted.groupedByFolder() : nil
             DispatchQueue.main.async {
                 self.isSearchRunning = false
                 guard self.relevanceResult === base else { return }
-                self.setListData(ListData(source: .index(sorted)))
+                self.searchSummary = ExplorerModel.summary(base, grouped: grouped)
+                self.setListData(ExplorerModel.searchListData(sorted, grouping: grouping))
             }
         }
+    }
+
+    /// The list for index results: flat, or under a header for each folder
+    /// when `grouping` (worked out off the main thread) is there.
+    static func searchListData(_ result: SearchResult,
+                               grouping: (result: SearchResult, folders: [(path: String, range: Range<Int>)])?) -> ListData {
+        guard let g = grouping else { return ListData(source: .index(result)) }
+        let sections = g.folders.map { f in
+            ListData.Section(title: FileItem.visible((f.path as NSString).abbreviatingWithTildeInPath),
+                             range: f.range, path: f.path)
+        }
+        return ListData(source: .index(g.result), sections: sections)
+    }
+
+    nonisolated static func summary(_ result: SearchResult, grouped: Bool) -> String {
+        var s = "\(Format.count(result.count)) results in \(String(format: "%.2f", result.elapsed)) s"
+        if grouped && result.count > SearchResult.groupingLimit {
+            s += " · not grouped by folder past \(Format.count(SearchResult.groupingLimit))"
+        }
+        return s
     }
 
     private func sortURLResults(_ urls: [URL]) {
@@ -514,6 +582,15 @@ final class ExplorerModel {
     /// Re-runs a name search when the index changed, unless the user is in
     /// the middle of something.
     func indexDidChange(version: Int) {
+        // In a folder, files deep inside may have changed its folders' sizes.
+        if !isSearching, case .folder = location, !folderSizesScheduled {
+            folderSizesScheduled = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                guard let self else { return }
+                self.folderSizesScheduled = false
+                if case let .folder(url) = self.location { self.loadFolderSizes(url, generation: self.loadGeneration) }
+            }
+        }
         guard isSearching, searchMode == .names, version != lastSearchIndexVersion else { return }
         let indexWasMissing = relevanceResult == nil
         guard indexWasMissing || (selectedRows.isEmpty && list?.isRenaming != true
@@ -529,6 +606,42 @@ final class ExplorerModel {
     }
 
     // MARK: - Messages
+
+    // MARK: - Recent and saved searches
+
+    /// Runs a search from Recent Searches or the sidebar.
+    func useSearch(_ query: String) {
+        searchScope = .thisMac
+        searchText = query
+        runSearch(force: true)
+        focusSearch()
+    }
+
+    /// Asks for a name and keeps the current search in the sidebar. A search
+    /// limited to the current folder keeps that folder as an in: filter.
+    func promptSaveSearch() {
+        var query = trimmedSearch
+        guard !query.isEmpty else { return }
+        if searchScope == .currentFolder, let folder = currentFolder, !query.lowercased().contains("in:") {
+            query = "in:\"\(folder.path)\" " + query
+        }
+        let alert = NSAlert()
+        alert.messageText = "Save this search"
+        alert.informativeText = "It appears under Saved Searches in the sidebar."
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+        field.stringValue = trimmedSearch
+        field.placeholderString = "Name"
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Save")
+        alert.addButton(withTitle: "Cancel")
+        alert.window.initialFirstResponder = field
+        let save = { (response: NSApplication.ModalResponse) in
+            guard response == .alertFirstButtonReturn else { return }
+            let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            AppModel.shared.saveSearch(name: name.isEmpty ? query : String(name.prefix(100)), query: query)
+        }
+        if let window { alert.beginSheetModal(for: window, completionHandler: save) } else { save(alert.runModal()) }
+    }
 
     func showAlert(_ message: String, info: String? = nil) {
         let alert = NSAlert()

@@ -15,6 +15,8 @@ final class ListData {
     struct Section {
         let title: String
         let range: Range<Int>
+        /// For search results grouped by folder: the folder, to open it.
+        var path: String? = nil
     }
 
     let source: Source
