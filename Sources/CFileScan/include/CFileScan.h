@@ -29,6 +29,7 @@ typedef struct {
     uint8_t flags;      // CFS_FLAG_*
     uint64_t size;      // logical size of the data fork (files only)
     int64_t mtime;      // modification time, seconds since 1970
+    int64_t crtime;     // creation time, seconds since 1970
 } cfs_entry;
 
 /// A reusable buffer for the contents of one directory.

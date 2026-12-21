@@ -1,8 +1,12 @@
 #!/bin/bash
-# Builds the installer: dist/Mac-File-Explorer-<version>.dmg. Opening it shows
+# Builds the installer: dist/Mac-File-Explorer.dmg. Opening it shows
 # the app and the Applications folder with an arrow between them; dragging
 # the app onto Applications installs it. A .sha256 file with the installer's
 # checksum is written next to it, for people to check their copy.
+#
+# The file name has no version number, so the README's download link
+# (…/releases/latest/download/Mac-File-Explorer.dmg) always gets the newest
+# release. The version is in the app and in the release's tag.
 #
 #   scripts/make-dmg.sh               build the app, then the installer
 #   scripts/make-dmg.sh --skip-build  use the app already in dist/
@@ -36,7 +40,7 @@ if [[ -n "${SIGN_IDENTITY:-}" ]] && ! grep -qF "Authority=$SIGN_IDENTITY" <<<"$D
     exit 1
 fi
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")"
-OUT="$ROOT/dist/Mac-File-Explorer-$VERSION.dmg"
+OUT="$ROOT/dist/Mac-File-Explorer.dmg"
 
 if [[ -e "$VOLUME" ]]; then
     echo "A disk named “$APP_NAME” is mounted. Eject it in Finder, then run this again."
@@ -58,7 +62,10 @@ mkdir -p "$WORK/stage/.background"
 cp -R "$APP" "$WORK/stage/"
 ln -s /Applications "$WORK/stage/Applications"
 cp "$APP/Contents/Resources/AppIcon.icns" "$WORK/stage/.VolumeIcon.icns"
-swift scripts/make-dmg-background.swift "$WORK/background.png" "$WORK/background@2x.png"
+# A notarized build opens without a warning, so its window skips those steps.
+BG_FLAGS=()
+[[ -n "${SIGN_IDENTITY:-}" && -n "${NOTARY_PROFILE:-}" ]] && BG_FLAGS=(--notarized)
+swift scripts/make-dmg-background.swift "$WORK/background.png" "$WORK/background@2x.png" ${BG_FLAGS[@]+"${BG_FLAGS[@]}"}
 # One TIFF holding both sizes, so the picture is sharp on Retina screens.
 /usr/bin/tiffutil -cathidpicheck "$WORK/background.png" "$WORK/background@2x.png" \
     -out "$WORK/stage/.background/background.tiff" >/dev/null
@@ -118,5 +125,5 @@ fi
 # A checksum people can compare against, sent to them separately.
 SUM="$(/usr/bin/shasum -a 256 "$OUT" | cut -d' ' -f1)"
 echo "$SUM  $(basename "$OUT")" > "$OUT.sha256"
-echo "==> Done: $OUT ($(du -h "$OUT" | cut -f1 | tr -d ' '))"
+echo "==> Done: $OUT, version $VERSION ($(du -h "$OUT" | cut -f1 | tr -d ' '))"
 echo "    SHA-256: $SUM"

@@ -116,8 +116,10 @@ extension FileIndex {
                         if oe.kind == ne.kind {
                             let keep = oe.flags & (EntryFlags.deleted.rawValue | EntryFlags.unreadable.rawValue)
                             let newFlags = (ne.flags & ~EntryFlags.unreadable.rawValue) | (keep & EntryFlags.unreadable.rawValue)
-                            if oe.mtime != ne.mtime || oe.flags != newFlags || (!oe.isDirectory && oe.sizeOrChildren != ne.sizeOrChildren) {
+                            if oe.mtime != ne.mtime || oe.ctime != ne.ctime || oe.flags != newFlags
+                                || (!oe.isDirectory && oe.sizeOrChildren != ne.sizeOrChildren) {
                                 oe.mtime = ne.mtime
+                                oe.ctime = ne.ctime
                                 oe.flags = newFlags
                                 if !oe.isDirectory { oe.sizeOrChildren = ne.sizeOrChildren }
                                 entries[Int(old)] = oe
@@ -137,7 +139,7 @@ extension FileIndex {
                     let fold = Array(block.folded[Int(ne.foldOff)..<(Int(ne.foldOff) + Int(ne.foldLen))])
                     let newIndex = nb.withUnsafeBufferPointer { buf in
                         appendEntry(name: buf, folded: fold, parent: dirIndex, kind: ne.kind,
-                                    flags: ne.flags, size: ne.sizeOrChildren, mtime: ne.mtime)
+                                    flags: ne.flags, size: ne.sizeOrChildren, mtime: ne.mtime, ctime: ne.ctime)
                     }
                     extraChildren[dirIndex, default: []].append(newIndex)
                     localChanges += 1

@@ -181,7 +181,7 @@ the place of Ctrl, and Option takes the place of Alt.
 | Scope | "This Mac" or "This folder" (and its subfolders) | Built |
 | Keeps itself up to date | macOS FSEvents; catches changes made while the app was closed | Built |
 | Starts fast | Index saved to disk and reloaded at launch | Built |
-| Filters | `ext:`, `kind:`, `size:`, `dm:`/`datemodified:`, `folder:`, `file:`, `in:` | Built |
+| Filters | `ext:`, `kind:`, `size:`, `dm:`/`datemodified:`, `dc:`/`datecreated:`, `folder:`, `file:`, `in:` (quoted values allowed) | Built |
 | Filter menus | Kind, Date modified, Size menus that insert the filter for you | Built |
 | Operators | Words are AND; `OR` or `|`; `-word` or `NOT word`; `"exact phrase"` | Built |
 | Wildcards | `*` and `?` match the whole name, e.g. `*.pdf`, `IMG_????.jpg` | Built |
@@ -248,6 +248,12 @@ Windows tool "Everything" does.
 - The last event ID is saved with the index. At the next launch the app
   replays every change since then, so the index is current within seconds.
 - If macOS says events were lost, the app rebuilds the index in the background.
+- The open folder has its own watchers. A vnode source reloads it at once
+  when entries are added, removed or renamed. An FSEvents stream on that
+  folder also reloads it when a file inside changes in place, such as a
+  growing download, so sizes and dates on screen stay correct.
+- The index stores each item's modified and created dates (40 bytes an
+  entry), so `dm:` and `dc:` filter and sort without touching the disk.
 
 ### Permissions
 

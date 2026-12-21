@@ -9,49 +9,71 @@ file and folder on the Mac in milliseconds, with the folder each one is in.
 Finder's Spotlight search skips system folders, hidden files and much more,
 and hides where files are.
 
+New to the app? Read the [user guide](docs/USER-GUIDE.md). It covers every
+search word and filter, with examples, plus everyday file tasks and
+shortcuts.
+
+## Download
+
+**[Download Mac File Explorer](https://github.com/llamamellama/mac-file-explorer/releases/latest/download/Mac-File-Explorer.dmg)**
+for a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or newer.
+
+This link always gets the newest version. The
+[Releases page](https://github.com/llamamellama/mac-file-explorer/releases)
+lists every version and what changed.
+
 ## Install
 
-It needs a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or newer.
+1. Open `Mac-File-Explorer.dmg` from your Downloads folder. A window shows
+   the app, the Applications folder and an arrow between them.
+2. Drag **Mac File Explorer** onto **Applications**.
+3. Eject the "Mac File Explorer" disk in the Finder sidebar. You can then
+   delete the `.dmg`.
+4. Open Mac File Explorer from the Applications folder, or with Spotlight.
 
-1. Check your copy. Its checksum should match the one you were sent:
-
-   ```bash
-   shasum -a 256 Mac-File-Explorer-1.0.dmg
-   ```
-
-2. Open `Mac-File-Explorer-1.0.dmg`. A window shows the app, the
-   Applications folder and an arrow between them.
-3. Drag **Mac File Explorer** onto **Applications**.
-4. Eject the "Mac File Explorer" disk in the Finder sidebar, and delete the
-   `.dmg` if you like.
-5. Open Mac File Explorer from the Applications folder, or with Spotlight.
-
-**The first open, if you downloaded it:** this build isn't signed with an
-Apple Developer ID, so macOS warns that it can't check the app. Approve it
-only for a copy whose checksum matched.
-- **macOS 15 or later:** click **Done**, then go to System Settings ›
+**The first open:** this version isn't signed with an Apple Developer ID,
+so macOS says it can't check the app. Approve it only for a copy you
+downloaded from this project's Releases page.
+- **macOS 15 or later:** click **Done**. Then open System Settings ›
   Privacy & Security, scroll down, and click **Open Anyway** next to Mac
-  File Explorer. You may need to enter your password.
+  File Explorer within an hour. You may need to enter your password.
 - **macOS 14:** Control-click the app in Applications, choose **Open**, then
   click **Open**.
 
-Each new version needs this again. A build signed with a Developer ID and
+**Check your copy (optional):** each release lists the installer's SHA-256
+checksum. In Terminal, this prints the checksum of your copy to compare:
+
+```bash
+shasum -a 256 ~/Downloads/Mac-File-Explorer.dmg
+```
+
+**Updating:** choose **Mac File Explorer › Check for Updates…** to see your
+version and open the Releases page. Download the new installer and drag the
+app onto Applications again, then choose **Replace**. Each new version needs
+the first-open approval again. A build signed with a Developer ID and
 notarized by Apple opens without the warning (see "Building" below).
 
 ### The first launch
 
-1. A welcome screen explains search and privacy. Click **Get Started**.
-2. macOS asks whether the app may see Desktop, Documents, Downloads and any
-   cloud folders (iCloud Drive, OneDrive). Click **Allow** so they're
-   searchable.
-3. The index builds in about 20 to 60 seconds. The status bar shows the
-   progress. After that the app loads its saved index at launch and keeps it
-   up to date as files change.
+The welcome screen starts with **Give search access to your files**:
 
-**Full Disk Access (optional):** go to System Settings › Privacy & Security ›
-Full Disk Access and turn on Mac File Explorer. Then quit and reopen the app.
-Search will then also cover app data that macOS keeps private, with no
-folder questions. Settings › Search & Index shows whether it's on.
+1. **Allow Full Disk Access (recommended).** Click **Open Full Disk Access
+   Settings**, turn on Mac File Explorer in the list, then come back. The
+   welcome screen shows **Allowed** once it's on. If it doesn't, quit and
+   reopen the app. Search then covers every file, and macOS doesn't ask about
+   each folder.
+2. **Or answer the folder questions.** Click **Continue Without Full Disk
+   Access**. macOS then asks about Desktop, Documents, Downloads and cloud
+   folders such as iCloud Drive. Click **Allow** for each, or those folders
+   can't be searched.
+
+The index builds in about 20 to 60 seconds, and the status bar shows the
+progress. After that the app loads its saved index at launch and keeps it up
+to date as files change.
+
+Until Full Disk Access is on, an orange bar above the file list says that
+search can't see some files, with a button to allow it. **Not Now** hides it
+until the next launch. Settings › Search & Index also shows whether it's on.
 
 Each new build signed ad hoc is a new app to macOS. So Full Disk Access
 and the folder answers have to be given again after an update.
@@ -62,10 +84,11 @@ You need macOS 14 or later and the Xcode Command Line Tools
 (`xcode-select --install`). The full Xcode app isn't needed.
 
 ```bash
-cd ~/Projects/mac-file-explorer
+git clone https://github.com/llamamellama/mac-file-explorer.git
+cd mac-file-explorer
 ```
 
-To build the installer, `dist/Mac-File-Explorer-1.0.dmg` (this also builds
+To build the installer, `dist/Mac-File-Explorer.dmg` (this also builds
 the app):
 
 ```bash
@@ -82,9 +105,9 @@ scripts/build-app.sh
 open "dist/Mac File Explorer.app"
 ```
 
-`make-dmg.sh` also writes `Mac-File-Explorer-1.0.dmg.sha256`. Send that
-checksum to people separately from the installer, so they can check their
-copy.
+`make-dmg.sh` also writes `Mac-File-Explorer.dmg.sha256`, the checksum
+for the release notes. [docs/RELEASING.md](docs/RELEASING.md) has the steps
+for publishing a release on GitHub.
 
 **For other Macs:** with your own Apple Developer ID (from the Apple
 Developer Program), set `SIGN_IDENTITY` to sign the app and the installer.
@@ -112,7 +135,8 @@ Press ⌘F (or click the search box) and type. Results appear as you type.
 | `kind:image` | By kind: folder, file, image, video, audio, document, archive, app, code, pdf, text |
 | `size:>100mb`, `size:large`, `size:1mb..10mb` | By size. Windows size words work too |
 | `dm:today`, `dm:lastweek`, `dm:7d`, `dm:2024-03` | By date modified |
-| `in:~/Documents budget` | Only inside one folder |
+| `dc:thismonth`, `dc:2023`, `dc:2024-01..2024-06` | By date created |
+| `in:~/Documents budget`, `in:"~/Work Files"` | Only inside one folder. Quote a folder name with spaces |
 | `projects/notes` | A `/` matches the folder path as well |
 | `folder:src`, `file:readme` | Only folders, or only files |
 
@@ -128,6 +152,8 @@ Press ⌘F (or click the search box) and type. Results appear as you type.
   best matches come first.
 - **Contents:** "File contents (Spotlight)" in the same menu searches inside
   files instead of names.
+- **More:** the [user guide](docs/USER-GUIDE.md) lists every date word,
+  size word and kind, and what to check when a file doesn't show up.
 - **Results:** each result shows its folder. Press ⌥⌘R, or click the
   location in the Details pane, to open that folder with the file selected.
 
@@ -166,7 +192,9 @@ of shortcuts.
   Keychain.
 - **Private:** the index folder is readable only by your account, and it's
   left out of backups.
-- **No network:** the app's code makes no network connections.
+- **No network:** the app's code makes no network connections. Check for
+  Updates only opens the Releases page in your browser, and only when you
+  ask.
 - **Hardened Runtime:** the app is protected against code injection. It's
   signed ad hoc for now, which doesn't prove who made it; see "Install".
 - **No shell:** file names are never passed through a shell.
@@ -222,7 +250,11 @@ scripts/test.sh
 These figures are for a Mac with about 2.7 million files and folders:
 
 - **Full scan:** 18 seconds.
-- **Index memory:** 174 MB.
+- **Index memory:** 195 MB.
 - **Name searches:** 5 to 110 ms.
 - **Filter searches:** 3 to 13 ms.
 - **Sorting 1.6 million results:** about half a second.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

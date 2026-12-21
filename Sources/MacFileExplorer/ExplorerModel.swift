@@ -1,4 +1,5 @@
 import AppKit
+import CoreServices
 import ExplorerCore
 import Observation
 import SwiftUI
@@ -540,8 +541,13 @@ final class ExplorerModel {
 // MARK: - Folder watching
 
 /// Calls back when a folder's entries change (added, removed, renamed).
+/// Watches the open folder. The vnode source reports added, removed and
+/// renamed entries at once. FSEvents also reports files that change in place,
+/// such as a growing download or a saved document, which the vnode source
+/// doesn't see, and folders inside this one whose dates change.
 final class FolderWatcher {
     private var source: DispatchSourceFileSystemObject?
+    private let events: FSEventsWatcher
 
     init?(url: URL, onChange: @escaping @MainActor () -> Void) {
         let fd = open(url.path, O_EVTONLY)
@@ -552,9 +558,39 @@ final class FolderWatcher {
         s.setCancelHandler { close(fd) }
         s.resume()
         source = s
+
+        let folder = Self.canonical(url.path)
+        let notify: @Sendable () -> Void = { DispatchQueue.main.async { MainActor.assumeIsolated { onChange() } } }
+        events = FSEventsWatcher { changes in
+            let relevant = changes.contains { c in
+                if c.mustScanSubdirectories || c.eventsWereDropped
+                    || c.flags & UInt32(kFSEventStreamEventFlagRootChanged) != 0 { return true }
+                let p = Self.canonical(c.path)
+                return p == folder || (p as NSString).deletingLastPathComponent == folder
+            }
+            if relevant { notify() }
+        }
+        events.start(paths: [folder], since: nil, latency: 0.5)
     }
 
-    deinit { source?.cancel() }
+    deinit {
+        source?.cancel()
+        events.stop()
+    }
+
+    /// The real path, as FSEvents reports it, without a trailing slash or the
+    /// data volume's prefix.
+    static func canonical(_ path: String) -> String {
+        var p = path
+        if let r = realpath(path, nil) {
+            p = String(cString: r)
+            free(r)
+        }
+        let data = "/System/Volumes/Data"
+        if p.hasPrefix(data + "/") { p = String(p.dropFirst(data.count)) }
+        while p.count > 1 && p.hasSuffix("/") { p.removeLast() }
+        return p
+    }
 }
 
 // MARK: - Spotlight

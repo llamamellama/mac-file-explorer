@@ -127,6 +127,42 @@ func names(_ r: SearchResult?) -> [String] {
         #expect(names(SearchEngine.search("beach dm:lastyear", options: SearchOptions(), in: idx)).isEmpty)
     }
 
+    /// dc: filters on the date created and dm: on the date modified.
+    @Test func createdAndModifiedAreSeparate() throws {
+        let t = try TempTree()
+        let fm = FileManager.default
+        func date(_ s: String) -> Date { ISO8601DateFormatter().date(from: s + "T12:00:00Z")! }
+        // Set the creation date first: macOS moves it back if the modified
+        // date is set earlier than it.
+        let beach = t.root.appendingPathComponent("Pictures/vacation/beach.png").path
+        try fm.setAttributes([.creationDate: date("2020-03-15")], ofItemAtPath: beach)
+        try fm.setAttributes([.modificationDate: date("2025-01-10")], ofItemAtPath: beach)
+        let jpg = t.root.appendingPathComponent("Pictures/IMG_0001.jpg").path
+        try fm.setAttributes([.creationDate: date("2019-06-01")], ofItemAtPath: jpg)
+        try fm.setAttributes([.modificationDate: date("2026-06-01")], ofItemAtPath: jpg)
+
+        let config = IndexConfiguration(roots: [t.path], hasFullDiskAccess: true)
+        let idx = IndexBuilder.build(configuration: config)!
+        func find(_ q: String) -> Set<String> { Set(names(SearchEngine.search(q, options: SearchOptions(), in: idx))) }
+        #expect(find("ext:png;jpg dc:2020") == ["beach.png"])
+        #expect(find("ext:png;jpg datecreated:2020-03") == ["beach.png"])
+        #expect(find("ext:png;jpg dc:2019") == ["IMG_0001.jpg"])
+        #expect(find("ext:png;jpg dm:2025") == ["beach.png"])
+        #expect(find("ext:png;jpg dm:2020").isEmpty)
+        #expect(find("ext:png;jpg dc:today") == ["IMG_0002.JPG"])
+        #expect(find("ext:png;jpg -dc:today") == ["beach.png", "IMG_0001.jpg"])
+
+        let r = SearchEngine.search("ext:png;jpg", options: SearchOptions(), in: idx)!
+        #expect(names(r.sorted(by: .created, ascending: true)) == ["IMG_0001.jpg", "beach.png", "IMG_0002.JPG"])
+        #expect(names(r.sorted(by: .modified, ascending: true)) == ["beach.png", "IMG_0001.jpg", "IMG_0002.JPG"])
+
+        // A refresh picks up a changed creation date.
+        let img2 = t.root.appendingPathComponent("Pictures/IMG_0002.JPG").path
+        try fm.setAttributes([.creationDate: date("2020-03-15")], ofItemAtPath: img2)
+        idx.refresh(directories: [(t.root.appendingPathComponent("Pictures").path, false)], configuration: config)
+        #expect(find("ext:png;jpg dc:2020") == ["beach.png", "IMG_0002.JPG"])
+    }
+
     @Test func pathTermsAndScope() throws {
         let t = try TempTree()
         let idx = t.build()
@@ -472,6 +508,19 @@ func names(_ r: SearchResult?) -> [String] {
 }
 
 @Suite struct QueryParserTests {
+    /// Quotes after a colon hold a filter value; elsewhere they make a phrase.
+    @Test func quotedFilterValues() {
+        let q = SearchQuery.parse("in:\"/Users/me/Work Files\" budget")
+        #expect(q.scopePath == "/Users/me/Work Files")
+        #expect(q.groups.count == 1)
+        #expect(SearchQuery.parse("in:\u{201C}/tmp/a b\u{201D}").scopePath == "/tmp/a b")
+        let phrase = SearchQuery.parse("\"annual report\" in:/tmp")
+        #expect(phrase.scopePath == "/tmp")
+        #expect(phrase.groups.count == 1)
+        #expect(SearchQuery.tokenize("\"annual report\"").map(\.quoted) == [true])
+        #expect(SearchQuery.tokenize("ext:\"pdf\" x").map(\.text) == ["ext:pdf", "x"])
+    }
+
     @Test func sizeParsing() {
         #expect(SearchQuery.parseSize(">10mb") == (10 * 1024 * 1024 + 1)...UInt64.max)
         #expect(SearchQuery.parseSize("1kb..2kb") == 1024...2048)

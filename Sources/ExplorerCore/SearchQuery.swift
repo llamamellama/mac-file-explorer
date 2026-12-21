@@ -51,6 +51,7 @@ public struct SearchQuery: Sendable {
         case kind(KindFilter)
         case size(ClosedRange<UInt64>)
         case modified(ClosedRange<Int64>)
+        case created(ClosedRange<Int64>)
     }
 
     public struct Atom: Sendable {
@@ -93,6 +94,7 @@ public struct SearchQuery: Sendable {
         var cur = ""
         var quoted = false
         var inQuote = false
+        var valueQuote = false
         func flush() {
             if !cur.isEmpty || quoted { tokens.append(Token(text: cur, quoted: quoted)) }
             cur = ""
@@ -100,6 +102,18 @@ public struct SearchQuery: Sendable {
         }
         for ch in s {
             if ch == "\"" || ch == "\u{201C}" || ch == "\u{201D}" {
+                // Quotes after a filter's colon hold its value, as in
+                // in:"~/Work Files"; elsewhere they make an exact phrase.
+                if valueQuote {
+                    inQuote = false
+                    valueQuote = false
+                    continue
+                }
+                if !inQuote && cur.contains(":") && !quoted {
+                    inQuote = true
+                    valueQuote = true
+                    continue
+                }
                 inQuote.toggle()
                 quoted = true
                 continue
@@ -172,9 +186,13 @@ public struct SearchQuery: Sendable {
                 case "size":
                     if let r = parseSize(value) { atoms.append(Atom(test: .size(r), negated: negated)) }
                     else { q.warnings.append("Can't read size \"\(value)\"") }
-                case "dm", "datemodified", "modified", "date", "dc", "datecreated":
+                case "dm", "datemodified", "modified", "date":
                     if let r = parseDate(value, now: now, calendar: calendar) {
                         atoms.append(Atom(test: .modified(r), negated: negated))
+                    } else { q.warnings.append("Can't read date \"\(value)\"") }
+                case "dc", "datecreated", "created":
+                    if let r = parseDate(value, now: now, calendar: calendar) {
+                        atoms.append(Atom(test: .created(r), negated: negated))
                     } else { q.warnings.append("Can't read date \"\(value)\"") }
                 case "folder", "folders":
                     atoms.append(Atom(test: .kind(.folder), negated: false))

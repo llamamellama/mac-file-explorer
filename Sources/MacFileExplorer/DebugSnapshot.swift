@@ -7,6 +7,10 @@ import ExplorerCore
 ///
 ///   MFE_SUPPORT_DIR=/tmp/mfe .build/debug/MacFileExplorer -didOnboard YES \
 ///       --snapshot /tmp/shots --path ~/Documents --search "report" --quit
+///
+/// `--recapture <seconds>` waits after the folder shot and takes another.
+/// `--copy-into <folder> <file>...` copies the files there and prints where
+/// each one went, then quits.
 @MainActor
 enum DebugSnapshot {
     private static var started = false
@@ -18,6 +22,16 @@ enum DebugSnapshot {
     }
 
     static func attach(_ model: ExplorerModel) {
+        if let i = args.firstIndex(of: "--copy-into"), i + 2 < args.count, !started {
+            started = true
+            let dest = URL(fileURLWithPath: args[i + 1])
+            let files = args[(i + 2)...].prefix { !$0.hasPrefix("-") }.map { URL(fileURLWithPath: $0) }
+            AppModel.shared.operations.transfer(files, to: dest, move: false, undo: nil) { placed in
+                for u in placed { print("placed:", u.path) }
+                exit(0)
+            }
+            return
+        }
         guard let dir = value("--snapshot"), !started else { return }
         started = true
         Task { @MainActor in
@@ -31,6 +45,11 @@ enum DebugSnapshot {
                 model.go(toPath: path)
                 try? await Task.sleep(for: .seconds(1.5))
                 capture(dir, "2-folder")
+                // Time for a script to change files in the folder.
+                if let wait = value("--recapture").flatMap(Double.init) {
+                    try? await Task.sleep(for: .seconds(wait))
+                    capture(dir, "2-folder-again")
+                }
             }
             if let text = value("--search") {
                 model.searchText = text

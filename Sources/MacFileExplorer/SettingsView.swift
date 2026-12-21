@@ -73,7 +73,7 @@ struct IndexSettings: View {
                     }
                 }
                 if !app.hasFullDiskAccess {
-                    Text("Without Full Disk Access, macOS keeps some folders private, such as app data in ~/Library/Containers, Mail and Messages. Turn on Mac File Explorer under Privacy & Security › Full Disk Access, then quit and reopen the app.")
+                    Text("Without Full Disk Access, macOS keeps some folders private, such as app data in ~/Library/Containers, Mail and Messages. Turn on Mac File Explorer under Privacy & Security › Full Disk Access, then come back to the app. If it still shows Not allowed, quit and reopen the app.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 Toggle("Include external drives", isOn: $includeExternal)
@@ -214,6 +214,7 @@ struct SearchTipsView: View {
         ("kind:image  kind:video  kind:folder", "By kind: folder, file, image, video, audio, document, archive, app, code, pdf, text"),
         ("size:>100mb  size:large  size:1mb..10mb", "By size: empty, tiny, small, medium, large, huge, gigantic"),
         ("dm:today  dm:lastweek  dm:7d  dm:2024-03", "By date modified, also dm:>2024-01-01 or ranges with .."),
+        ("dc:thismonth  dc:2023  dc:2024-01..2024-06", "By date created, with the same date words"),
         ("in:~/Documents budget", "Only inside a folder"),
         ("projects/notes", "A / matches the folder path, too"),
         ("folder:src  file:readme", "Only folders, or only files"),
@@ -246,39 +247,106 @@ struct SearchTipsView: View {
 
 // MARK: - First run
 
+/// The two ways to let search see protected folders, shown in a tinted box
+/// so it's the first thing people notice.
+struct AccessSteps: View {
+    let allowed: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Image(systemName: "hand.raised.fill").foregroundStyle(Color.accentColor)
+                Text("Give search access to your files").font(.title3.bold())
+            }
+            step(1, "Allow Full Disk Access", badge: "Recommended",
+                 "So search can see every file, and macOS stops asking about each folder.") {
+                HStack(spacing: 10) {
+                    if allowed {
+                        Label("Allowed", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green).font(.headline)
+                    } else {
+                        Button("Open Full Disk Access Settings") { AppModel.openFullDiskAccessSettings() }
+                            .buttonStyle(.borderedProminent)
+                            .keyboardShortcut(.defaultAction)
+                        Label("Not allowed yet", systemImage: "lock.fill").foregroundStyle(.orange)
+                    }
+                }
+                if !allowed {
+                    Text("In the list, turn on Mac File Explorer. If it isn't there, click +, then choose it in Applications. Then come back to this window. If it still says “Not allowed yet”, quit and reopen Mac File Explorer.")
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            step(2, "Or answer the folder questions", badge: nil,
+                 allowed ? "Not needed: Full Disk Access covers every folder."
+                         : "Without Full Disk Access, macOS asks about Desktop, Documents, Downloads and cloud folders such as iCloud Drive after you continue. Click Allow for each, or those folders can't be searched.") {
+                EmptyView()
+            }
+            .opacity(allowed ? 0.6 : 1)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.accentColor.opacity(0.08)))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor.opacity(0.35)))
+    }
+
+    private func step<Extra: View>(_ n: Int, _ title: String, badge: String?, _ text: String,
+                                   @ViewBuilder extra: () -> Extra) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text("\(n)").font(.headline).foregroundStyle(.white)
+                .frame(width: 24, height: 24)
+                .background(Circle().fill(Color.accentColor))
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Text(title).font(.headline)
+                    if let badge {
+                        Text(badge).font(.caption.bold()).foregroundStyle(Color.accentColor)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(Capsule().fill(Color.accentColor.opacity(0.15)))
+                    }
+                }
+                Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                extra()
+            }
+        }
+    }
+}
+
+
 struct OnboardingView: View {
     let onDone: () -> Void
     private var app: AppModel { AppModel.shared }
 
     var body: some View {
+        let allowed = app.hasFullDiskAccess
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 12) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 56, height: 56)
                 VStack(alignment: .leading) {
                     Text("Welcome to Mac File Explorer").font(.title.bold())
-                    Text("A file browser that works like Windows File Explorer.").foregroundStyle(.secondary)
+                    Text("Find any file on this Mac as you type, and see the folder it's in.").foregroundStyle(.secondary)
                 }
             }
-            point("magnifyingglass", "Find any file",
-                  "Type part of a name in the search box. Every file on this Mac is searched as you type, and each result shows the folder it's in. Building the index the first time takes about a minute.")
+
+            AccessSteps(allowed: allowed)
+
             point("lock.shield", "Your data stays here",
                   "The list of file names is saved encrypted on this Mac, with the key in your Keychain. The app makes no network connections.")
-            point("hand.raised", "macOS will ask about some folders",
-                  "After you click Get Started, macOS asks whether Mac File Explorer may see Desktop, Documents, Downloads and cloud folders such as OneDrive. Click Allow so they can be searched.")
-            point("externaldrive.badge.checkmark", "Or allow Full Disk Access (optional)",
-                  "Full Disk Access skips those questions and also lets search see app data that macOS keeps private. You can do this later in Settings.")
+
             HStack {
-                if !app.hasFullDiskAccess {
-                    Button("Allow Full Disk Access…") { AppModel.openFullDiskAccessSettings() }
-                }
                 Spacer()
-                Button("Get Started") { onDone() }
-                    .keyboardShortcut(.defaultAction)
-                    .controlSize(.large)
+                if allowed {
+                    Button("Get Started") { onDone() }
+                        .keyboardShortcut(.defaultAction)
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                } else {
+                    Button("Continue Without Full Disk Access") { onDone() }
+                        .controlSize(.large)
+                }
             }
         }
         .padding(26)
-        .frame(width: 520)
+        .frame(width: 560)
     }
 
     private func point(_ symbol: String, _ title: String, _ text: String) -> some View {

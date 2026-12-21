@@ -34,6 +34,9 @@ final class FileOperationCenter {
             var errors: [String] = []
             var replaced: [(original: URL, trashed: URL)] = []
             var applyToAll: ConflictChoice?
+            // Items this job has put in place. Search results can hold several
+            // files with the same name; the second must never replace the first.
+            var placed = Set<NSObject>()
 
             outer: for (k, src) in sources.enumerated() {
                 if Self.isCancelled(job) { break }
@@ -56,7 +59,9 @@ final class FileOperationCenter {
                         continue
                     }
                     var choice = applyToAll
-                    if choice == nil {
+                    if let id = FileIdentity.id(target), placed.contains(id) {
+                        choice = .keepBoth
+                    } else if choice == nil {
                         let (c, all) = DispatchQueue.main.sync {
                             MainActor.assumeIsolated { FileOperationCenter.askConflict(source: src, existing: target, folder: dest) }
                         }
@@ -91,10 +96,12 @@ final class FileOperationCenter {
                             throw error
                         }
                         results.append((src, old))
+                        if let id = FileIdentity.id(old) { placed.insert(id) }
                         if let t = trashed as URL? { replaced.append((original: old, trashed: t)) }
                     } else {
                         if move { try fm.moveItem(at: src, to: target) } else { try fm.copyItem(at: src, to: target) }
                         results.append((src, target))
+                        if let id = FileIdentity.id(target) { placed.insert(id) }
                     }
                 } catch {
                     errors.append("“\(shown)”: \(FileActions.explain(error))")

@@ -24,7 +24,7 @@ public struct EntryFlags: OptionSet, Sendable {
     public static let unreadable = EntryFlags(rawValue: 1 << 6)
 }
 
-/// One file or folder. 32 bytes.
+/// One file or folder. 40 bytes.
 /// For folders, `sizeOrChildren` holds the range of their first block of
 /// children: low 32 bits = start index, high 32 bits = count.
 public struct IndexEntry {
@@ -33,6 +33,8 @@ public struct IndexEntry {
     public var foldOff: UInt32
     public var mtime: UInt32
     public var sizeOrChildren: UInt64
+    /// Creation time, seconds since 1970.
+    public var ctime: UInt32
     public var nameLen: UInt16
     public var foldLen: UInt16
     public var kind: UInt8
@@ -52,6 +54,7 @@ public struct EntryInfo: Sendable, Hashable {
     public let flags: EntryFlags
     public let size: UInt64
     public let modified: Date
+    public let created: Date
 
     public var isDirectory: Bool { kind == .directory }
     public var isPackage: Bool { flags.contains(.package) }
@@ -201,7 +204,8 @@ public final class FileIndex: @unchecked Sendable {
             kind: EntryKind(rawValue: e.kind) ?? .other,
             flags: EntryFlags(rawValue: e.flags),
             size: e.size,
-            modified: Date(timeIntervalSince1970: TimeInterval(e.mtime))
+            modified: Date(timeIntervalSince1970: TimeInterval(e.mtime)),
+            created: Date(timeIntervalSince1970: TimeInterval(e.ctime))
         )
     }
 
@@ -300,7 +304,7 @@ public final class FileIndex: @unchecked Sendable {
     /// Appends one entry. Caller holds the write lock (or owns the index).
     @discardableResult
     func appendEntry(name: UnsafeBufferPointer<UInt8>, folded foldedName: [UInt8], parent: Int32,
-                     kind: UInt8, flags: UInt8, size: UInt64, mtime: UInt32) -> Int32 {
+                     kind: UInt8, flags: UInt8, size: UInt64, mtime: UInt32, ctime: UInt32) -> Int32 {
         let idx = Int32(entries.count)
         let nameOff = UInt32(names.count)
         if let p = name.baseAddress { names.append(contentsOf: p, count: name.count) }
@@ -309,7 +313,7 @@ public final class FileIndex: @unchecked Sendable {
         folded.append(contentsOf: foldedName)
         folded.append(0)
         entries.append(IndexEntry(parent: parent, nameOff: nameOff, foldOff: foldOff, mtime: mtime,
-                                  sizeOrChildren: kind == EntryKind.directory.rawValue ? 0 : size,
+                                  sizeOrChildren: kind == EntryKind.directory.rawValue ? 0 : size, ctime: ctime,
                                   nameLen: UInt16(name.count), foldLen: UInt16(min(foldedName.count, 0xFFFF)),
                                   kind: kind, flags: flags))
         return idx
@@ -320,7 +324,7 @@ public final class FileIndex: @unchecked Sendable {
         var bytes = Array(path.utf8)
         let idx = bytes.withUnsafeMutableBufferPointer { buf in
             appendEntry(name: UnsafeBufferPointer(buf), folded: NameFolding.fold(path), parent: -1,
-                        kind: EntryKind.directory.rawValue, flags: 0, size: 0, mtime: 0)
+                        kind: EntryKind.directory.rawValue, flags: 0, size: 0, mtime: 0, ctime: 0)
         }
         roots.append(idx)
         return idx

@@ -8,10 +8,10 @@ import Foundation
 /// length and an AES-GCM sealed box (nonce, ciphertext, tag). Every chunk is
 /// authenticated together with the whole header and its own number, so
 /// chunks can't be dropped, reordered, cut short, or swapped in from another
-/// saved file. The plaintext is a header ("MFEIDX03" …) followed by the raw
+/// saved file. The plaintext is a header ("MFEIDX04" …) followed by the raw
 /// entry, name and folded-name buffers.
 public enum IndexStore {
-    static let magic = Array("MFEIDX03".utf8)
+    static let magic = Array("MFEIDX04".utf8)
     static let encryptedMagic = Array("MFEENC02".utf8)
     static let fileIDSize = 16
     /// Bytes AES-GCM adds to each chunk: a 12-byte nonce and a 16-byte tag.

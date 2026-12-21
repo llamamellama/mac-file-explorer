@@ -51,7 +51,7 @@ thumbnails of files you preview.
 
 ## Network
 
-- **The app's code makes no network connections:** no updater, no analytics, no crash reporter.
+- **The app's code makes no network connections:** no updater, no analytics, no crash reporter. **Check for Updates…** shows the installed version and, if you agree, opens the GitHub Releases page in your browser. The browser makes that connection, not the app.
 - **macOS can reach the network on your behalf:**
   - **Share** sends files where you choose (AirDrop, Mail).
   - **Connect to Server** passes the address you type to macOS. It accepts `smb`, `afp`, `nfs`, `cifs` and `vnc`, not unencrypted `ftp`.
@@ -82,10 +82,10 @@ whole disk, and the App Sandbox would limit it to folders you pick one by one.
   - That suits your own Mac.
   - On another Mac, Gatekeeper can't tell who made it. If the copy was downloaded, it warns on the first open, and the person has to approve it in System Settings.
   - A copy passed on a USB stick or network share isn't checked at all.
-- **Checksum:** `scripts/make-dmg.sh` writes the installer's SHA-256 checksum next to it (`.dmg.sha256`). Send that separately, for example in a message, so people can check their copy before they approve it:
+- **Checksum:** `scripts/make-dmg.sh` writes the installer's SHA-256 checksum next to it (`.dmg.sha256`). Put it in the release notes, so people can check their copy before they approve it:
 
   ```bash
-  shasum -a 256 Mac-File-Explorer-1.0.dmg
+  shasum -a 256 ~/Downloads/Mac-File-Explorer.dmg
   ```
 
 - **The real fix is your own Apple Developer ID** (the Apple Developer Program), plus Apple's notarization. `make-dmg.sh` signs, notarizes and checks everything when `SIGN_IDENTITY` and `NOTARY_PROFILE` are set (see the README). That path hasn't been tested yet.

@@ -156,12 +156,40 @@ extension FocusedValues {
     }
 }
 
+// MARK: - Updates
+
+/// The app never checks for updates itself, since it makes no network
+/// connections. This shows the installed version and opens the Releases page
+/// in the browser if the user asks.
+@MainActor
+enum AppLinks {
+    static let releases = URL(string: "https://github.com/llamamellama/mac-file-explorer/releases/latest")!
+
+    static func checkForUpdates() {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        let alert = NSAlert()
+        alert.messageText = version.map { "You have version \($0)." } ?? "This is a development build."
+        alert.informativeText = """
+            The newest version is on the project's Releases page on GitHub. \
+            Mac File Explorer doesn't check for you, because it makes no network connections.
+
+            Open the page in your browser?
+            """
+        alert.addButton(withTitle: "Open Releases Page")
+        alert.addButton(withTitle: "Cancel")
+        if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(releases) }
+    }
+}
+
 // MARK: - Menu bar
 
 struct ExplorerCommands: Commands {
     @FocusedValue(\.explorer) private var model
 
     var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            Button("Check for Updates…") { AppLinks.checkForUpdates() }
+        }
         CommandGroup(after: .newItem) {
             Button("New Tab") { TabCoordinator.openTab(path: nil, from: NSApp.keyWindow) }
                 .keyboardShortcut("t")

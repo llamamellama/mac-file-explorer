@@ -91,7 +91,7 @@ int cfs_list_dir(const char *path, cfs_listing *l) {
     memset(&al, 0, sizeof(al));
     al.bitmapcount = ATTR_BIT_MAP_COUNT;
     al.commonattr = ATTR_CMN_RETURNED_ATTRS | ATTR_CMN_NAME | ATTR_CMN_ERROR |
-                    ATTR_CMN_OBJTYPE | ATTR_CMN_MODTIME | ATTR_CMN_FLAGS;
+                    ATTR_CMN_OBJTYPE | ATTR_CMN_CRTIME | ATTR_CMN_MODTIME | ATTR_CMN_FLAGS;
     al.dirattr = ATTR_DIR_MOUNTSTATUS;
     al.fileattr = ATTR_FILE_DATALENGTH;
 
@@ -136,6 +136,13 @@ int cfs_list_dir(const char *path, cfs_listing *l) {
             if (returned.commonattr & ATTR_CMN_OBJTYPE) {
                 memcpy(&objtype, p, sizeof(objtype));
                 p += sizeof(uint32_t);
+            }
+
+            // Attributes come back in bit order: creation before modification.
+            struct timespec crtime = {0, 0};
+            if (returned.commonattr & ATTR_CMN_CRTIME) {
+                memcpy(&crtime, p, sizeof(crtime));
+                p += sizeof(struct timespec);
             }
 
             struct timespec mtime = {0, 0};
@@ -190,6 +197,7 @@ int cfs_list_dir(const char *path, cfs_listing *l) {
                 e->flags |= CFS_FLAG_MOUNTPOINT;
             e->size = (e->type == CFS_TYPE_FILE && data_len > 0) ? (uint64_t)data_len : 0;
             e->mtime = (int64_t)mtime.tv_sec;
+            e->crtime = (int64_t)crtime.tv_sec;
             (void)err;
         }
     }

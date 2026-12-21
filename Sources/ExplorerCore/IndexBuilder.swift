@@ -18,7 +18,7 @@ public struct IndexConfiguration: Sendable, Equatable {
 
     /// Stored with the index. A different signature forces a rebuild.
     public var signature: String {
-        "v4|" + roots.sorted().joined(separator: ",") + "|" + excludedPaths.sorted().joined(separator: ",")
+        "v5|" + roots.sorted().joined(separator: ",") + "|" + excludedPaths.sorted().joined(separator: ",")
             + "|fda=" + (hasFullDiskAccess ? "1" : "0")
     }
 
@@ -167,9 +167,11 @@ struct ListedBlock {
             if low { flags |= EntryFlags.lowPriority.rawValue }
 
             let mtime = UInt32(clamping: max(ce.mtime, 0))
+            let ctime = UInt32(clamping: max(ce.crtime, 0))
             entries.append(IndexEntry(parent: parent, nameOff: UInt32(nameOff), foldOff: UInt32(foldOff),
                                       mtime: mtime,
                                       sizeOrChildren: ce.type == UInt8(CFS_TYPE_DIR) ? 0 : ce.size,
+                                      ctime: ctime,
                                       nameLen: ce.name_len, foldLen: UInt16(min(foldLen, 0xFFFF)),
                                       kind: ce.type, flags: flags))
             if let name = dirName {

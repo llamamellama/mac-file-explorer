@@ -18,7 +18,7 @@ public struct SearchOptions: Sendable, Equatable {
 }
 
 public enum ResultSortKey: String, Sendable, CaseIterable {
-    case relevance, name, folder, size, modified, kind
+    case relevance, name, folder, size, modified, created, kind
 }
 
 /// The matches for one query, as entry indices into `index`.
@@ -192,6 +192,11 @@ public enum SearchEngine {
                 let x = entries[Int(a)].mtime, y = entries[Int(b)].mtime
                 return x != y ? x < y : nameLess(a, b)
             }
+        case .created:
+            out.sort { a, b in
+                let x = entries[Int(a)].ctime, y = entries[Int(b)].ctime
+                return x != y ? x < y : nameLess(a, b)
+            }
         case .kind:
             func kindKey(_ i: Int32) -> (Int, UInt64) {
                 let e = entries[Int(i)]
@@ -228,7 +233,7 @@ public enum SearchEngine {
 /// A query turned into flat, reference-free data so that eight threads can
 /// read it without fighting over reference counts.
 final class CompiledQuery {
-    enum Op: UInt8 { case name, path, ext, kind, size, modified }
+    enum Op: UInt8 { case name, path, ext, kind, size, modified, created }
     enum KindCode: UInt8 { case folder, file, app, byExtension }
 
     struct Atom {
@@ -330,6 +335,11 @@ final class CompiledQuery {
                     flat.append(atom)
                 case let .modified(r):
                     var atom = Atom(op: .modified)
+                    atom.negated = a.negated
+                    atom.timeRange = r
+                    flat.append(atom)
+                case let .created(r):
+                    var atom = Atom(op: .created)
                     atom.negated = a.negated
                     atom.timeRange = r
                     flat.append(atom)
@@ -642,6 +652,8 @@ struct Matcher {
             return !e.isDirectory && a.sizeRange.contains(e.sizeOrChildren)
         case .modified:
             return a.timeRange.contains(Int64(e.mtime))
+        case .created:
+            return a.timeRange.contains(Int64(e.ctime))
         }
     }
 

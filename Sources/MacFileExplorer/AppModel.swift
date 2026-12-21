@@ -19,6 +19,7 @@ enum Pref {
     static let searchInsideWords = "searchMatchInsideWords"
     static let hiddenColumns = "hiddenColumns"
     static let didOnboard = "didOnboard"
+    static let hideAccessReminder = "hideAccessReminder"
 
     static func register() {
         UserDefaults.standard.register(defaults: [
@@ -46,6 +47,8 @@ final class AppModel {
     /// Goes up when the index changes, so searches can refresh.
     var indexVersion = 0
     var hasFullDiskAccess = FileIndex.hasFullDiskAccess
+    /// "Not Now" on the Full Disk Access reminder hides it until next launch.
+    var accessReminderSnoozed = false
     var pinned: [URL] = []
     /// Items cut with Cmd+X, shown dimmed until pasted.
     var cutURLs: Set<URL> = []

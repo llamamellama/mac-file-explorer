@@ -1,6 +1,8 @@
 // Draws the background of the installer window: an arrow from the app to
-// the Applications folder, and one line of instructions.
-// Usage: swift scripts/make-dmg-background.swift <out-1x.png> <out-2x.png>
+// the Applications folder, and three numbered steps: drag, open, and give
+// search access. Pass --notarized for a build that opens without a warning,
+// which leaves out the Open Anyway instructions.
+// Usage: swift scripts/make-dmg-background.swift <out-1x.png> <out-2x.png> [--notarized]
 //
 // The layout matches make-dmg.sh: a 640-point-wide window with 128-point icons
 // centered at (170, 180) and (470, 180), measured from the top left. The image
@@ -44,23 +46,44 @@ func draw(scale: CGFloat) -> Data {
     arrowColor.setFill()
     head.fill()
 
-    // Instructions under the icon labels.
-    let style = NSMutableParagraphStyle()
-    style.alignment = .center
-    let text = NSAttributedString(string: "Drag Mac File Explorer onto the Applications folder to install it.", attributes: [
-        .font: NSFont.systemFont(ofSize: 15, weight: .medium),
-        .foregroundColor: NSColor(calibratedRed: 0.20, green: 0.25, blue: 0.32, alpha: 1),
-        .paragraphStyle: style,
-    ])
-    text.draw(in: NSRect(x: 40, y: y(330), width: width - 80, height: 24))
+    // Numbered steps under the icon labels.
+    let ink = NSColor(calibratedRed: 0.20, green: 0.25, blue: 0.32, alpha: 1)
+    let open = notarized
+        ? "Open it from Applications."
+        : "Open it from Applications. If macOS says it can't check the app, click Done, then open System Settings › Privacy & Security and click Open Anyway."
+    let steps = [
+        "Drag Mac File Explorer onto the Applications folder.",
+        open,
+        "In the welcome screen, allow Full Disk Access so search can find every file.",
+    ]
+    var top: CGFloat = 288
+    for (i, step) in steps.enumerated() {
+        let style = NSMutableParagraphStyle()
+        style.headIndent = 22
+        style.lineSpacing = 1
+        let line = NSMutableAttributedString(string: "\(i + 1)\t", attributes: [
+            .font: NSFont.systemFont(ofSize: 13, weight: .bold), .foregroundColor: arrowColor,
+        ])
+        line.append(NSAttributedString(string: step, attributes: [
+            .font: NSFont.systemFont(ofSize: 13, weight: i == 0 ? .semibold : .regular), .foregroundColor: ink,
+        ]))
+        style.tabStops = [NSTextTab(textAlignment: .left, location: 22)]
+        line.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: line.length))
+        let box = NSRect(x: 70, y: 0, width: width - 140, height: 200)
+        let needed = line.boundingRect(with: box.size, options: [.usesLineFragmentOrigin]).height.rounded(.up)
+        line.draw(with: NSRect(x: box.minX, y: y(top) - needed, width: box.width, height: needed),
+                  options: [.usesLineFragmentOrigin])
+        top += needed + 8
+    }
 
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])!
 }
 
-let args = CommandLine.arguments
+let args = CommandLine.arguments.filter { $0 != "--notarized" }
+let notarized = CommandLine.arguments.contains("--notarized")
 guard args.count == 3 else {
-    FileHandle.standardError.write("Usage: make-dmg-background.swift <out-1x.png> <out-2x.png>\n".data(using: .utf8)!)
+    FileHandle.standardError.write("Usage: make-dmg-background.swift <out-1x.png> <out-2x.png> [--notarized]\n".data(using: .utf8)!)
     exit(2)
 }
 try draw(scale: 1).write(to: URL(fileURLWithPath: args[1]))

@@ -213,7 +213,8 @@ enum SortKey: String, CaseIterable, Identifiable {
         case .relevance: return .relevance
         case .name, .ext: return .name
         case .folder: return .folder
-        case .modified, .created: return .modified
+        case .modified: return .modified
+        case .created: return .created
         case .kind: return .kind
         case .size: return .size
         }

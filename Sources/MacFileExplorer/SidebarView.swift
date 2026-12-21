@@ -274,6 +274,8 @@ struct SearchHint: View {
     let model: ExplorerModel
     private var app: AppModel { AppModel.shared }
 
+    @AppStorage(Pref.hideAccessReminder) private var reminderHidden = false
+
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "magnifyingglass.circle.fill").font(.system(size: 34)).foregroundStyle(Color.accentColor)
@@ -282,7 +284,8 @@ struct SearchHint: View {
                 Text("Type a word from a file's name in the search box (⌘F). Results appear as you type and show the folder each file is in. Try ext:pdf, kind:image, size:>100mb or dm:thisweek.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                if !app.hasFullDiskAccess {
+                // The reminder bar above says this while it's showing.
+                if !app.hasFullDiskAccess && (reminderHidden || app.accessReminderSnoozed) {
                     HStack(spacing: 8) {
                         Image(systemName: "lock.fill").foregroundStyle(.orange)
                         Text("Some protected folders, such as Mail and Messages data, aren't searched yet.")

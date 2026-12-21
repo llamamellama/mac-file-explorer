@@ -19,6 +19,7 @@ struct ExplorerView: View {
                 Divider()
                 CommandBar(model: model)
                 Divider()
+                AccessReminder()
                 HSplitView {
                     mainContent
                         .frame(minWidth: 320, maxWidth: .infinity, maxHeight: .infinity)
@@ -317,6 +318,11 @@ enum SubfolderMenu {
 // MARK: - Search box
 
 struct SearchBox: View {
+    static let dateChoices = [("Today", "today"), ("Yesterday", "yesterday"), ("This week", "thisweek"),
+                              ("Last week", "lastweek"), ("This month", "thismonth"), ("Last month", "lastmonth"),
+                              ("This year", "thisyear"), ("Last year", "lastyear"), ("Last 7 days", "7d"),
+                              ("Last 30 days", "30d")]
+
     @Bindable var model: ExplorerModel
     @Binding var showSearchTips: Bool
     @FocusState private var focused: Bool
@@ -392,10 +398,13 @@ struct SearchOptionsMenu: View {
                 }
             }
             Menu("Date Modified") {
-                ForEach([("Today", "today"), ("Yesterday", "yesterday"), ("This week", "thisweek"), ("Last week", "lastweek"),
-                         ("This month", "thismonth"), ("Last month", "lastmonth"), ("This year", "thisyear"),
-                         ("Last year", "lastyear"), ("Last 7 days", "7d"), ("Last 30 days", "30d")], id: \.1) { title, value in
+                ForEach(SearchBox.dateChoices, id: \.1) { title, value in
                     Button(title) { model.insertSearchFilter("dm:\(value)") }
+                }
+            }
+            Menu("Date Created") {
+                ForEach(SearchBox.dateChoices, id: \.1) { title, value in
+                    Button(title) { model.insertSearchFilter("dc:\(value)") }
                 }
             }
             Menu("Size") {
@@ -670,6 +679,47 @@ struct IndexStatusView: View {
         if let b = s.builtAt { t += "\nBuilt \(Format.date(b))." }
         if let c = s.lastChange { t += "\nLast change seen \(Format.date(c))." }
         return t
+    }
+}
+
+// MARK: - Access reminder
+
+/// A bar above the file list while search can't see protected folders, so
+/// people notice it right away instead of finding the lock in the status bar.
+struct AccessReminder: View {
+    private var app: AppModel { AppModel.shared }
+    @AppStorage(Pref.didOnboard) private var didOnboard = false
+    @AppStorage(Pref.hideAccessReminder) private var hidden = false
+
+    var body: some View {
+        if didOnboard && !app.hasFullDiskAccess && !hidden && !app.accessReminderSnoozed {
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Image(systemName: "lock.fill").foregroundStyle(.orange)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Search can't see some of your files yet.").fontWeight(.semibold)
+                        Text("Allow Full Disk Access, then come back here, so every file can be found.")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Allow Full Disk Access…") { AppModel.openFullDiskAccessSettings() }
+                        .buttonStyle(.borderedProminent)
+                    Button("Not Now") { app.accessReminderSnoozed = true }
+                    Menu {
+                        Button("Don't Remind Me Again") { hidden = true }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                    .help("More options")
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Color.orange.opacity(0.12))
+                Divider()
+            }
+        }
     }
 }
 
