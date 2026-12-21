@@ -1,0 +1,94 @@
+# Pushing a version tag such as v1.2 builds the installer, runs the tests,
+# and publishes a GitHub release with Mac-File-Explorer.dmg and its checksum.
+# Only people who can push to the repo can push tags.
+#
+# It uses no third-party actions: just git and the GitHub CLI that comes with
+# the runner. Values from GitHub reach the scripts through environment
+# variables, never pasted into the script text.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+# Creating a release is the only thing this workflow may do.
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      TAG: ${{ github.ref_name }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Check the tag
+        run: |
+          VERSION="${TAG#v}"
+          if [[ ! "$TAG" =~ ^v[0-9]+(\.[0-9]+){0,2}$ ]]; then
+            echo "::error::Tags must look like v1.2 or v1.2.3, not $TAG."
+            exit 1
+          fi
+          echo "MFE_VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Get the code
+        run: |
+          git init --quiet .
+          git remote add origin "https://github.com/$REPO.git"
+          git fetch --quiet --depth 1 origin "+refs/tags/${TAG}:refs/tags/${TAG}"
+          git checkout --quiet "refs/tags/${TAG}"
+          git log -1 --format='Building %h: %s'
+
+      - name: Use the newest Xcode
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$XCODE"
+          echo "Using $XCODE"
+          swift --version
+
+      - name: Test
+        run: scripts/test.sh
+
+      - name: Build the installer
+        run: |
+          # Disk image tools can fail on a busy runner; try a few times.
+          for attempt in 1 2 3; do
+            if scripts/make-dmg.sh; then exit 0; fi
+            echo "Attempt $attempt failed."
+            hdiutil detach -force "/Volumes/Mac File Explorer" 2>/dev/null || true
+            sleep 15
+          done
+          exit 1
+
+      - name: Check the installer
+        run: |
+          cd dist
+          shasum -a 256 -c Mac-File-Explorer.dmg.sha256
+          MOUNT="$(mktemp -d)/v"
+          hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$MOUNT" Mac-File-Explorer.dmg >/dev/null
+          codesign --verify --strict --deep "$MOUNT/Mac File Explorer.app"
+          SHIPPED="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$MOUNT/Mac File Explorer.app/Contents/Info.plist")"
+          hdiutil detach -quiet "$MOUNT"
+          if [[ "$SHIPPED" != "$MFE_VERSION" ]]; then
+            echo "::error::The app says version $SHIPPED, but the tag is $TAG."
+            exit 1
+          fi
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/release-notes.sh "$TAG" > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --repo "$REPO" --verify-tag \
+            --title "Mac File Explorer ${TAG#v}" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            dist/Mac-File-Explorer.dmg dist/Mac-File-Explorer.dmg.sha256

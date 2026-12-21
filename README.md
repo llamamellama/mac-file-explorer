@@ -106,8 +106,11 @@ open "dist/Mac File Explorer.app"
 ```
 
 `make-dmg.sh` also writes `Mac-File-Explorer.dmg.sha256`, the checksum
-for the release notes. [docs/RELEASING.md](docs/RELEASING.md) has the steps
-for publishing a release on GitHub.
+for the release notes.
+
+**Releases:** pushing a tag such as `v1.1` makes GitHub Actions test, build
+and publish the release. [docs/RELEASING.md](docs/RELEASING.md) has the
+steps.
 
 **For other Macs:** with your own Apple Developer ID (from the Apple
 Developer Program), set `SIGN_IDENTITY` to sign the app and the installer.

@@ -12,83 +12,58 @@ That link only works if every release has a file named exactly
 
 ## Steps
 
-1. **Set the version.** Change `VERSION` near the top of
-   `scripts/build-app.sh`, for example to `1.1`. People see it in About and
-   in Check for Updates.
+A GitHub Actions workflow ([.github/workflows/release.yml](../.github/workflows/release.yml))
+does the work. Pushing a version tag starts it. It runs the tests, builds the
+installer with the tag's version, checks it, and publishes the release with
+the `.dmg`, its checksum and the notes. It takes about 10 minutes.
 
-2. **Run the tests.**
+1. **Commit and push your changes** to `main`.
 
-   ```bash
-   scripts/test.sh
-   ```
-
-3. **Build the installer.** This builds the app too, then writes
-   `dist/Mac-File-Explorer.dmg` and `dist/Mac-File-Explorer.dmg.sha256`.
+2. **Tag the version, with what's new as the message.** Each line of the
+   message becomes the "What's new" list in the release notes.
 
    ```bash
-   scripts/make-dmg.sh
+   git tag -a v1.1 -m "- Folder sizes in the list
+   - Faster search in big folders"
    ```
 
-   With an Apple Developer ID, sign and notarize it so it opens without a
-   warning (see the README's "Building" section):
+3. **Push the tag.**
 
    ```bash
-   SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=notary scripts/make-dmg.sh
+   git push origin v1.1
    ```
 
-4. **Try the installer.** Open the `.dmg`, drag the app to Applications,
-   open it and run a search.
+4. **Watch it** in the repo's **Actions** tab. When it's green, the release is
+   on the Releases page and the README's download link gets it.
 
-5. **Commit, tag and push.** The tag is the version with a `v` in front.
-
-   ```bash
-   git commit -am "Release 1.1"
-   ```
-
-   ```bash
-   git tag v1.1
-   ```
-
-   ```bash
-   git push origin main v1.1
-   ```
-
-6. **Publish on GitHub.** On the repo page, open **Releases**, then **Draft a
-   new release**.
-   - **Tag:** choose the tag you pushed.
-   - **Title:** "Mac File Explorer 1.1".
-   - **Notes:** copy the template below and fill it in. Paste the checksum
-     from `dist/Mac-File-Explorer.dmg.sha256`.
-   - **Files:** drag in `dist/Mac-File-Explorer.dmg` and
-     `dist/Mac-File-Explorer.dmg.sha256`.
-   - Leave **Set as the latest release** ticked, then click **Publish
-     release**.
-
-7. **Check the link.** Open the README's download link in a private browser
+5. **Check the link.** Open the README's download link in a private browser
    window. It should download the new installer.
 
-## Release notes template
+**If it fails:** open the failed run in the Actions tab to see which step
+broke. Fix it, then delete the tag and push it again:
 
-```markdown
-**[Download Mac File Explorer](https://github.com/llamamellama/mac-file-explorer/releases/latest/download/Mac-File-Explorer.dmg)**
-for a Mac with Apple silicon and macOS 14 or newer.
-
-### What's new
-- …
-
-### Installing
-Open the `.dmg` and drag Mac File Explorer onto Applications.
-This version isn't signed with an Apple Developer ID, so the first time
-you open it macOS says it can't check the app. On macOS 15 or later, click
-Done, then open System Settings › Privacy & Security and click Open Anyway.
-On macOS 14, Control-click the app and choose Open.
-The [user guide](https://github.com/llamamellama/mac-file-explorer/blob/main/docs/USER-GUIDE.md)
-explains searching and everyday use.
-
-### Checksum
-SHA-256 of `Mac-File-Explorer.dmg`:
-`…`
+```bash
+git tag -d v1.1
 ```
+
+```bash
+git push origin :refs/tags/v1.1
+```
+
+Tags must look like `v1.2` or `v1.2.3`. The app's version comes from the
+tag, so there's nothing to edit before tagging.
+
+### Doing it by hand
+
+Without the workflow, build with `MFE_VERSION=1.1 scripts/make-dmg.sh`, then
+make the notes with `scripts/release-notes.sh v1.1 > notes.md`. On GitHub,
+open **Releases** › **Draft a new release**, choose the tag, paste the notes,
+and attach `dist/Mac-File-Explorer.dmg` and `dist/Mac-File-Explorer.dmg.sha256`.
+
+## Release notes
+
+`scripts/release-notes.sh` writes them: a download link for that version,
+the tag's message as "What's new", install steps and the checksum.
 
 ## Notes
 
@@ -98,6 +73,11 @@ SHA-256 of `Mac-File-Explorer.dmg`:
 - **Updates are manual.** The app never checks for updates. Check for
   Updates opens the Releases page in the browser, so release notes should
   say what changed.
+- **Signing in the workflow** isn't set up. With a Developer ID, store the
+  certificate and notarization login as repository secrets, import them into
+  a temporary keychain in the workflow, and set `SIGN_IDENTITY` and
+  `NOTARY_PROFILE` for `make-dmg.sh`. Then change the install steps in
+  `scripts/release-notes.sh`, since the warning goes away.
 - **Each ad hoc build is a new app to macOS.** People must approve it again
   and give Full Disk Access again after updating. A Developer ID build
   keeps those across updates.

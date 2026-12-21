@@ -17,7 +17,12 @@ cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 APP_NAME="Mac File Explorer"
 BUNDLE_ID="local.mac-file-explorer"
-VERSION="1.0"
+# The release workflow sets MFE_VERSION from the tag (v1.2 → 1.2).
+VERSION="${MFE_VERSION:-1.0}"
+if [[ ! "$VERSION" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+    echo "MFE_VERSION must look like 1.2 or 1.2.3, not \"$VERSION\"."
+    exit 1
+fi
 BUILD_NUMBER="$(date -u +%Y%m%d%H%M)"
 BUILD="$ROOT/.build-release"
 STAGE="$BUILD/app-stage"
