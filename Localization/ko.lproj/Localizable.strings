@@ -1,0 +1,1491 @@
+/* Korean (한국어). Keys are the English text; see en.lproj for where each appears. */
+
+/* App.swift:178 */
+"This is a development build." = "개발용 빌드입니다.";
+
+/* App.swift:178 */
+"You have version %@." = "현재 버전은 %@입니다.";
+
+/* App.swift:179 */
+"The newest version is on the project's Releases page on GitHub. Mac File Explorer doesn't check for you, because it makes no network connections.\n\nOpen the page in your browser?" = "최신 버전은 GitHub에 있는 이 프로젝트의 Releases 페이지에서 받을 수 있습니다. Mac File Explorer는 네트워크에 연결하지 않으므로 업데이트를 자동으로 확인하지 않습니다.\n\n브라우저에서 페이지를 열겠습니까?";
+
+/* App.swift:180 */
+"Open Releases Page" = "Releases 페이지 열기";
+
+/* App.swift:181, ExplorerModel.swift:410, ExplorerModel.swift:424, ExplorerModel.swift:638 */
+"Cancel" = "취소";
+
+/* App.swift:193 */
+"Check for Updates…" = "업데이트 확인…";
+
+/* App.swift:196 */
+"New Tab" = "새로운 탭";
+
+/* App.swift:198 */
+"Duplicate Tab" = "탭 복제";
+
+/* App.swift:201, FileOperations.swift:378 */
+"New Folder" = "새로운 폴더";
+
+/* App.swift:204, FileOperations.swift:387, FileOperations.swift:392 */
+"New Text Document" = "새로운 텍스트 문서";
+
+/* App.swift:206, MenuBuilder.swift:34, SettingsView.swift:192 */
+"Duplicate" = "복제";
+
+/* App.swift:210, ExplorerModel.swift:409, FileOperations.swift:780, MenuBuilder.swift:14 */
+"Open" = "열기";
+
+/* App.swift:213, MenuBuilder.swift:28 */
+"Open File Location" = "파일 위치 열기";
+
+/* App.swift:216, ExplorerView.swift:558, MenuBuilder.swift:73, MenuBuilder.swift:109 */
+"Properties" = "속성";
+
+/* App.swift:220, ExplorerView.swift:549, MenuBuilder.swift:48 */
+"Compress to ZIP File" = "ZIP 파일로 압축";
+
+/* App.swift:222, FileOperations.swift:467, FileOperations.swift:492, MenuBuilder.swift:44 */
+"Move to Trash" = "휴지통으로 이동";
+
+/* App.swift:225, MenuBuilder.swift:45 */
+"Delete Permanently…" = "영구적으로 삭제…";
+
+/* App.swift:229 */
+"Connect to Server…" = "서버에 연결…";
+
+/* App.swift:235, ExplorerView.swift:548, MenuBuilder.swift:38, SidebarView.swift:174 */
+"Copy as Path" = "경로로 복사";
+
+/* App.swift:238, ExplorerView.swift:545 */
+"Select None" = "선택 안 함";
+
+/* App.swift:240, ExplorerView.swift:546 */
+"Invert Selection" = "선택 영역 반전";
+
+/* App.swift:242, FileOperations.swift:571, MenuBuilder.swift:42, SettingsView.swift:191 */
+"Rename" = "이름 변경";
+
+/* App.swift:246 */
+"Find" = "찾기";
+
+/* App.swift:248, ExplorerModel.swift:467 */
+"Search This Mac" = "이 Mac 검색";
+
+/* App.swift:261 */
+"Larger Icons" = "아이콘 크게";
+
+/* App.swift:263 */
+"Smaller Icons" = "아이콘 작게";
+
+/* App.swift:266, MenuBuilder.swift:113 */
+"Sort By" = "다음으로 정렬";
+
+/* App.swift:271, ExplorerView.swift:508, MenuBuilder.swift:134 */
+"Group By" = "다음으로 그룹화";
+
+/* App.swift:277 */
+"Hide Preview Pane" = "미리 보기 창 가리기";
+
+/* App.swift:277 */
+"Show Preview Pane" = "미리 보기 창 보기";
+
+/* App.swift:279 */
+"Hide Details Pane" = "세부 정보 창 가리기";
+
+/* App.swift:279 */
+"Show Details Pane" = "세부 정보 창 보기";
+
+/* App.swift:282 */
+"Hide Hidden Items" = "숨긴 항목 가리기";
+
+/* App.swift:282 */
+"Show Hidden Items" = "숨긴 항목 보기";
+
+/* App.swift:284 */
+"Hide File Name Extensions" = "파일 확장자 가리기";
+
+/* App.swift:284 */
+"Show File Name Extensions" = "파일 확장자 보기";
+
+/* App.swift:286, MenuBuilder.swift:88, SettingsView.swift:200 */
+"Refresh" = "새로 고침";
+
+/* App.swift:291, SettingsView.swift:182 */
+"Go" = "이동";
+
+/* App.swift:292, SettingsView.swift:183 */
+"Back" = "뒤로";
+
+/* App.swift:295, SettingsView.swift:183 */
+"Forward" = "앞으로";
+
+/* App.swift:298 */
+"Up" = "상위 폴더";
+
+/* App.swift:302, ExplorerModel.swift:183, ExplorerView.swift:161, ExplorerView.swift:186 */
+"This Mac" = "이 Mac";
+
+/* App.swift:304, SettingsView.swift:37, SettingsView.swift:184 */
+"Home" = "홈";
+
+/* App.swift:306, SettingsView.swift:38 */
+"Desktop" = "데스크탑";
+
+/* App.swift:308, SettingsView.swift:39 */
+"Documents" = "문서";
+
+/* App.swift:310, SettingsView.swift:40 */
+"Downloads" = "다운로드";
+
+/* App.swift:312 */
+"Applications" = "응용 프로그램";
+
+/* App.swift:315 */
+"Go to Folder… (Address Bar)" = "폴더로 이동…(주소 표시줄)";
+
+/* App.swift:317 */
+"Go to Folder…" = "폴더로 이동…";
+
+/* ExplorerModel.swift:109 */
+"Search: %@" = "검색: %@";
+
+/* ExplorerModel.swift:15 */
+"File and folder names" = "파일 및 폴더 이름";
+
+/* ExplorerModel.swift:15 */
+"File contents (Spotlight)" = "파일 내용(Spotlight)";
+
+/* ExplorerModel.swift:379 */
+"“%@” can't be found. It may have been moved or deleted." = "‘%@’ 항목을 찾을 수 없습니다. 이동되었거나 삭제되었을 수 있습니다.";
+
+/* ExplorerModel.swift:403 */
+"Program" = "프로그램";
+
+/* ExplorerModel.swift:406 */
+"“%@” is a program, not a document." = "‘%@’ 항목은 문서가 아니라 프로그램입니다.";
+
+/* ExplorerModel.swift:407 */
+"Kind: %@\nIn: %@\n\nOpening it runs it. macOS won't check it first, because it wasn't downloaded. Open it only if you trust where it came from." = "종류: %@\n위치: %@\n\n열면 이 프로그램이 실행됩니다. 다운로드한 항목이 아니므로 macOS에서 미리 확인하지 않습니다. 출처를 신뢰할 수 있는 경우에만 여십시오.";
+
+/* ExplorerModel.swift:421 */
+"Open %@ item at once?" = "%@개 항목을 한 번에 열겠습니까?";
+
+/* ExplorerModel.swift:421 */
+"Open %@ items at once?" = "%@개 항목을 한 번에 열겠습니까?";
+
+/* ExplorerModel.swift:422 */
+"Each file opens in its app, and each folder in a new tab." = "파일은 각각 해당 앱에서 열리고, 폴더는 각각 새로운 탭에서 열립니다.";
+
+/* ExplorerModel.swift:423 */
+"Open All" = "모두 열기";
+
+/* ExplorerModel.swift:466 */
+"Search %@" = "%@ 검색";
+
+/* ExplorerModel.swift:494 */
+"The index is still being built. Results appear when it's ready." = "아직 인덱스를 생성하는 중입니다. 완료되면 결과가 표시됩니다.";
+
+/* ExplorerModel.swift:554 */
+"%@ result in %@ s" = "%@개 결과(%@초)";
+
+/* ExplorerModel.swift:554 */
+"%@ results in %@ s" = "%@개 결과(%@초)";
+
+/* ExplorerModel.swift:556 */
+"not grouped by folder past %@" = "%@개를 넘으면 폴더별로 분류하지 않음";
+
+/* ExplorerModel.swift:579 */
+"%@ Spotlight result in %@ s" = "%@개 Spotlight 결과(%@초)";
+
+/* ExplorerModel.swift:579 */
+"%@ Spotlight results in %@ s" = "%@개 Spotlight 결과(%@초)";
+
+/* ExplorerModel.swift:631 */
+"Save this search" = "이 검색 저장";
+
+/* ExplorerModel.swift:632 */
+"It appears under Saved Searches in the sidebar." = "사이드바의 ‘저장된 검색’ 아래에 표시됩니다.";
+
+/* ExplorerModel.swift:635, FileItem.swift:204, FileItem.swift:234, FileListController.swift:44 */
+"Name" = "이름";
+
+/* ExplorerModel.swift:637 */
+"Save" = "저장";
+
+/* ExplorerView.swift:152 */
+"Type a path, such as ~/Downloads or /Applications" = "경로 입력(예: ~/Downloads 또는 /Applications)";
+
+/* ExplorerView.swift:205 */
+"Search results" = "검색 결과";
+
+/* ExplorerView.swift:267 */
+"Show the folders inside" = "하위 폴더 보기";
+
+/* ExplorerView.swift:306 */
+"No folders inside" = "하위 폴더 없음";
+
+/* ExplorerView.swift:322 */
+"This week" = "이번 주";
+
+/* ExplorerView.swift:322, ListData.swift:187 */
+"Today" = "오늘";
+
+/* ExplorerView.swift:322, ListData.swift:188 */
+"Yesterday" = "어제";
+
+/* ExplorerView.swift:323, ListData.swift:194 */
+"Last month" = "지난달";
+
+/* ExplorerView.swift:323, ListData.swift:191 */
+"Last week" = "지난주";
+
+/* ExplorerView.swift:323 */
+"This month" = "이번 달";
+
+/* ExplorerView.swift:324 */
+"Last 7 days" = "지난 7일";
+
+/* ExplorerView.swift:324 */
+"Last year" = "작년";
+
+/* ExplorerView.swift:324 */
+"This year" = "올해";
+
+/* ExplorerView.swift:325 */
+"Last 30 days" = "지난 30일";
+
+/* ExplorerView.swift:353 */
+"Clear the search (Esc)" = "검색 지우기(Esc)";
+
+/* ExplorerView.swift:381 */
+"Search in" = "검색 위치";
+
+/* ExplorerView.swift:382 */
+"This Mac (every file)" = "이 Mac(모든 파일)";
+
+/* ExplorerView.swift:383 */
+"Current folder and subfolders" = "현재 폴더 및 하위 폴더";
+
+/* ExplorerView.swift:386 */
+"Look at" = "검색 대상";
+
+/* ExplorerView.swift:391 */
+"Match Case" = "대소문자 구분";
+
+/* ExplorerView.swift:392 */
+"Match Inside Words" = "단어 중간에서도 찾기";
+
+/* ExplorerView.swift:393 */
+"Match Full Path" = "전체 경로에서 찾기";
+
+/* ExplorerView.swift:394 */
+"Include Hidden Files" = "숨긴 파일 포함";
+
+/* ExplorerView.swift:395 */
+"Include System and Library Files" = "시스템 및 라이브러리 파일 포함";
+
+/* ExplorerView.swift:397 */
+"Kind" = "종류";
+
+/* ExplorerView.swift:402, FileItem.swift:206, FileItem.swift:236, FileListController.swift:46 */
+"Date Modified" = "수정일";
+
+/* ExplorerView.swift:407, FileItem.swift:209, FileListController.swift:49 */
+"Date Created" = "생성일";
+
+/* ExplorerView.swift:412, ExplorerView.swift:833, FileItem.swift:208, FileItem.swift:237 */
+"Size" = "크기";
+
+/* ExplorerView.swift:413 */
+"Empty (0 KB)" = "비어 있음(0KB)";
+
+/* ExplorerView.swift:413 */
+"Small (10 – 100 KB)" = "작음(10~100KB)";
+
+/* ExplorerView.swift:413 */
+"Tiny (0 – 10 KB)" = "아주 작음(0~10KB)";
+
+/* ExplorerView.swift:414 */
+"Large (1 – 16 MB)" = "큼(1~16MB)";
+
+/* ExplorerView.swift:414 */
+"Medium (100 KB – 1 MB)" = "보통(100KB~1MB)";
+
+/* ExplorerView.swift:415 */
+"Gigantic (> 128 MB)" = "매우 큼(128MB 초과)";
+
+/* ExplorerView.swift:415 */
+"Huge (16 – 128 MB)" = "아주 큼(16~128MB)";
+
+/* ExplorerView.swift:416 */
+"Over 1 GB" = "1GB 초과";
+
+/* ExplorerView.swift:421 */
+"Recent Searches" = "최근 검색";
+
+/* ExplorerView.swift:426 */
+"Clear Recent Searches" = "최근 검색 지우기";
+
+/* ExplorerView.swift:429 */
+"Save Search…" = "검색 저장…";
+
+/* ExplorerView.swift:432 */
+"Search Tips…" = "검색 팁…";
+
+/* ExplorerView.swift:439 */
+"Search options and filters" = "검색 옵션 및 필터";
+
+/* ExplorerView.swift:454, FileItem.swift:84, FileItem.swift:112, FileItem.swift:205 */
+"Folder" = "폴더";
+
+/* ExplorerView.swift:455, MenuBuilder.swift:99 */
+"Text Document" = "텍스트 문서";
+
+/* ExplorerView.swift:457, MenuBuilder.swift:95 */
+"New" = "새로 만들기";
+
+/* ExplorerView.swift:462 */
+"New folder (⇧⌘N) or text document" = "새로운 폴더(⇧⌘N) 또는 텍스트 문서 만들기";
+
+/* ExplorerView.swift:466 */
+"Cut (⌘X)" = "오려두기(⌘X)";
+
+/* ExplorerView.swift:467 */
+"Copy (⌘C)" = "복사(⌘C)";
+
+/* ExplorerView.swift:468 */
+"Paste (⌘V)" = "붙여넣기(⌘V)";
+
+/* ExplorerView.swift:469 */
+"Rename (F2)" = "이름 변경(F2)";
+
+/* ExplorerView.swift:475, ExplorerView.swift:477 */
+"Share" = "공유";
+
+/* ExplorerView.swift:479 */
+"Move to Trash (Delete)" = "휴지통으로 이동(Delete)";
+
+/* ExplorerView.swift:497, ExplorerView.swift:497, MenuBuilder.swift:123 */
+"Ascending" = "오름차순";
+
+/* ExplorerView.swift:500, ExplorerView.swift:500, MenuBuilder.swift:125 */
+"Descending" = "내림차순";
+
+/* ExplorerView.swift:504 */
+"Group by Folder" = "폴더별로 그룹화";
+
+/* ExplorerView.swift:517 */
+"Sort" = "정렬";
+
+/* ExplorerView.swift:530 */
+"Preview Pane" = "미리 보기 창";
+
+/* ExplorerView.swift:531 */
+"Details Pane" = "세부 정보 창";
+
+/* ExplorerView.swift:533 */
+"File Name Extensions" = "파일 확장자";
+
+/* ExplorerView.swift:534 */
+"Hidden Items" = "숨긴 항목";
+
+/* ExplorerView.swift:536, MenuBuilder.swift:77, SettingsView.swift:198 */
+"View" = "보기";
+
+/* ExplorerView.swift:542, SettingsView.swift:195 */
+"Undo" = "실행 취소";
+
+/* ExplorerView.swift:544 */
+"Select All" = "전체 선택";
+
+/* ExplorerView.swift:550, MenuBuilder.swift:52 */
+"Create Shortcut (Alias)" = "바로 가기 만들기(가상본)";
+
+/* ExplorerView.swift:552, MenuBuilder.swift:70, MenuBuilder.swift:104, SidebarView.swift:175 */
+"Open in Terminal" = "터미널에서 열기";
+
+/* ExplorerView.swift:553 */
+"Pin Folder to Quick Access" = "폴더를 즐겨찾기에 고정";
+
+/* ExplorerView.swift:553 */
+"Unpin Folder from Quick Access" = "폴더를 즐겨찾기에서 제거";
+
+/* ExplorerView.swift:562 */
+"Options…" = "옵션…";
+
+/* ExplorerView.swift:569 */
+"More" = "더 보기";
+
+/* ExplorerView.swift:573 */
+"Details pane (⌥⇧P)" = "세부 정보 창(⌥⇧P)";
+
+/* ExplorerView.swift:576 */
+"Preview pane (⌥P)" = "미리 보기 창(⌥P)";
+
+/* ExplorerView.swift:614 */
+"%@ drive" = "%@개 드라이브";
+
+/* ExplorerView.swift:614 */
+"%@ drives" = "%@개 드라이브";
+
+/* ExplorerView.swift:616 */
+"%@ result" = "%@개 결과";
+
+/* ExplorerView.swift:616 */
+"%@ results" = "%@개 결과";
+
+/* ExplorerView.swift:622, ExplorerView.swift:803 */
+"%@ item selected" = "%@개 항목 선택됨";
+
+/* ExplorerView.swift:622, ExplorerView.swift:803 */
+"%@ items selected" = "%@개 항목 선택됨";
+
+/* ExplorerView.swift:639, FileOperations.swift:309 */
+"Stop" = "중단";
+
+/* ExplorerView.swift:645 */
+"Details (⌘6)" = "자세히(⌘6)";
+
+/* ExplorerView.swift:648 */
+"Large icons (⌘2)" = "큰 아이콘(⌘2)";
+
+/* ExplorerView.swift:670 */
+"Loading index…" = "인덱스 불러오는 중…";
+
+/* ExplorerView.swift:673 */
+"Indexing… %@ item" = "인덱싱 중… %@개 항목";
+
+/* ExplorerView.swift:673 */
+"Indexing… %@ items" = "인덱싱 중… %@개 항목";
+
+/* ExplorerView.swift:676 */
+"Adding Desktop, Documents and Downloads…" = "데스크탑, 문서, 다운로드 폴더 추가 중…";
+
+/* ExplorerView.swift:680 */
+"%@ item indexed" = "%@개 항목 인덱싱됨";
+
+/* ExplorerView.swift:680 */
+"%@ items indexed" = "%@개 항목 인덱싱됨";
+
+/* ExplorerView.swift:683 */
+"Index error" = "인덱스 오류";
+
+/* ExplorerView.swift:687 */
+"Without Full Disk Access, some protected folders aren't searched." = "전체 디스크 접근 권한이 없으면 일부 보호된 폴더는 검색되지 않습니다.";
+
+/* ExplorerView.swift:697 */
+"Search index. Click to open settings." = "검색 인덱스 상태입니다. 클릭하면 설정이 열립니다.";
+
+/* ExplorerView.swift:698 */
+"macOS may be asking whether this app can see some folders." = "macOS에서 이 앱이 일부 폴더에 접근해도 되는지 묻고 있을 수 있습니다.";
+
+/* ExplorerView.swift:699 */
+"Built %@." = "생성: %@";
+
+/* ExplorerView.swift:700 */
+"Last change seen %@." = "최근 변경 감지: %@";
+
+/* ExplorerView.swift:720 */
+"Search can't see some of your files yet." = "아직 검색할 수 없는 파일이 있습니다.";
+
+/* ExplorerView.swift:721 */
+"Allow Full Disk Access, then come back here, so every file can be found." = "모든 파일을 찾을 수 있도록 전체 디스크 접근 권한을 허용한 다음 이곳으로 돌아오십시오.";
+
+/* ExplorerView.swift:725, SidebarView.swift:308 */
+"Allow Full Disk Access…" = "전체 디스크 접근 권한 허용…";
+
+/* ExplorerView.swift:727 */
+"Not Now" = "지금 안 함";
+
+/* ExplorerView.swift:729 */
+"Don't Remind Me Again" = "다시 알리지 않음";
+
+/* ExplorerView.swift:735 */
+"More options" = "추가 옵션";
+
+/* ExplorerView.swift:758 */
+"Select a file to preview." = "미리 볼 파일을 선택하십시오.";
+
+/* ExplorerView.swift:804 */
+"Total size" = "전체 크기";
+
+/* ExplorerView.swift:809 */
+"Items" = "항목";
+
+/* ExplorerView.swift:810, ExplorerView.swift:837, PropertiesView.swift:59, PropertiesView.swift:91 */
+"Location" = "위치";
+
+/* ExplorerView.swift:812 */
+"Select an item to see its details." = "세부 정보를 보려면 항목을 선택하십시오.";
+
+/* ExplorerView.swift:833, PropertiesView.swift:100 */
+"%@ (%@ bytes)" = "%@(%@바이트)";
+
+/* ExplorerView.swift:834 */
+"Date modified" = "수정일";
+
+/* ExplorerView.swift:835 */
+"Date created" = "생성일";
+
+/* ExplorerView.swift:846 */
+"Open the folder that holds this item" = "이 항목이 들어 있는 폴더 열기";
+
+/* ExplorerView.swift:849, FileListController.swift:640 */
+"This item no longer exists." = "이 항목은 더 이상 존재하지 않습니다.";
+
+/* ExplorerView.swift:96 */
+"Back (⌘[)" = "뒤로(⌘[)";
+
+/* ExplorerView.swift:97 */
+"Forward (⌘])" = "앞으로(⌘])";
+
+/* ExplorerView.swift:98 */
+"Up to the parent folder (⌘↑)" = "상위 폴더로 이동(⌘↑)";
+
+/* ExplorerView.swift:99 */
+"Refresh (⌘R)" = "새로 고침(⌘R)";
+
+/* FileItem.swift:113 */
+"Symbolic link" = "심볼릭 링크";
+
+/* FileItem.swift:135 */
+"Extra Large Icons" = "아주 큰 아이콘";
+
+/* FileItem.swift:136 */
+"Large Icons" = "큰 아이콘";
+
+/* FileItem.swift:137 */
+"Medium Icons" = "보통 아이콘";
+
+/* FileItem.swift:138 */
+"Small Icons" = "작은 아이콘";
+
+/* FileItem.swift:139 */
+"List" = "간단히";
+
+/* FileItem.swift:140 */
+"Details" = "자세히";
+
+/* FileItem.swift:141 */
+"Tiles" = "타일";
+
+/* FileItem.swift:142 */
+"Content" = "내용";
+
+/* FileItem.swift:203 */
+"Relevance" = "관련성";
+
+/* FileItem.swift:207, FileItem.swift:235, FileListController.swift:47 */
+"Type" = "유형";
+
+/* FileItem.swift:210, FileListController.swift:50 */
+"Extension" = "확장자";
+
+/* FileItem.swift:233 */
+"(None)" = "(없음)";
+
+/* FileItem.swift:255 */
+"You don't have permission to open “%@”. macOS protects this folder. Allow Full Disk Access in System Settings to see it." = "‘%@’ 폴더를 열 권한이 없습니다. macOS에서 보호하는 폴더입니다. 폴더 내용을 보려면 시스템 설정에서 전체 디스크 접근 권한을 허용하십시오.";
+
+/* FileItem.swift:256 */
+"“%@” no longer exists." = "‘%@’ 항목이 더 이상 존재하지 않습니다.";
+
+/* FileItem.swift:298, Localization.swift:135 */
+"Document" = "문서";
+
+/* FileItem.swift:298 */
+"Package" = "패키지";
+
+/* FileItem.swift:299 */
+"Application" = "응용 프로그램";
+
+/* FileItem.swift:301 */
+"%@ File" = "%@ 파일";
+
+/* FileItem.swift:350 */
+"Link" = "링크";
+
+/* FileItem.swift:432 */
+"%@ KB" = "%@KB";
+
+/* FileItem.swift:458 */
+"%@ item" = "%@개 항목";
+
+/* FileItem.swift:458 */
+"%@ items" = "%@개 항목";
+
+/* FileItem.swift:85 */
+"%@ (symbolic link)" = "%@(심볼릭 링크)";
+
+/* FileListController.swift:1159 */
+"Modified %@" = "수정일: %@";
+
+/* FileListController.swift:232 */
+"No items match your search." = "검색 조건과 일치하는 항목이 없습니다.";
+
+/* FileListController.swift:232 */
+"Searching…" = "검색 중…";
+
+/* FileListController.swift:234 */
+"This folder is empty." = "이 폴더는 비어 있습니다.";
+
+/* FileListController.swift:661 */
+"macOS hasn't let the app read all of this folder, so its full size is unknown. Allow Full Disk Access to see it." = "macOS에서 이 폴더의 일부 내용을 읽지 못하도록 막고 있어 전체 크기를 알 수 없습니다. 전체 크기를 보려면 전체 디스크 접근 권한을 허용하십시오.";
+
+/* FileOperations.swift:100 */
+"“%@” can't be put inside itself." = "‘%@’ 항목을 자기 자신 안에 넣을 수 없습니다.";
+
+/* FileOperations.swift:104 */
+"“%@” is inside the “%@” it would replace, so it was left where it is." = "‘%@’ 항목은 대치하려는 ‘%@’ 안에 있으므로 그대로 두었습니다.";
+
+/* FileOperations.swift:159 */
+"“%@”: some files inside couldn't be moved, so the original was kept." = "‘%@’: 안에 있는 일부 파일을 이동할 수 없어 원본을 그대로 두었습니다.";
+
+/* FileOperations.swift:165 */
+"“%@” was copied, but the original couldn't be removed: %@" = "‘%@’ 항목을 복사했지만 원본을 제거할 수 없습니다: %@";
+
+/* FileOperations.swift:170 */
+"“%@”: some files inside couldn't be copied." = "‘%@’: 안에 있는 일부 파일을 복사할 수 없습니다.";
+
+/* FileOperations.swift:174, FileOperations.swift:479, FileOperations.swift:516 */
+"“%@”: %@" = "‘%@’: %@";
+
+/* FileOperations.swift:177 */
+"%@: %@" = "%@: %@";
+
+/* FileOperations.swift:223, FileOperations.swift:236 */
+"%@ of %@" = "%@/%@";
+
+/* FileOperations.swift:240 */
+"%@/s" = "%@/s";
+
+/* FileOperations.swift:242 */
+"about %@ left" = "약 %@ 남음";
+
+/* FileOperations.swift:279 */
+"Some items couldn't be copied." = "일부 항목을 복사할 수 없습니다.";
+
+/* FileOperations.swift:279 */
+"Some items couldn't be moved." = "일부 항목을 이동할 수 없습니다.";
+
+/* FileOperations.swift:281 */
+"…and %@ more." = "…외 %@개";
+
+/* FileOperations.swift:283 */
+"OK" = "확인";
+
+/* FileOperations.swift:284 */
+"Copy List" = "목록 복사";
+
+/* FileOperations.swift:297 */
+"folder, modified %@" = "폴더, 수정일: %@";
+
+/* FileOperations.swift:298 */
+"%@, modified %@" = "%@, 수정일: %@";
+
+/* FileOperations.swift:301 */
+"“%@” already exists in “%@”." = "‘%2$@’에 이미 ‘%1$@’ 항목이 있습니다.";
+
+/* FileOperations.swift:303 */
+"Already there: %@\nNew one: %@\n\nReplace moves the one already there to the Trash." = "기존 항목: %@\n새 항목: %@\n\n‘대치’를 클릭하면 기존 항목이 휴지통으로 이동됩니다.";
+
+/* FileOperations.swift:305 */
+"Keep Both" = "모두 유지";
+
+/* FileOperations.swift:306 */
+"Replace" = "대치";
+
+/* FileOperations.swift:308 */
+"Skip" = "건너뜀";
+
+/* FileOperations.swift:311 */
+"Do this for all remaining conflicts" = "나머지 충돌 항목에 모두 적용";
+
+/* FileOperations.swift:339 */
+"%@ - Copy" = "%@ - 복사본";
+
+/* FileOperations.swift:342 */
+"%@ - Copy (%@)" = "%@ - 복사본 (%@)";
+
+/* FileOperations.swift:359 */
+"You don't have permission." = "권한이 없습니다.";
+
+/* FileOperations.swift:375, SettingsView.swift:193 */
+"New folder" = "새로운 폴더";
+
+/* FileOperations.swift:381 */
+"Couldn't create a folder here." = "이곳에 폴더를 생성할 수 없습니다.";
+
+/* FileOperations.swift:389 */
+"Couldn't create a file here." = "이곳에 파일을 생성할 수 없습니다.";
+
+/* FileOperations.swift:412 */
+"A file name can't contain “/”." = "파일 이름에는 ‘/’ 문자를 사용할 수 없습니다.";
+
+/* FileOperations.swift:42 */
+"Moving %@ item to “%@”" = "%@개 항목을 ‘%@’ 폴더로 이동 중";
+
+/* FileOperations.swift:42 */
+"Moving %@ items to “%@”" = "%@개 항목을 ‘%@’ 폴더로 이동 중";
+
+/* FileOperations.swift:421 */
+"Remove the extension “.%@”?" = "‘.%@’ 확장자를 제거하겠습니까?";
+
+/* FileOperations.swift:422 */
+"Change the extension from “.%@” to “.%@”?" = "확장자를 ‘.%@’에서 ‘.%@’(으)로 변경하겠습니까?";
+
+/* FileOperations.swift:423 */
+"If you change a file name extension, the file might open in a different app or become unusable." = "파일 확장자를 변경하면 파일이 다른 앱에서 열리거나 사용할 수 없게 될 수 있습니다.";
+
+/* FileOperations.swift:424 */
+"Change" = "변경";
+
+/* FileOperations.swift:429 */
+"There is already an item named “%@” in this folder." = "‘%@’ 이름을 가진 항목이 이미 이 폴더에 있습니다.";
+
+/* FileOperations.swift:43 */
+"Copying %@ item to “%@”" = "%@개 항목을 ‘%@’ 폴더로 복사 중";
+
+/* FileOperations.swift:43 */
+"Copying %@ items to “%@”" = "%@개 항목을 ‘%@’ 폴더로 복사 중";
+
+/* FileOperations.swift:430 */
+"Choose a different name." = "다른 이름을 사용하십시오.";
+
+/* FileOperations.swift:439 */
+"Couldn't rename “%@”." = "‘%@’ 항목의 이름을 변경할 수 없습니다.";
+
+/* FileOperations.swift:463 */
+"Move %@ item to the Trash?" = "%@개 항목을 휴지통으로 이동하겠습니까?";
+
+/* FileOperations.swift:463 */
+"Move %@ items to the Trash?" = "%@개 항목을 휴지통으로 이동하겠습니까?";
+
+/* FileOperations.swift:465 */
+"These are search results, so they may be in many different folders." = "검색 결과이므로 여러 폴더에 흩어져 있을 수 있습니다.";
+
+/* FileOperations.swift:466 */
+"You can undo this, or take them back out of the Trash." = "실행 취소하거나 휴지통에서 다시 꺼낼 수 있습니다.";
+
+/* FileOperations.swift:494 */
+"Some items couldn't be moved to the Trash." = "일부 항목을 휴지통으로 이동할 수 없습니다.";
+
+/* FileOperations.swift:504 */
+"Permanently delete “%@”?" = "‘%@’ 항목을 영구적으로 삭제하겠습니까?";
+
+/* FileOperations.swift:505 */
+"Permanently delete these %@ items?" = "이 %@개 항목을 영구적으로 삭제하겠습니까?";
+
+/* FileOperations.swift:506 */
+"This can't be undone. The items won't go to the Trash." = "이 동작은 실행 취소할 수 없습니다. 항목이 휴지통을 거치지 않고 바로 삭제됩니다.";
+
+/* FileOperations.swift:507 */
+"Delete" = "삭제";
+
+/* FileOperations.swift:518 */
+"Some items couldn't be deleted." = "일부 항목을 삭제할 수 없습니다.";
+
+/* FileOperations.swift:593, MenuBuilder.swift:33 */
+"Copy" = "복사";
+
+/* FileOperations.swift:613 */
+"Some items no longer exist." = "일부 항목이 더 이상 존재하지 않습니다.";
+
+/* FileOperations.swift:618, Localization.swift:136 */
+"Archive" = "아카이브";
+
+/* FileOperations.swift:622 */
+"Couldn't compress." = "압축할 수 없습니다.";
+
+/* FileOperations.swift:630, FileOperations.swift:634, FileOperations.swift:650 */
+"Compressing…" = "압축 중…";
+
+/* FileOperations.swift:64 */
+"Getting ready…" = "준비 중…";
+
+/* FileOperations.swift:640 */
+"Couldn't prepare the archive." = "아카이브를 준비할 수 없습니다.";
+
+/* FileOperations.swift:666 */
+"Couldn't create “%@”." = "‘%@’ 폴더를 생성할 수 없습니다.";
+
+/* FileOperations.swift:672 */
+"Extracting…" = "압축 푸는 중…";
+
+/* FileOperations.swift:674 */
+"Couldn't extract “%@”." = "‘%@’ 파일의 압축을 풀 수 없습니다.";
+
+/* FileOperations.swift:748 */
+"%@ alias" = "%@ 가상본";
+
+/* FileOperations.swift:755 */
+"Couldn't make an alias of “%@”." = "‘%@’ 항목의 가상본을 만들 수 없습니다.";
+
+/* FileOperations.swift:781 */
+"Choose an app to open the selected items" = "선택한 항목을 열 앱을 선택하십시오";
+
+/* FileOperations.swift:787 */
+"Connect to Server" = "서버에 연결";
+
+/* FileOperations.swift:788 */
+"Enter a server address, for example smb://server/share or afp://server." = "서버 주소를 입력하십시오(예: smb://server/share 또는 afp://server).";
+
+/* FileOperations.swift:792 */
+"Connect" = "연결";
+
+/* FileOperations.swift:799 */
+"That isn't a server address." = "올바른 서버 주소가 아닙니다.";
+
+/* FileOperations.swift:799 */
+"Use a form like smb://server/share." = "smb://server/share 형식으로 입력하십시오.";
+
+/* GlobalShortcut.swift:15, SettingsView.swift:187 */
+"⌃⌥Space" = "⌃⌥스페이스 바";
+
+/* GlobalShortcut.swift:16 */
+"⌥Space" = "⌥스페이스 바";
+
+/* GlobalShortcut.swift:18 */
+"Off" = "끔";
+
+/* ListData.swift:172, ListData.swift:178 */
+"Other" = "기타";
+
+/* ListData.swift:183 */
+"Unknown" = "알 수 없음";
+
+/* ListData.swift:186 */
+"In the future" = "미래 날짜";
+
+/* ListData.swift:189 */
+"Earlier this week" = "이번 주";
+
+/* ListData.swift:192 */
+"Earlier this month" = "이번 달";
+
+/* ListData.swift:195 */
+"Earlier this year" = "올해";
+
+/* ListData.swift:196 */
+"A long time ago" = "오래전";
+
+/* ListData.swift:198, SidebarView.swift:262 */
+"Folders" = "폴더";
+
+/* ListData.swift:201 */
+"Empty" = "비어 있음";
+
+/* ListData.swift:202 */
+"Tiny (0 – 16 KB)" = "아주 작음(0~16KB)";
+
+/* ListData.swift:203 */
+"Small (16 KB – 1 MB)" = "작음(16KB~1MB)";
+
+/* ListData.swift:204 */
+"Medium (1 – 128 MB)" = "보통(1~128MB)";
+
+/* ListData.swift:205 */
+"Large (128 MB – 1 GB)" = "큼(128MB~1GB)";
+
+/* ListData.swift:206 */
+"Huge (1 – 4 GB)" = "아주 큼(1~4GB)";
+
+/* ListData.swift:207 */
+"Gigantic (> 4 GB)" = "매우 큼(4GB 초과)";
+
+/* Localization.swift:131 */
+"File" = "파일";
+
+/* Localization.swift:132 */
+"Image" = "이미지";
+
+/* Localization.swift:133 */
+"Video" = "동영상";
+
+/* Localization.swift:134 */
+"Audio" = "오디오";
+
+/* Localization.swift:137 */
+"App" = "앱";
+
+/* Localization.swift:138 */
+"Code" = "코드";
+
+/* Localization.swift:139 */
+"PDF" = "PDF";
+
+/* Localization.swift:140 */
+"Text" = "텍스트";
+
+/* Localization.swift:149 */
+"ext: needs a value, such as ext:pdf" = "ext: 뒤에 값을 입력해야 합니다(예: ext:pdf)";
+
+/* Localization.swift:150 */
+"Unknown kind “%@”" = "알 수 없는 종류 ‘%@’";
+
+/* Localization.swift:151 */
+"Can't read the size “%@”" = "‘%@’ 크기를 해석할 수 없음";
+
+/* Localization.swift:152 */
+"Can't read the date “%@”" = "‘%@’ 날짜를 해석할 수 없음";
+
+/* Localization.swift:153 */
+"regex: needs a pattern" = "regex: 뒤에 패턴을 입력해야 합니다";
+
+/* Localization.swift:154 */
+"Can't read the pattern “%@”: %@" = "‘%@’ 패턴을 해석할 수 없음: %@";
+
+/* Localization.swift:155 */
+"This search is too complex, so part of it was left out." = "검색이 너무 복잡하여 일부 조건이 제외되었습니다.";
+
+/* Localization.swift:156 */
+"The folder %@ is not in the index." = "%@ 폴더는 인덱스에 포함되어 있지 않습니다.";
+
+/* Localization.swift:170 */
+"Language" = "언어";
+
+/* Localization.swift:175 */
+"Files are still being copied or moved." = "아직 파일을 복사하거나 이동하는 중입니다.";
+
+/* Localization.swift:176 */
+"Change the language when they're done, because the app restarts to switch." = "언어를 변경하면 앱이 다시 시작되므로 작업이 끝난 후 변경하십시오.";
+
+/* MenuBuilder.swift:146 */
+"Open With" = "다음으로 열기";
+
+/* MenuBuilder.swift:159 */
+"%@ (default)" = "%@(기본)";
+
+/* MenuBuilder.swift:169 */
+"Other…" = "기타…";
+
+/* MenuBuilder.swift:17, SidebarView.swift:166 */
+"Open in New Tab" = "새로운 탭에서 열기";
+
+/* MenuBuilder.swift:20, SidebarView.swift:167 */
+"Open in New Window" = "새로운 윈도우에서 열기";
+
+/* MenuBuilder.swift:32 */
+"Cut" = "오려두기";
+
+/* MenuBuilder.swift:36 */
+"Paste into Folder" = "폴더에 붙여넣기";
+
+/* MenuBuilder.swift:50 */
+"Extract All" = "모두 압축 풀기";
+
+/* MenuBuilder.swift:56, SidebarView.swift:170 */
+"Unpin from Quick Access" = "즐겨찾기에서 제거";
+
+/* MenuBuilder.swift:60, MenuBuilder.swift:107, SidebarView.swift:172 */
+"Pin to Quick Access" = "즐겨찾기에 고정";
+
+/* MenuBuilder.swift:72, MenuBuilder.swift:105, PropertiesView.swift:26, SidebarView.swift:176 */
+"Show in Finder" = "Finder에서 보기";
+
+/* MenuBuilder.swift:92 */
+"Paste" = "붙여넣기";
+
+/* PropertiesView.swift:122 */
+"No access" = "접근 불가";
+
+/* PropertiesView.swift:122 */
+"Read & Write" = "읽기 및 쓰기";
+
+/* PropertiesView.swift:122 */
+"Read only" = "읽기 전용";
+
+/* PropertiesView.swift:124 */
+"%@   You (owner): %@ · Group: %@ · Everyone: %@" = "%@   나(소유자): %@ · 그룹: %@ · 모든 사용자: %@";
+
+/* PropertiesView.swift:143 */
+"The Hidden attribute couldn't be changed." = "‘숨김’ 특성을 변경할 수 없습니다.";
+
+/* PropertiesView.swift:153 */
+"The Locked attribute couldn't be changed." = "‘잠김’ 특성을 변경할 수 없습니다.";
+
+/* PropertiesView.swift:29, SettingsView.swift:259 */
+"Done" = "완료";
+
+/* PropertiesView.swift:61, PropertiesView.swift:93 */
+"Size on disk" = "디스크 할당 크기";
+
+/* PropertiesView.swift:63, PropertiesView.swift:94 */
+"%@ file" = "파일 %@개";
+
+/* PropertiesView.swift:63, PropertiesView.swift:94 */
+"%@ files" = "파일 %@개";
+
+/* PropertiesView.swift:63, PropertiesView.swift:94 */
+"%@, %@" = "%@, %@";
+
+/* PropertiesView.swift:63, PropertiesView.swift:94 */
+"Contains" = "포함 항목";
+
+/* PropertiesView.swift:64, PropertiesView.swift:95 */
+"%@ folder" = "폴더 %@개";
+
+/* PropertiesView.swift:64, PropertiesView.swift:95 */
+"%@ folders" = "폴더 %@개";
+
+/* PropertiesView.swift:67 */
+"Created" = "생성일";
+
+/* PropertiesView.swift:68 */
+"Modified" = "수정일";
+
+/* PropertiesView.swift:69 */
+"Accessed" = "최근 접근일";
+
+/* PropertiesView.swift:72 */
+"Opens with" = "다음으로 열기";
+
+/* PropertiesView.swift:74 */
+"Owner" = "소유자";
+
+/* PropertiesView.swift:75 */
+"Group" = "그룹";
+
+/* PropertiesView.swift:76 */
+"Permissions" = "권한";
+
+/* PropertiesView.swift:78 */
+"Attributes" = "특성";
+
+/* PropertiesView.swift:80 */
+"Locked (read-only)" = "잠김(읽기 전용)";
+
+/* PropertiesView.swift:81 */
+"Hidden" = "숨김";
+
+/* PropertiesView.swift:91 */
+"Various folders" = "여러 폴더";
+
+/* SettingsView.swift:100, SettingsView.swift:186, SettingsView.swift:187, SidebarView.swift:316 */
+"Search" = "검색";
+
+/* SettingsView.swift:101 */
+"Include hidden files in results" = "결과에 숨긴 파일 포함";
+
+/* SettingsView.swift:102 */
+"Include system and Library files in results" = "결과에 시스템 및 라이브러리 파일 포함";
+
+/* SettingsView.swift:103 */
+"Match text inside words (“plan” also finds “explanation”)" = "단어 중간에서도 찾기(‘plan’으로 ‘explanation’도 찾음)";
+
+/* SettingsView.swift:104 */
+"These are the defaults for new windows. Change them for one search from the filter menu in the search box." = "새로운 윈도우에 적용되는 기본값입니다. 한 번의 검색에만 변경하려면 검색 필드의 필터 메뉴를 사용하십시오.";
+
+/* SettingsView.swift:107 */
+"Folders not to index" = "인덱싱하지 않을 폴더";
+
+/* SettingsView.swift:120 */
+"Privacy" = "개인정보 보호";
+
+/* SettingsView.swift:121 */
+"The index of file names stays on this Mac. It's saved encrypted (AES-256) with a key kept in your login Keychain, and only your user account can open its folder. Mac File Explorer makes no network connections." = "파일 이름 인덱스는 이 Mac에만 저장됩니다. 로그인 키체인에 보관된 키로 암호화(AES-256)되어 저장되며, 인덱스가 저장된 폴더는 현재 사용자 계정에서만 열 수 있습니다. Mac File Explorer는 네트워크에 연결하지 않습니다.";
+
+/* SettingsView.swift:13 */
+"General" = "일반";
+
+/* SettingsView.swift:139 */
+"Loading…" = "불러오는 중…";
+
+/* SettingsView.swift:14 */
+"Search & Index" = "검색 및 인덱스";
+
+/* SettingsView.swift:140 */
+"Building… %@ item so far" = "생성 중… 지금까지 %@개 항목";
+
+/* SettingsView.swift:140 */
+"Building… %@ items so far" = "생성 중… 지금까지 %@개 항목";
+
+/* SettingsView.swift:141 */
+"Error: %@" = "오류: %@";
+
+/* SettingsView.swift:144 */
+"adding protected folders" = "보호된 폴더 추가 중";
+
+/* SettingsView.swift:145 */
+"built %@" = "생성: %@";
+
+/* SettingsView.swift:146 */
+", " = ", ";
+
+/* SettingsView.swift:147 */
+" (rebuilding)" = " (다시 생성 중)";
+
+/* SettingsView.swift:15 */
+"Shortcuts" = "단축키";
+
+/* SettingsView.swift:157 */
+"Don't Index" = "인덱싱 안 함";
+
+/* SettingsView.swift:158 */
+"Choose folders to leave out of the search index" = "검색 인덱스에서 제외할 폴더를 선택하십시오";
+
+/* SettingsView.swift:179 */
+"Windows and tabs" = "윈도우 및 탭";
+
+/* SettingsView.swift:180 */
+"Close tab" = "탭 닫기";
+
+/* SettingsView.swift:180 */
+"New tab" = "새로운 탭";
+
+/* SettingsView.swift:180 */
+"New window" = "새로운 윈도우";
+
+/* SettingsView.swift:180 */
+"Next tab" = "다음 탭";
+
+/* SettingsView.swift:180 */
+"⌃Tab" = "⌃Tab";
+
+/* SettingsView.swift:183 */
+"Up to parent folder" = "상위 폴더로 이동";
+
+/* SettingsView.swift:183 */
+"⌘[  or  mouse back button" = "⌘[  또는  마우스 뒤로 버튼";
+
+/* SettingsView.swift:183 */
+"⌘]  or  mouse forward button" = "⌘]  또는  마우스 앞으로 버튼";
+
+/* SettingsView.swift:184 */
+"Go to folder" = "폴더로 이동";
+
+/* SettingsView.swift:184 */
+"Type in the address bar" = "주소 표시줄에 입력";
+
+/* SettingsView.swift:187 */
+"Clear the search" = "검색 지우기";
+
+/* SettingsView.swift:187 */
+"Esc" = "Esc";
+
+/* SettingsView.swift:187 */
+"Search from any app (Settings › General)" = "어느 앱에서든 검색(설정 › 일반)";
+
+/* SettingsView.swift:187 */
+"⌘F  or  ⌘E" = "⌘F  또는  ⌘E";
+
+/* SettingsView.swift:188 */
+"Open file location" = "파일 위치 열기";
+
+/* SettingsView.swift:190 */
+"Files" = "파일";
+
+/* SettingsView.swift:191 */
+"F2  or  ⇧⌘Return" = "F2  또는  ⇧⌘Return";
+
+/* SettingsView.swift:191 */
+"Quick Look" = "훑어보기";
+
+/* SettingsView.swift:191 */
+"Return" = "Return";
+
+/* SettingsView.swift:191 */
+"Space" = "스페이스 바";
+
+/* SettingsView.swift:192 */
+"Tab  /  ⇧Tab" = "Tab  /  ⇧Tab";
+
+/* SettingsView.swift:192 */
+"While renaming: save and rename the next or previous item" = "이름 변경 중: 저장 후 다음/이전 항목 이름 변경";
+
+/* SettingsView.swift:194 */
+"Copy / cut / paste" = "복사 / 오려두기 / 붙여넣기";
+
+/* SettingsView.swift:194 */
+"Delete  or  ⌘⌫" = "Delete  또는  ⌘⌫";
+
+/* SettingsView.swift:195 */
+"Copy as path" = "경로로 복사";
+
+/* SettingsView.swift:195 */
+"Delete permanently" = "영구적으로 삭제";
+
+/* SettingsView.swift:195 */
+"⇧Delete  or  ⇧⌘⌫" = "⇧Delete  또는  ⇧⌘⌫";
+
+/* SettingsView.swift:196 */
+"Select all" = "전체 선택";
+
+/* SettingsView.swift:199 */
+"Bigger / smaller icons" = "아이콘 크게 / 작게";
+
+/* SettingsView.swift:199 */
+"Extra large icons … Content" = "아주 큰 아이콘 … 내용";
+
+/* SettingsView.swift:200 */
+"Details pane" = "세부 정보 창";
+
+/* SettingsView.swift:200 */
+"Preview pane" = "미리 보기 창";
+
+/* SettingsView.swift:200 */
+"⌘R  or  F5" = "⌘R  또는  F5";
+
+/* SettingsView.swift:224 */
+"Names with a word that starts with “report”, anywhere on this Mac" = "이 Mac 전체에서 ‘report’로 시작하는 단어가 이름에 있는 항목";
+
+/* SettingsView.swift:225 */
+"Both words, in any order" = "두 단어 모두 포함(순서 무관)";
+
+/* SettingsView.swift:226 */
+"The exact phrase" = "정확히 일치하는 구문";
+
+/* SettingsView.swift:227 */
+"Either word (OR also works)" = "둘 중 한 단어(OR도 사용 가능)";
+
+/* SettingsView.swift:228 */
+"Parentheses group words" = "괄호로 단어 묶기";
+
+/* SettingsView.swift:229 */
+"Leave out names with “thumb” (or NOT, !)" = "‘thumb’이 들어간 이름 제외(NOT, !도 사용 가능)";
+
+/* SettingsView.swift:230 */
+"Wildcards: * is any text, ? is one character" = "와일드카드: *는 임의의 텍스트, ?는 한 글자";
+
+/* SettingsView.swift:231 */
+"By extension" = "확장자로 찾기";
+
+/* SettingsView.swift:232 */
+"By kind: folder, file, image, video, audio, document, archive, app, code, pdf, text" = "종류로 찾기: folder, file, image, video, audio, document, archive, app, code, pdf, text";
+
+/* SettingsView.swift:233 */
+"By size: empty, tiny, small, medium, large, huge, gigantic" = "크기로 찾기: empty, tiny, small, medium, large, huge, gigantic";
+
+/* SettingsView.swift:234 */
+"By date modified, also dm:>2024-01-01 or ranges with .." = "수정일로 찾기(dm:>2024-01-01 형식이나 .. 범위도 사용 가능)";
+
+/* SettingsView.swift:235 */
+"By date created, with the same date words" = "생성일로 찾기(수정일과 같은 날짜 표현 사용)";
+
+/* SettingsView.swift:236 */
+"Only inside a folder" = "특정 폴더 안에서만 찾기";
+
+/* SettingsView.swift:237 */
+"A / matches the folder path, too" = "/를 넣으면 폴더 경로에서도 찾기";
+
+/* SettingsView.swift:238 */
+"Only folders, or only files" = "폴더만 또는 파일만 찾기";
+
+/* SettingsView.swift:239 */
+"A pattern (regular expression) for the name" = "이름에 대한 패턴(정규 표현식)";
+
+/* SettingsView.swift:244 */
+"Search tips" = "검색 팁";
+
+/* SettingsView.swift:245 */
+"Search looks at the names of every file and folder on this Mac. Combine words and filters as you like." = "이 Mac에 있는 모든 파일과 폴더의 이름을 검색합니다. 단어와 필터를 자유롭게 조합할 수 있습니다.";
+
+/* SettingsView.swift:255 */
+"A word matches where a word in the name starts: “plan” finds “Site Plan.pdf” and “floorPlan”, not “explanation”. Capital letters and accents don't matter: “deja” finds “Déjà vu”. Turn on Match Inside Words in the filter menu to match anywhere. To search inside files instead, choose “File contents (Spotlight)”." = "입력한 단어는 이름 속 단어의 시작 부분과 일치해야 합니다. 예를 들어 ‘plan’은 ‘Site Plan.pdf’와 ‘floorPlan’을 찾지만 ‘explanation’은 찾지 않습니다. 대소문자와 악센트는 구분하지 않으므로 ‘deja’로 ‘Déjà vu’를 찾을 수 있습니다. 단어의 어느 부분과도 일치시키려면 필터 메뉴에서 ‘단어 중간에서도 찾기’를 켜십시오. 이름 대신 파일 안의 내용을 검색하려면 ‘파일 내용(Spotlight)’을 선택하십시오.";
+
+/* SettingsView.swift:278 */
+"Give search access to your files" = "파일 검색을 위한 접근 권한 허용";
+
+/* SettingsView.swift:280 */
+"Allow Full Disk Access" = "전체 디스크 접근 권한 허용";
+
+/* SettingsView.swift:280 */
+"Recommended" = "권장";
+
+/* SettingsView.swift:281 */
+"So search can see every file, and macOS stops asking about each folder." = "모든 파일을 검색할 수 있고, macOS에서 폴더마다 허용 여부를 묻지 않게 됩니다.";
+
+/* SettingsView.swift:287 */
+"Open Full Disk Access Settings" = "전체 디스크 접근 권한 설정 열기";
+
+/* SettingsView.swift:290 */
+"Not allowed yet" = "아직 허용되지 않음";
+
+/* SettingsView.swift:294 */
+"In the list, turn on Mac File Explorer. If it isn't there, click +, then choose it in Applications. Then come back to this window. If it still says “Not allowed yet”, quit and reopen Mac File Explorer." = "목록에서 Mac File Explorer를 켜십시오. 목록에 없으면 +를 클릭한 다음 응용 프로그램 폴더에서 선택하십시오. 그런 다음 이 윈도우로 돌아오십시오. 계속 ‘아직 허용되지 않음’으로 표시되면 Mac File Explorer를 종료한 후 다시 여십시오.";
+
+/* SettingsView.swift:298 */
+"Or answer the folder questions" = "또는 폴더별로 허용";
+
+/* SettingsView.swift:299 */
+"Not needed: Full Disk Access covers every folder." = "필요 없음: 전체 디스크 접근 권한으로 모든 폴더에 접근할 수 있습니다.";
+
+/* SettingsView.swift:300 */
+"Without Full Disk Access, macOS asks about Desktop, Documents, Downloads and cloud folders such as iCloud Drive after you continue. Click Allow for each, or those folders can't be searched." = "전체 디스크 접근 권한이 없으면, 계속 진행한 후 macOS에서 데스크탑, 문서, 다운로드 및 iCloud Drive와 같은 클라우드 폴더에 대한 접근 허용 여부를 묻습니다. 각각 ‘허용’을 클릭하십시오. 그렇지 않으면 해당 폴더를 검색할 수 없습니다.";
+
+/* SettingsView.swift:32 */
+"Changing the language restarts the app." = "언어를 변경하면 앱이 다시 시작됩니다.";
+
+/* SettingsView.swift:344 */
+"Welcome to Mac File Explorer" = "Mac File Explorer에 오신 것을 환영합니다";
+
+/* SettingsView.swift:345 */
+"Find any file on this Mac as you type, and see the folder it's in." = "입력하는 즉시 이 Mac의 모든 파일을 찾고, 파일이 들어 있는 폴더까지 확인할 수 있습니다.";
+
+/* SettingsView.swift:35 */
+"Open new windows to" = "새로운 윈도우에서 보기";
+
+/* SettingsView.swift:350 */
+"Optional. The app restarts in the language you pick." = "선택 사항입니다. 언어를 선택하면 해당 언어로 앱이 다시 시작됩니다.";
+
+/* SettingsView.swift:355 */
+"Your data stays here" = "데이터는 이 Mac에만 저장됩니다";
+
+/* SettingsView.swift:356 */
+"The list of file names is saved encrypted on this Mac, with the key in your Keychain. The app makes no network connections." = "파일 이름 목록은 이 Mac에 암호화되어 저장되며, 키는 키체인에 보관됩니다. 이 앱은 네트워크에 연결하지 않습니다.";
+
+/* SettingsView.swift:361 */
+"Get Started" = "시작하기";
+
+/* SettingsView.swift:366 */
+"Continue Without Full Disk Access" = "전체 디스크 접근 권한 없이 계속";
+
+/* SettingsView.swift:42 */
+"Default view" = "기본 보기";
+
+/* SettingsView.swift:45 */
+"Show file name extensions" = "파일 확장자 보기";
+
+/* SettingsView.swift:46, SettingsView.swift:200 */
+"Show hidden items" = "숨긴 항목 보기";
+
+/* SettingsView.swift:47 */
+"Keep folders on top when sorting by name" = "이름순으로 정렬할 때 폴더를 상단에 유지";
+
+/* SettingsView.swift:49 */
+"Search from any app" = "어느 앱에서든 검색";
+
+/* SettingsView.swift:54 */
+"Another app already uses this shortcut. Choose a different one." = "다른 앱에서 이미 이 단축키를 사용하고 있습니다. 다른 단축키를 선택하십시오.";
+
+/* SettingsView.swift:57 */
+"Extensions and hidden items apply to new windows. Use the View menu to change them in an open window." = "확장자 및 숨긴 항목 설정은 새로운 윈도우에 적용됩니다. 열려 있는 윈도우에서 변경하려면 보기 메뉴를 사용하십시오.";
+
+/* SettingsView.swift:76 */
+"Index" = "인덱스";
+
+/* SettingsView.swift:77 */
+"Status" = "상태";
+
+/* SettingsView.swift:78 */
+"Full Disk Access" = "전체 디스크 접근 권한";
+
+/* SettingsView.swift:80, SettingsView.swift:284 */
+"Allowed" = "허용됨";
+
+/* SettingsView.swift:83 */
+"Not allowed" = "허용되지 않음";
+
+/* SettingsView.swift:84 */
+"Open Privacy Settings…" = "개인정보 보호 및 보안 설정 열기…";
+
+/* SettingsView.swift:89 */
+"Without Full Disk Access, macOS keeps some folders private, such as app data in ~/Library/Containers, Mail and Messages. Turn on Mac File Explorer under Privacy & Security › Full Disk Access, then come back to the app. If it still shows Not allowed, quit and reopen the app." = "전체 디스크 접근 권한이 없으면 macOS에서 ~/Library/Containers의 앱 데이터, Mail, 메시지 등 일부 폴더를 비공개로 유지합니다. ‘개인정보 보호 및 보안 › 전체 디스크 접근 권한’에서 Mac File Explorer를 켠 다음 앱으로 돌아오십시오. 계속 ‘허용되지 않음’으로 표시되면 앱을 종료한 후 다시 여십시오.";
+
+/* SettingsView.swift:92 */
+"Include external drives" = "외장 드라이브 포함";
+
+/* SettingsView.swift:96 */
+"Rebuild Index" = "인덱스 다시 생성";
+
+/* SidebarView.swift:179 */
+"Empty Trash…" = "휴지통 비우기…";
+
+/* SidebarView.swift:18 */
+"Quick access" = "즐겨찾기";
+
+/* SidebarView.swift:183 */
+"Eject" = "추출";
+
+/* SidebarView.swift:200 */
+"“%@” couldn't be ejected." = "‘%@’ 디스크를 추출할 수 없습니다.";
+
+/* SidebarView.swift:209 */
+"Permanently erase the items in the Trash?" = "휴지통에 있는 항목들을 영구적으로 지우겠습니까?";
+
+/* SidebarView.swift:210 */
+"You can't undo this." = "실행 취소할 수 없습니다.";
+
+/* SidebarView.swift:211 */
+"Empty Trash" = "휴지통 비우기";
+
+/* SidebarView.swift:237 */
+"The Trash couldn't be read." = "휴지통을 읽을 수 없습니다.";
+
+/* SidebarView.swift:238 */
+"macOS protects the Trash. Allow Full Disk Access in Settings, or empty the Trash in Finder." = "macOS에서 휴지통을 보호하고 있습니다. 설정에서 전체 디스크 접근 권한을 허용하거나 Finder에서 휴지통을 비우십시오.";
+
+/* SidebarView.swift:241 */
+"%@ item couldn't be erased." = "%@개 항목을 지울 수 없습니다.";
+
+/* SidebarView.swift:241 */
+"%@ items couldn't be erased." = "%@개 항목을 지울 수 없습니다.";
+
+/* SidebarView.swift:242 */
+"Some items may be in use or protected. Try emptying the Trash in Finder." = "일부 항목이 사용 중이거나 보호되어 있을 수 있습니다. Finder에서 휴지통을 비워 보십시오.";
+
+/* SidebarView.swift:27 */
+"Saved searches" = "저장된 검색";
+
+/* SidebarView.swift:299 */
+"Find any file on this Mac" = "이 Mac의 모든 파일 찾기";
+
+/* SidebarView.swift:300 */
+"Type a word from a file's name in the search box (⌘F). Results appear as you type and show the folder each file is in. Try ext:pdf, kind:image, size:>100mb or dm:thisweek." = "검색 필드(⌘F)에 파일 이름에 들어 있는 단어를 입력하십시오. 입력하는 즉시 결과가 나타나며, 각 파일이 들어 있는 폴더도 함께 표시됩니다. ext:pdf, kind:image, size:>100mb 또는 dm:thisweek도 사용해 보십시오.";
+
+/* SidebarView.swift:307 */
+"Some protected folders, such as Mail and Messages data, aren't searched yet." = "Mail 및 메시지 데이터 등 일부 보호된 폴더는 아직 검색되지 않습니다.";
+
+/* SidebarView.swift:336 */
+"%@ free of %@" = "%2$@ 중 %1$@ 사용 가능";
+
+/* SidebarView.swift:35 */
+"Run Search" = "검색 실행";
+
+/* SidebarView.swift:36 */
+"Remove from Sidebar" = "사이드바에서 제거";
+
+/* SidebarView.swift:43 */
+"iCloud" = "iCloud";
+
+/* SidebarView.swift:44 */
+"iCloud Drive" = "iCloud Drive";
+
+/* SidebarView.swift:55, SidebarView.swift:271 */
+"Drives" = "드라이브";
+
+/* SidebarView.swift:62 */
+"Trash" = "휴지통";
+
+/* Words with two meanings, kept apart by the part after | */
+/* the name a new item gets */
+"New folder|file name" = "새 폴더";
+
+/* the name a new item gets */
+"New Text Document|file name" = "새 텍스트 문서";
+
+/* the name a new item gets */
+"Archive|file name" = "아카이브";
+
+/* an action name after Undo/Redo in the Edit menu */
+"Copy|undo" = "복사";
+
+/* an action name after Undo/Redo in the Edit menu */
+"Move|undo" = "이동";
+
+/* an action name after Undo/Redo in the Edit menu */
+"Rename|undo" = "이름 변경";
+
+/* an action name after Undo/Redo in the Edit menu */
+"Move to Trash|undo" = "휴지통으로 이동";
+
+/* an action name after Undo/Redo in the Edit menu */
+"New Folder|undo" = "새로운 폴더";
+
+/* an action name after Undo/Redo in the Edit menu */
+"New Text Document|undo" = "새로운 텍스트 문서";
+
+/* a section heading */
+"Search|heading" = "검색";
+

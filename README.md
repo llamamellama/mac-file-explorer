@@ -22,6 +22,10 @@ This link always gets the newest version. The
 [Releases page](https://github.com/llamamellama/mac-file-explorer/releases)
 lists every version and what changed.
 
+**Languages:** English, 繁體中文（台灣）, 日本語, 한국어, Español (España),
+Español (Latinoamérica) and Français. Pick one in the welcome screen or in
+Settings › General; the app starts in English.
+
 ## Install
 
 1. Open `Mac-File-Explorer.dmg` from your Downloads folder. A window shows
@@ -273,6 +277,14 @@ These figures are for a Mac with about 2.7 million files and folders:
 - **Name searches:** 5 to 110 ms.
 - **Filter searches:** 3 to 13 ms.
 - **Sorting 1.6 million results:** about half a second.
+
+## Translations
+
+The English text in the code is the source. Each language is a
+`Localization/<language>.lproj` folder that `scripts/build-app.sh` copies
+into the app. [docs/LOCALIZATION.md](docs/LOCALIZATION.md) explains how to
+add text, change a translation or add a language. `scripts/test.sh` fails if
+any text is missing from any language.
 
 ## License
 

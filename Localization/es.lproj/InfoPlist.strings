@@ -1,0 +1,8 @@
+/* Las explicaciones que muestra macOS cuando Mac File Explorer pide ver una carpeta. */
+
+"NSDesktopFolderUsageDescription" = "Mac File Explorer muestra los archivos de tu escritorio y busca en ellos.";
+"NSDocumentsFolderUsageDescription" = "Mac File Explorer muestra los archivos de la carpeta Documentos y busca en ellos.";
+"NSDownloadsFolderUsageDescription" = "Mac File Explorer muestra los archivos de la carpeta Descargas y busca en ellos.";
+"NSRemovableVolumesUsageDescription" = "Mac File Explorer muestra los archivos de las unidades extraíbles.";
+"NSNetworkVolumesUsageDescription" = "Mac File Explorer muestra los archivos de las unidades de red a las que te conectas.";
+"NSFileProviderDomainUsageDescription" = "Mac File Explorer muestra los archivos de las carpetas en la nube, como OneDrive y Dropbox, y busca en ellos.";

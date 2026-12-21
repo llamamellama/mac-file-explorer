@@ -13,3 +13,5 @@ if [[ -f "$plugin" ]]; then
 fi
 swift build --build-tests ${flags[@]+"${flags[@]}"}
 swift test --skip-build
+# Every piece of on-screen text must be translated into every language.
+/usr/bin/python3 scripts/check-localization.py

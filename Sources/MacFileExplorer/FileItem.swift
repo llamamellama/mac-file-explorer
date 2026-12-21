@@ -15,7 +15,7 @@ enum Location: Hashable {
 
     var title: String {
         switch self {
-        case .thisMac: return "This Mac"
+        case .thisMac: return L("This Mac")
         case let .folder(u): return FileItem.displayName(u)
         }
     }
@@ -25,6 +25,9 @@ enum Location: Hashable {
 struct FileItem: Identifiable, Hashable {
     let url: URL
     let name: String
+    /// macOS's name for a special folder in the app's language ("デスクトップ"
+    /// for Desktop), as Finder shows it. Nil for everything else.
+    var localizedFolderName: String?
     /// A folder you can open in the explorer (not an .app or other bundle).
     let isFolder: Bool
     let isPackage: Bool
@@ -54,14 +57,18 @@ struct FileItem: Identifiable, Hashable {
     /// The name as shown. Reordering characters and line breaks are made
     /// visible, and the extension of anything that runs code is always shown,
     /// so "invoice.pdf.app" can't pass for "invoice.pdf".
+    /// The name to sort and group by: the one people see.
+    var sortName: String { localizedFolderName ?? name }
+
     func displayName(showExtensions: Bool) -> String {
+        if let localizedFolderName { return FileItem.visible(localizedFolderName) }
         if showExtensions || isFolder || ext.isEmpty || isPackage || runsCode { return FileItem.visible(name) }
         return FileItem.visible((name as NSString).deletingPathExtension)
     }
 
     static let resourceKeys: [URLResourceKey] = [
         .isDirectoryKey, .isPackageKey, .isSymbolicLinkKey, .isAliasFileKey, .isHiddenKey,
-        .fileSizeKey, .contentModificationDateKey, .creationDateKey, .localizedTypeDescriptionKey,
+        .fileSizeKey, .contentModificationDateKey, .creationDateKey, .localizedTypeDescriptionKey, .localizedNameKey,
     ]
 
     /// Builds an item from resource values (folder listings, Spotlight results).
@@ -77,12 +84,13 @@ struct FileItem: Identifiable, Hashable {
         }
         isPackage = v?.isPackage ?? false
         isFolder = dir && !isPackage
+        if isFolder && !isSymlink, let shown = v?.localizedName, shown != name { localizedFolderName = shown }
         isHidden = v?.isHidden ?? url.lastPathComponent.hasPrefix(".")
         size = isFolder ? nil : Int64(v?.fileSize ?? 0)
         modified = v?.contentModificationDate
         created = v?.creationDate
-        let baseKind = isFolder ? "Folder" : (v?.localizedTypeDescription ?? TypeCache.describe(ext: url.pathExtension, isPackage: isPackage))
-        kind = isSymlink ? "\(baseKind) (symbolic link)" : baseKind
+        let baseKind = isFolder ? L("Folder") : (v?.localizedTypeDescription ?? TypeCache.describe(ext: url.pathExtension, isPackage: isPackage))
+        kind = isSymlink ? L("%@ (symbolic link)", baseKind) : baseKind
         isMissing = v == nil
         runsCode = !isFolder && FileItem.runsCode(url)
     }
@@ -109,8 +117,8 @@ struct FileItem: Identifiable, Hashable {
             modified = entry.modified
             created = nil
         }
-        let baseKind = isFolder ? "Folder" : TypeCache.describe(ext: (entry.name as NSString).pathExtension, isPackage: isPackage)
-        kind = isSymlink ? "Symbolic link" : baseKind
+        let baseKind = isFolder ? L("Folder") : TypeCache.describe(ext: (entry.name as NSString).pathExtension, isPackage: isPackage)
+        kind = isSymlink ? L("Symbolic link") : baseKind
         runsCode = !isFolder && !isMissing && FileItem.runsCode(url)
     }
 
@@ -132,14 +140,14 @@ enum ViewMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .extraLarge: return "Extra Large Icons"
-        case .large: return "Large Icons"
-        case .medium: return "Medium Icons"
-        case .small: return "Small Icons"
-        case .list: return "List"
-        case .details: return "Details"
-        case .tiles: return "Tiles"
-        case .content: return "Content"
+        case .extraLarge: return L("Extra Large Icons")
+        case .large: return L("Large Icons")
+        case .medium: return L("Medium Icons")
+        case .small: return L("Small Icons")
+        case .list: return L("List")
+        case .details: return L("Details")
+        case .tiles: return L("Tiles")
+        case .content: return L("Content")
         }
     }
 
@@ -200,14 +208,14 @@ enum SortKey: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .relevance: return "Relevance"
-        case .name: return "Name"
-        case .folder: return "Folder"
-        case .modified: return "Date Modified"
-        case .kind: return "Type"
-        case .size: return "Size"
-        case .created: return "Date Created"
-        case .ext: return "Extension"
+        case .relevance: return L("Relevance")
+        case .name: return L("Name")
+        case .folder: return L("Folder")
+        case .modified: return L("Date Modified")
+        case .kind: return L("Type")
+        case .size: return L("Size")
+        case .created: return L("Date Created")
+        case .ext: return L("Extension")
         }
     }
 
@@ -230,11 +238,11 @@ enum GroupBy: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .none: return "(None)"
-        case .name: return "Name"
-        case .kind: return "Type"
-        case .modified: return "Date Modified"
-        case .size: return "Size"
+        case .none: return L("(None)")
+        case .name: return L("Name")
+        case .kind: return L("Type")
+        case .modified: return L("Date Modified")
+        case .size: return L("Size")
         }
     }
 }
@@ -252,8 +260,8 @@ enum FolderLoader {
         var errorDescription: String? {
             switch self {
             case let .permission(u):
-                return "You don't have permission to open “\(FileItem.displayName(u))”. macOS protects this folder. Grant Full Disk Access in System Settings to see it."
-            case let .notFound(u): return "“\(u.path)” no longer exists."
+                return L("You don't have permission to open “%@”. macOS protects this folder. Allow Full Disk Access in System Settings to see it.", FileItem.displayName(u))
+            case let .notFound(u): return L("“%@” no longer exists.", u.path)
             case let .other(s): return s
             }
         }
@@ -295,10 +303,10 @@ enum TypeCache {
 
     static func describe(ext: String, isPackage: Bool) -> String {
         let key = ext.lowercased()
-        if key.isEmpty { return isPackage ? "Package" : "Document" }
-        if key == "app" { return "Application" }
+        if key.isEmpty { return isPackage ? L("Package") : L("Document") }
+        if key == "app" { return L("Application") }
         if let v = lock.withLock({ cache[key] }) { return v }
-        let v = UTType(filenameExtension: key)?.localizedDescription ?? "\(key.uppercased()) File"
+        let v = UTType(filenameExtension: key)?.localizedDescription ?? L("%@ File", key.uppercased())
         lock.withLock { cache[key] = v }
         return v
     }
@@ -347,7 +355,7 @@ enum IconCache {
         let size = NSSize(width: 256, height: 256)
         let image = NSImage(size: size, flipped: false) { rect in
             base.draw(in: rect)
-            if let arrow = NSImage(systemSymbolName: "arrow.up.right.square.fill", accessibilityDescription: "Link") {
+            if let arrow = NSImage(systemSymbolName: "arrow.up.right.square.fill", accessibilityDescription: L("Link")) {
                 let config = NSImage.SymbolConfiguration(pointSize: 90, weight: .bold)
                     .applying(.init(paletteColors: [.white, .black]))
                 let badge = arrow.withSymbolConfiguration(config) ?? arrow
@@ -410,6 +418,7 @@ final class ThumbnailCache {
 enum Format {
     static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
+        f.locale = Loc.locale
         f.dateStyle = .short
         f.timeStyle = .short
         f.doesRelativeDateFormatting = false
@@ -428,12 +437,31 @@ enum Format {
         guard let n else { return "" }
         if n < 1024 * 1024 * 10 {
             let kb = max(1, (n + 1023) / 1024)
-            return NumberFormatter.localizedString(from: NSNumber(value: n == 0 ? 0 : kb), number: .decimal) + " KB"
+            return L("%@ KB", number(n == 0 ? 0 : kb))
         }
         return ByteCountFormatter.string(fromByteCount: n, countStyle: .file)
     }
 
-    static func count(_ n: Int) -> String { NumberFormatter.localizedString(from: NSNumber(value: n), number: .decimal) }
+    static let numberFormatter: NumberFormatter = {
+        let f = NumberFormatter()
+        f.locale = Loc.locale
+        f.numberStyle = .decimal
+        return f
+    }()
 
-    static func items(_ n: Int) -> String { n == 1 ? "1 item" : "\(count(n)) items" }
+    static func number(_ n: Int64) -> String { numberFormatter.string(from: NSNumber(value: n)) ?? "\(n)" }
+
+    static func count(_ n: Int) -> String { number(Int64(n)) }
+
+    /// "0.25" or "0,25", by the app's language.
+    static func seconds(_ t: TimeInterval, digits: Int) -> String {
+        let f = NumberFormatter()
+        f.locale = Loc.locale
+        f.minimumFractionDigits = digits
+        f.maximumFractionDigits = digits
+        f.minimumIntegerDigits = 1
+        return f.string(from: NSNumber(value: t)) ?? String(format: "%.\(digits)f", t)
+    }
+
+    static func items(_ n: Int) -> String { Lp("%@ item", "%@ items", n, count(n)) }
 }

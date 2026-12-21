@@ -1,0 +1,1493 @@
+/* Traditional Chinese (Taiwan). Translated from en.lproj; each note
+   says where the text appears. Terms follow Apple's macOS wording in
+   Taiwan, and Windows File Explorer's for Windows-only features. */
+
+/* App.swift:178 */
+"This is a development build." = "這是開發版本。";
+
+/* App.swift:178 */
+"You have version %@." = "你目前的版本是%@。";
+
+/* App.swift:179 */
+"The newest version is on the project's Releases page on GitHub. Mac File Explorer doesn't check for you, because it makes no network connections.\n\nOpen the page in your browser?" = "最新版本發佈在GitHub上本專案的Releases頁面。Mac File Explorer不會自動幫你檢查，因為它不進行任何網路連線。\n\n要在瀏覽器中打開這個頁面嗎？";
+
+/* App.swift:180 */
+"Open Releases Page" = "打開Releases頁面";
+
+/* App.swift:181, ExplorerModel.swift:410, ExplorerModel.swift:424, ExplorerModel.swift:638 */
+"Cancel" = "取消";
+
+/* App.swift:193 */
+"Check for Updates…" = "檢查更新項目⋯";
+
+/* App.swift:196 */
+"New Tab" = "新增標籤頁";
+
+/* App.swift:198 */
+"Duplicate Tab" = "複製標籤頁";
+
+/* App.swift:201, FileOperations.swift:378 */
+"New Folder" = "新增檔案夾";
+
+/* App.swift:204, FileOperations.swift:387, FileOperations.swift:392 */
+"New Text Document" = "新增文字文件";
+
+/* App.swift:206, MenuBuilder.swift:34, SettingsView.swift:192 */
+"Duplicate" = "複製";
+
+/* App.swift:210, ExplorerModel.swift:409, FileOperations.swift:780, MenuBuilder.swift:14 */
+"Open" = "打開";
+
+/* App.swift:213, MenuBuilder.swift:28 */
+"Open File Location" = "打開檔案位置";
+
+/* App.swift:216, ExplorerView.swift:558, MenuBuilder.swift:73, MenuBuilder.swift:109 */
+"Properties" = "內容";
+
+/* App.swift:220, ExplorerView.swift:549, MenuBuilder.swift:48 */
+"Compress to ZIP File" = "壓縮成ZIP檔案";
+
+/* App.swift:222, FileOperations.swift:467, FileOperations.swift:492, MenuBuilder.swift:44 */
+"Move to Trash" = "丟到垃圾桶";
+
+/* App.swift:225, MenuBuilder.swift:45 */
+"Delete Permanently…" = "永久刪除⋯";
+
+/* App.swift:229 */
+"Connect to Server…" = "連接伺服器⋯";
+
+/* App.swift:235, ExplorerView.swift:548, MenuBuilder.swift:38, SidebarView.swift:174 */
+"Copy as Path" = "拷貝為路徑名稱";
+
+/* App.swift:238, ExplorerView.swift:545 */
+"Select None" = "全部不選";
+
+/* App.swift:240, ExplorerView.swift:546 */
+"Invert Selection" = "反向選取";
+
+/* App.swift:242, FileOperations.swift:571, MenuBuilder.swift:42, SettingsView.swift:191 */
+"Rename" = "重新命名";
+
+/* App.swift:246 */
+"Find" = "尋找";
+
+/* App.swift:248, ExplorerModel.swift:467 */
+"Search This Mac" = "搜尋這台Mac";
+
+/* App.swift:261 */
+"Larger Icons" = "放大圖示";
+
+/* App.swift:263 */
+"Smaller Icons" = "縮小圖示";
+
+/* App.swift:266, MenuBuilder.swift:113 */
+"Sort By" = "排序方式";
+
+/* App.swift:271, ExplorerView.swift:508, MenuBuilder.swift:134 */
+"Group By" = "群組分類";
+
+/* App.swift:277 */
+"Hide Preview Pane" = "隱藏預覽窗格";
+
+/* App.swift:277 */
+"Show Preview Pane" = "顯示預覽窗格";
+
+/* App.swift:279 */
+"Hide Details Pane" = "隱藏詳細資料窗格";
+
+/* App.swift:279 */
+"Show Details Pane" = "顯示詳細資料窗格";
+
+/* App.swift:282 */
+"Hide Hidden Items" = "不顯示隱藏的項目";
+
+/* App.swift:282 */
+"Show Hidden Items" = "顯示隱藏的項目";
+
+/* App.swift:284 */
+"Hide File Name Extensions" = "隱藏副檔名";
+
+/* App.swift:284 */
+"Show File Name Extensions" = "顯示副檔名";
+
+/* App.swift:286, MenuBuilder.swift:88, SettingsView.swift:200 */
+"Refresh" = "重新整理";
+
+/* App.swift:291, SettingsView.swift:182 */
+"Go" = "前往";
+
+/* App.swift:292, SettingsView.swift:183 */
+"Back" = "返回";
+
+/* App.swift:295, SettingsView.swift:183 */
+"Forward" = "往前";
+
+/* App.swift:298 */
+"Up" = "上層檔案夾";
+
+/* App.swift:302, ExplorerModel.swift:183, ExplorerView.swift:161, ExplorerView.swift:186 */
+"This Mac" = "這台Mac";
+
+/* App.swift:304, SettingsView.swift:37, SettingsView.swift:184 */
+"Home" = "個人專屬";
+
+/* App.swift:306, SettingsView.swift:38 */
+"Desktop" = "桌面";
+
+/* App.swift:308, SettingsView.swift:39 */
+"Documents" = "文件";
+
+/* App.swift:310, SettingsView.swift:40 */
+"Downloads" = "下載項目";
+
+/* App.swift:312 */
+"Applications" = "應用程式";
+
+/* App.swift:315 */
+"Go to Folder… (Address Bar)" = "前往檔案夾⋯（網址列）";
+
+/* App.swift:317 */
+"Go to Folder…" = "前往檔案夾⋯";
+
+/* ExplorerModel.swift:109 */
+"Search: %@" = "搜尋：%@";
+
+/* ExplorerModel.swift:15 */
+"File and folder names" = "檔案和檔案夾名稱";
+
+/* ExplorerModel.swift:15 */
+"File contents (Spotlight)" = "檔案內容（Spotlight）";
+
+/* ExplorerModel.swift:379 */
+"“%@” can't be found. It may have been moved or deleted." = "找不到「%@」。它可能已被搬移或刪除。";
+
+/* ExplorerModel.swift:403 */
+"Program" = "程式";
+
+/* ExplorerModel.swift:406 */
+"“%@” is a program, not a document." = "「%@」是程式，不是文件。";
+
+/* ExplorerModel.swift:407 */
+"Kind: %@\nIn: %@\n\nOpening it runs it. macOS won't check it first, because it wasn't downloaded. Open it only if you trust where it came from." = "種類：%@\n位置：%@\n\n打開它就會執行它。因為它不是從網路下載的，macOS不會先檢查它。請只在你信任其來源時才打開。";
+
+/* ExplorerModel.swift:421 */
+"Open %@ item at once?" = "要一次打開%@個項目嗎？";
+
+/* ExplorerModel.swift:421 */
+"Open %@ items at once?" = "要一次打開%@個項目嗎？";
+
+/* ExplorerModel.swift:422 */
+"Each file opens in its app, and each folder in a new tab." = "每個檔案會以各自的App打開，每個檔案夾則會在新標籤頁中打開。";
+
+/* ExplorerModel.swift:423 */
+"Open All" = "全部打開";
+
+/* ExplorerModel.swift:466 */
+"Search %@" = "搜尋「%@」";
+
+/* ExplorerModel.swift:494 */
+"The index is still being built. Results appear when it's ready." = "索引仍在建立中。完成後就會顯示結果。";
+
+/* ExplorerModel.swift:554 */
+"%@ result in %@ s" = "%@個結果，耗時%@秒";
+
+/* ExplorerModel.swift:554 */
+"%@ results in %@ s" = "%@個結果，耗時%@秒";
+
+/* ExplorerModel.swift:556 */
+"not grouped by folder past %@" = "超過%@個結果時不依檔案夾分組";
+
+/* ExplorerModel.swift:579 */
+"%@ Spotlight result in %@ s" = "%@個Spotlight結果，耗時%@秒";
+
+/* ExplorerModel.swift:579 */
+"%@ Spotlight results in %@ s" = "%@個Spotlight結果，耗時%@秒";
+
+/* ExplorerModel.swift:631 */
+"Save this search" = "儲存此搜尋";
+
+/* ExplorerModel.swift:632 */
+"It appears under Saved Searches in the sidebar." = "它會出現在側邊欄的「已儲存的搜尋」中。";
+
+/* ExplorerModel.swift:635, FileItem.swift:204, FileItem.swift:234, FileListController.swift:44 */
+"Name" = "名稱";
+
+/* ExplorerModel.swift:637 */
+"Save" = "儲存";
+
+/* ExplorerView.swift:152 */
+"Type a path, such as ~/Downloads or /Applications" = "輸入路徑，例如~/Downloads或/Applications";
+
+/* ExplorerView.swift:205 */
+"Search results" = "搜尋結果";
+
+/* ExplorerView.swift:267 */
+"Show the folders inside" = "顯示其中的檔案夾";
+
+/* ExplorerView.swift:306 */
+"No folders inside" = "其中沒有檔案夾";
+
+/* ExplorerView.swift:322 */
+"This week" = "本週";
+
+/* ExplorerView.swift:322, ListData.swift:187 */
+"Today" = "今天";
+
+/* ExplorerView.swift:322, ListData.swift:188 */
+"Yesterday" = "昨天";
+
+/* ExplorerView.swift:323, ListData.swift:194 */
+"Last month" = "上個月";
+
+/* ExplorerView.swift:323, ListData.swift:191 */
+"Last week" = "上週";
+
+/* ExplorerView.swift:323 */
+"This month" = "本月";
+
+/* ExplorerView.swift:324 */
+"Last 7 days" = "過去7天";
+
+/* ExplorerView.swift:324 */
+"Last year" = "去年";
+
+/* ExplorerView.swift:324 */
+"This year" = "今年";
+
+/* ExplorerView.swift:325 */
+"Last 30 days" = "過去30天";
+
+/* ExplorerView.swift:353 */
+"Clear the search (Esc)" = "清除搜尋（Esc）";
+
+/* ExplorerView.swift:381 */
+"Search in" = "搜尋範圍";
+
+/* ExplorerView.swift:382 */
+"This Mac (every file)" = "這台Mac（所有檔案）";
+
+/* ExplorerView.swift:383 */
+"Current folder and subfolders" = "目前的檔案夾和子檔案夾";
+
+/* ExplorerView.swift:386 */
+"Look at" = "搜尋對象";
+
+/* ExplorerView.swift:391 */
+"Match Case" = "大小寫須相符";
+
+/* ExplorerView.swift:392 */
+"Match Inside Words" = "比對字詞中間";
+
+/* ExplorerView.swift:393 */
+"Match Full Path" = "比對完整路徑";
+
+/* ExplorerView.swift:394 */
+"Include Hidden Files" = "包括隱藏檔案";
+
+/* ExplorerView.swift:395 */
+"Include System and Library Files" = "包括系統和資源庫檔案";
+
+/* ExplorerView.swift:397 */
+"Kind" = "種類";
+
+/* ExplorerView.swift:402, FileItem.swift:206, FileItem.swift:236, FileListController.swift:46 */
+"Date Modified" = "修改日期";
+
+/* ExplorerView.swift:407, FileItem.swift:209, FileListController.swift:49 */
+"Date Created" = "製作日期";
+
+/* ExplorerView.swift:412, ExplorerView.swift:833, FileItem.swift:208, FileItem.swift:237 */
+"Size" = "大小";
+
+/* ExplorerView.swift:413 */
+"Empty (0 KB)" = "空的（0 KB）";
+
+/* ExplorerView.swift:413 */
+"Small (10 – 100 KB)" = "小（10 – 100 KB）";
+
+/* ExplorerView.swift:413 */
+"Tiny (0 – 10 KB)" = "很小（0 – 10 KB）";
+
+/* ExplorerView.swift:414 */
+"Large (1 – 16 MB)" = "大（1 – 16 MB）";
+
+/* ExplorerView.swift:414 */
+"Medium (100 KB – 1 MB)" = "中（100 KB – 1 MB）";
+
+/* ExplorerView.swift:415 */
+"Gigantic (> 128 MB)" = "超大（> 128 MB）";
+
+/* ExplorerView.swift:415 */
+"Huge (16 – 128 MB)" = "很大（16 – 128 MB）";
+
+/* ExplorerView.swift:416 */
+"Over 1 GB" = "超過1 GB";
+
+/* ExplorerView.swift:421 */
+"Recent Searches" = "最近的搜尋";
+
+/* ExplorerView.swift:426 */
+"Clear Recent Searches" = "清除最近的搜尋";
+
+/* ExplorerView.swift:429 */
+"Save Search…" = "儲存搜尋⋯";
+
+/* ExplorerView.swift:432 */
+"Search Tips…" = "搜尋技巧⋯";
+
+/* ExplorerView.swift:439 */
+"Search options and filters" = "搜尋選項和篩選條件";
+
+/* ExplorerView.swift:454, FileItem.swift:84, FileItem.swift:112, FileItem.swift:205 */
+"Folder" = "檔案夾";
+
+/* ExplorerView.swift:455, MenuBuilder.swift:99 */
+"Text Document" = "文字文件";
+
+/* ExplorerView.swift:457, MenuBuilder.swift:95 */
+"New" = "新增";
+
+/* ExplorerView.swift:462 */
+"New folder (⇧⌘N) or text document" = "新增檔案夾（⇧⌘N）或文字文件";
+
+/* ExplorerView.swift:466 */
+"Cut (⌘X)" = "剪下（⌘X）";
+
+/* ExplorerView.swift:467 */
+"Copy (⌘C)" = "拷貝（⌘C）";
+
+/* ExplorerView.swift:468 */
+"Paste (⌘V)" = "貼上（⌘V）";
+
+/* ExplorerView.swift:469 */
+"Rename (F2)" = "重新命名（F2）";
+
+/* ExplorerView.swift:475, ExplorerView.swift:477 */
+"Share" = "分享";
+
+/* ExplorerView.swift:479 */
+"Move to Trash (Delete)" = "丟到垃圾桶（Delete）";
+
+/* ExplorerView.swift:497, ExplorerView.swift:497, MenuBuilder.swift:123 */
+"Ascending" = "遞增";
+
+/* ExplorerView.swift:500, ExplorerView.swift:500, MenuBuilder.swift:125 */
+"Descending" = "遞減";
+
+/* ExplorerView.swift:504 */
+"Group by Folder" = "依檔案夾分組";
+
+/* ExplorerView.swift:517 */
+"Sort" = "排序";
+
+/* ExplorerView.swift:530 */
+"Preview Pane" = "預覽窗格";
+
+/* ExplorerView.swift:531 */
+"Details Pane" = "詳細資料窗格";
+
+/* ExplorerView.swift:533 */
+"File Name Extensions" = "副檔名";
+
+/* ExplorerView.swift:534 */
+"Hidden Items" = "隱藏的項目";
+
+/* ExplorerView.swift:536, MenuBuilder.swift:77, SettingsView.swift:198 */
+"View" = "顯示方式";
+
+/* ExplorerView.swift:542, SettingsView.swift:195 */
+"Undo" = "還原";
+
+/* ExplorerView.swift:544 */
+"Select All" = "全選";
+
+/* ExplorerView.swift:550, MenuBuilder.swift:52 */
+"Create Shortcut (Alias)" = "建立捷徑（替身）";
+
+/* ExplorerView.swift:552, MenuBuilder.swift:70, MenuBuilder.swift:104, SidebarView.swift:175 */
+"Open in Terminal" = "在「終端機」中打開";
+
+/* ExplorerView.swift:553 */
+"Pin Folder to Quick Access" = "將檔案夾釘選到快速存取";
+
+/* ExplorerView.swift:553 */
+"Unpin Folder from Quick Access" = "從快速存取取消釘選檔案夾";
+
+/* ExplorerView.swift:562 */
+"Options…" = "選項⋯";
+
+/* ExplorerView.swift:569 */
+"More" = "更多";
+
+/* ExplorerView.swift:573 */
+"Details pane (⌥⇧P)" = "詳細資料窗格（⌥⇧P）";
+
+/* ExplorerView.swift:576 */
+"Preview pane (⌥P)" = "預覽窗格（⌥P）";
+
+/* ExplorerView.swift:614 */
+"%@ drive" = "%@個磁碟";
+
+/* ExplorerView.swift:614 */
+"%@ drives" = "%@個磁碟";
+
+/* ExplorerView.swift:616 */
+"%@ result" = "%@個結果";
+
+/* ExplorerView.swift:616 */
+"%@ results" = "%@個結果";
+
+/* ExplorerView.swift:622, ExplorerView.swift:803 */
+"%@ item selected" = "已選取%@個項目";
+
+/* ExplorerView.swift:622, ExplorerView.swift:803 */
+"%@ items selected" = "已選取%@個項目";
+
+/* ExplorerView.swift:639, FileOperations.swift:309 */
+"Stop" = "停止";
+
+/* ExplorerView.swift:645 */
+"Details (⌘6)" = "詳細資料（⌘6）";
+
+/* ExplorerView.swift:648 */
+"Large icons (⌘2)" = "大圖示（⌘2）";
+
+/* ExplorerView.swift:670 */
+"Loading index…" = "正在載入索引⋯";
+
+/* ExplorerView.swift:673 */
+"Indexing… %@ item" = "正在建立索引⋯已有%@個項目";
+
+/* ExplorerView.swift:673 */
+"Indexing… %@ items" = "正在建立索引⋯已有%@個項目";
+
+/* ExplorerView.swift:676 */
+"Adding Desktop, Documents and Downloads…" = "正在加入「桌面」、「文件」和「下載項目」⋯";
+
+/* ExplorerView.swift:680 */
+"%@ item indexed" = "已索引%@個項目";
+
+/* ExplorerView.swift:680 */
+"%@ items indexed" = "已索引%@個項目";
+
+/* ExplorerView.swift:683 */
+"Index error" = "索引錯誤";
+
+/* ExplorerView.swift:687 */
+"Without Full Disk Access, some protected folders aren't searched." = "未允許「完全取用磁碟」時，部分受保護的檔案夾不會納入搜尋。";
+
+/* ExplorerView.swift:697 */
+"Search index. Click to open settings." = "搜尋索引。按一下即可打開設定。";
+
+/* ExplorerView.swift:698 */
+"macOS may be asking whether this app can see some folders." = "macOS可能正在詢問是否允許此App查看某些檔案夾。";
+
+/* ExplorerView.swift:699 */
+"Built %@." = "建立於%@。";
+
+/* ExplorerView.swift:700 */
+"Last change seen %@." = "上次偵測到變更：%@。";
+
+/* ExplorerView.swift:720 */
+"Search can't see some of your files yet." = "搜尋目前還看不到你的部分檔案。";
+
+/* ExplorerView.swift:721 */
+"Allow Full Disk Access, then come back here, so every file can be found." = "請允許「完全取用磁碟」，然後回到這裡，就能找到每個檔案。";
+
+/* ExplorerView.swift:725, SidebarView.swift:308 */
+"Allow Full Disk Access…" = "允許「完全取用磁碟」⋯";
+
+/* ExplorerView.swift:727 */
+"Not Now" = "稍後再說";
+
+/* ExplorerView.swift:729 */
+"Don't Remind Me Again" = "不要再提醒我";
+
+/* ExplorerView.swift:735 */
+"More options" = "更多選項";
+
+/* ExplorerView.swift:758 */
+"Select a file to preview." = "選擇檔案即可預覽。";
+
+/* ExplorerView.swift:804 */
+"Total size" = "總大小";
+
+/* ExplorerView.swift:809 */
+"Items" = "項目";
+
+/* ExplorerView.swift:810, ExplorerView.swift:837, PropertiesView.swift:59, PropertiesView.swift:91 */
+"Location" = "位置";
+
+/* ExplorerView.swift:812 */
+"Select an item to see its details." = "選擇項目即可查看詳細資料。";
+
+/* ExplorerView.swift:833, PropertiesView.swift:100 */
+"%@ (%@ bytes)" = "%@（%@位元組）";
+
+/* ExplorerView.swift:834 */
+"Date modified" = "修改日期";
+
+/* ExplorerView.swift:835 */
+"Date created" = "製作日期";
+
+/* ExplorerView.swift:846 */
+"Open the folder that holds this item" = "打開此項目所在的檔案夾";
+
+/* ExplorerView.swift:849, FileListController.swift:640 */
+"This item no longer exists." = "此項目已不存在。";
+
+/* ExplorerView.swift:96 */
+"Back (⌘[)" = "返回（⌘[）";
+
+/* ExplorerView.swift:97 */
+"Forward (⌘])" = "往前（⌘]）";
+
+/* ExplorerView.swift:98 */
+"Up to the parent folder (⌘↑)" = "前往上層檔案夾（⌘↑）";
+
+/* ExplorerView.swift:99 */
+"Refresh (⌘R)" = "重新整理（⌘R）";
+
+/* FileItem.swift:113 */
+"Symbolic link" = "符號連結";
+
+/* FileItem.swift:135 */
+"Extra Large Icons" = "超大圖示";
+
+/* FileItem.swift:136 */
+"Large Icons" = "大圖示";
+
+/* FileItem.swift:137 */
+"Medium Icons" = "中圖示";
+
+/* FileItem.swift:138 */
+"Small Icons" = "小圖示";
+
+/* FileItem.swift:139 */
+"List" = "清單";
+
+/* FileItem.swift:140 */
+"Details" = "詳細資料";
+
+/* FileItem.swift:141 */
+"Tiles" = "並排";
+
+/* FileItem.swift:142 */
+"Content" = "內容";
+
+/* FileItem.swift:203 */
+"Relevance" = "關聯性";
+
+/* FileItem.swift:207, FileItem.swift:235, FileListController.swift:47 */
+"Type" = "種類";
+
+/* FileItem.swift:210, FileListController.swift:50 */
+"Extension" = "副檔名";
+
+/* FileItem.swift:233 */
+"(None)" = "（無）";
+
+/* FileItem.swift:255 */
+"You don't have permission to open “%@”. macOS protects this folder. Allow Full Disk Access in System Settings to see it." = "你沒有打開「%@」的權限。這個檔案夾受macOS保護。請在「系統設定」中允許「完全取用磁碟」，即可查看其內容。";
+
+/* FileItem.swift:256 */
+"“%@” no longer exists." = "「%@」已不存在。";
+
+/* FileItem.swift:298, Localization.swift:135 */
+"Document" = "文件";
+
+/* FileItem.swift:298 */
+"Package" = "套件";
+
+/* FileItem.swift:299 */
+"Application" = "應用程式";
+
+/* FileItem.swift:301 */
+"%@ File" = "%@檔案";
+
+/* FileItem.swift:350 */
+"Link" = "連結";
+
+/* FileItem.swift:432 */
+"%@ KB" = "%@ KB";
+
+/* FileItem.swift:458 */
+"%@ item" = "%@個項目";
+
+/* FileItem.swift:458 */
+"%@ items" = "%@個項目";
+
+/* FileItem.swift:85 */
+"%@ (symbolic link)" = "%@（符號連結）";
+
+/* FileListController.swift:1159 */
+"Modified %@" = "修改日期：%@";
+
+/* FileListController.swift:232 */
+"No items match your search." = "沒有符合搜尋條件的項目。";
+
+/* FileListController.swift:232 */
+"Searching…" = "搜尋中⋯";
+
+/* FileListController.swift:234 */
+"This folder is empty." = "此檔案夾是空的。";
+
+/* FileListController.swift:661 */
+"macOS hasn't let the app read all of this folder, so its full size is unknown. Allow Full Disk Access to see it." = "macOS未允許此App讀取這個檔案夾的全部內容，因此無法得知完整大小。請允許「完全取用磁碟」以查看。";
+
+/* FileOperations.swift:100 */
+"“%@” can't be put inside itself." = "無法將「%@」放進它本身。";
+
+/* FileOperations.swift:104 */
+"“%@” is inside the “%@” it would replace, so it was left where it is." = "「%1$@」位於它要取代的「%2$@」裡面，因此保留在原處。";
+
+/* FileOperations.swift:159 */
+"“%@”: some files inside couldn't be moved, so the original was kept." = "「%@」：其中有些檔案無法搬移，因此保留了原項目。";
+
+/* FileOperations.swift:165 */
+"“%@” was copied, but the original couldn't be removed: %@" = "已拷貝「%@」，但無法移除原項目：%@";
+
+/* FileOperations.swift:170 */
+"“%@”: some files inside couldn't be copied." = "「%@」：其中有些檔案無法拷貝。";
+
+/* FileOperations.swift:174, FileOperations.swift:479, FileOperations.swift:516 */
+"“%@”: %@" = "「%@」：%@";
+
+/* FileOperations.swift:177 */
+"%@: %@" = "%@：%@";
+
+/* FileOperations.swift:223, FileOperations.swift:236 */
+"%@ of %@" = "%@，共%@";
+
+/* FileOperations.swift:240 */
+"%@/s" = "%@/秒";
+
+/* FileOperations.swift:242 */
+"about %@ left" = "大約剩下%@";
+
+/* FileOperations.swift:279 */
+"Some items couldn't be copied." = "部分項目無法拷貝。";
+
+/* FileOperations.swift:279 */
+"Some items couldn't be moved." = "部分項目無法搬移。";
+
+/* FileOperations.swift:281 */
+"…and %@ more." = "⋯還有另外%@個項目。";
+
+/* FileOperations.swift:283 */
+"OK" = "好";
+
+/* FileOperations.swift:284 */
+"Copy List" = "拷貝列表";
+
+/* FileOperations.swift:297 */
+"folder, modified %@" = "檔案夾，修改於%@";
+
+/* FileOperations.swift:298 */
+"%@, modified %@" = "%@，修改於%@";
+
+/* FileOperations.swift:301 */
+"“%@” already exists in “%@”." = "「%2$@」中已有名為「%1$@」的項目。";
+
+/* FileOperations.swift:303 */
+"Already there: %@\nNew one: %@\n\nReplace moves the one already there to the Trash." = "現有項目：%@\n新項目：%@\n\n選擇「取代」會將現有項目丟到垃圾桶。";
+
+/* FileOperations.swift:305 */
+"Keep Both" = "兩者皆保留";
+
+/* FileOperations.swift:306 */
+"Replace" = "取代";
+
+/* FileOperations.swift:308 */
+"Skip" = "略過";
+
+/* FileOperations.swift:311 */
+"Do this for all remaining conflicts" = "其餘的衝突都套用此選擇";
+
+/* FileOperations.swift:339 */
+"%@ - Copy" = "%@ - 拷貝";
+
+/* FileOperations.swift:342 */
+"%@ - Copy (%@)" = "%@ - 拷貝 (%@)";
+
+/* FileOperations.swift:359 */
+"You don't have permission." = "你沒有權限。";
+
+/* FileOperations.swift:375, SettingsView.swift:193 */
+"New folder" = "新增檔案夾";
+
+/* FileOperations.swift:381 */
+"Couldn't create a folder here." = "無法在此處製作檔案夾。";
+
+/* FileOperations.swift:389 */
+"Couldn't create a file here." = "無法在此處製作檔案。";
+
+/* FileOperations.swift:412 */
+"A file name can't contain “/”." = "檔名不能包含「/」。";
+
+/* FileOperations.swift:42 */
+"Moving %@ item to “%@”" = "正在將%@個項目搬移到「%@」";
+
+/* FileOperations.swift:42 */
+"Moving %@ items to “%@”" = "正在將%@個項目搬移到「%@」";
+
+/* FileOperations.swift:421 */
+"Remove the extension “.%@”?" = "要移除副檔名「.%@」嗎？";
+
+/* FileOperations.swift:422 */
+"Change the extension from “.%@” to “.%@”?" = "要將副檔名從「.%@」改為「.%@」嗎？";
+
+/* FileOperations.swift:423 */
+"If you change a file name extension, the file might open in a different app or become unusable." = "更改副檔名後，檔案可能會改用其他App打開，或變得無法使用。";
+
+/* FileOperations.swift:424 */
+"Change" = "更改";
+
+/* FileOperations.swift:429 */
+"There is already an item named “%@” in this folder." = "此檔案夾中已有名為「%@」的項目。";
+
+/* FileOperations.swift:43 */
+"Copying %@ item to “%@”" = "正在將%@個項目拷貝到「%@」";
+
+/* FileOperations.swift:43 */
+"Copying %@ items to “%@”" = "正在將%@個項目拷貝到「%@」";
+
+/* FileOperations.swift:430 */
+"Choose a different name." = "請選擇其他名稱。";
+
+/* FileOperations.swift:439 */
+"Couldn't rename “%@”." = "無法重新命名「%@」。";
+
+/* FileOperations.swift:463 */
+"Move %@ item to the Trash?" = "要將%@個項目丟到垃圾桶嗎？";
+
+/* FileOperations.swift:463 */
+"Move %@ items to the Trash?" = "要將%@個項目丟到垃圾桶嗎？";
+
+/* FileOperations.swift:465 */
+"These are search results, so they may be in many different folders." = "這些是搜尋結果，可能分散在許多不同的檔案夾中。";
+
+/* FileOperations.swift:466 */
+"You can undo this, or take them back out of the Trash." = "你可以還原此動作，或從垃圾桶將項目移回。";
+
+/* FileOperations.swift:494 */
+"Some items couldn't be moved to the Trash." = "部分項目無法丟到垃圾桶。";
+
+/* FileOperations.swift:504 */
+"Permanently delete “%@”?" = "要永久刪除「%@」嗎？";
+
+/* FileOperations.swift:505 */
+"Permanently delete these %@ items?" = "要永久刪除這%@個項目嗎？";
+
+/* FileOperations.swift:506 */
+"This can't be undone. The items won't go to the Trash." = "此動作無法還原。這些項目不會丟到垃圾桶。";
+
+/* FileOperations.swift:507 */
+"Delete" = "刪除";
+
+/* FileOperations.swift:518 */
+"Some items couldn't be deleted." = "部分項目無法刪除。";
+
+/* FileOperations.swift:593, MenuBuilder.swift:33 */
+"Copy" = "拷貝";
+
+/* FileOperations.swift:613 */
+"Some items no longer exist." = "部分項目已不存在。";
+
+/* FileOperations.swift:618, Localization.swift:136 */
+"Archive" = "封存檔";
+
+/* FileOperations.swift:622 */
+"Couldn't compress." = "無法壓縮。";
+
+/* FileOperations.swift:630, FileOperations.swift:634, FileOperations.swift:650 */
+"Compressing…" = "正在壓縮⋯";
+
+/* FileOperations.swift:64 */
+"Getting ready…" = "正在準備⋯";
+
+/* FileOperations.swift:640 */
+"Couldn't prepare the archive." = "無法準備封存檔。";
+
+/* FileOperations.swift:666 */
+"Couldn't create “%@”." = "無法製作「%@」。";
+
+/* FileOperations.swift:672 */
+"Extracting…" = "正在解壓縮⋯";
+
+/* FileOperations.swift:674 */
+"Couldn't extract “%@”." = "無法解壓縮「%@」。";
+
+/* FileOperations.swift:748 */
+"%@ alias" = "%@ 替身";
+
+/* FileOperations.swift:755 */
+"Couldn't make an alias of “%@”." = "無法製作「%@」的替身。";
+
+/* FileOperations.swift:781 */
+"Choose an app to open the selected items" = "選擇要用來打開所選項目的App";
+
+/* FileOperations.swift:787 */
+"Connect to Server" = "連接伺服器";
+
+/* FileOperations.swift:788 */
+"Enter a server address, for example smb://server/share or afp://server." = "輸入伺服器位址，例如smb://server/share或afp://server。";
+
+/* FileOperations.swift:792 */
+"Connect" = "連線";
+
+/* FileOperations.swift:799 */
+"That isn't a server address." = "這不是有效的伺服器位址。";
+
+/* FileOperations.swift:799 */
+"Use a form like smb://server/share." = "請使用類似smb://server/share的格式。";
+
+/* GlobalShortcut.swift:15, SettingsView.swift:187 */
+"⌃⌥Space" = "⌃⌥空白鍵";
+
+/* GlobalShortcut.swift:16 */
+"⌥Space" = "⌥空白鍵";
+
+/* GlobalShortcut.swift:18 */
+"Off" = "關閉";
+
+/* ListData.swift:172, ListData.swift:178 */
+"Other" = "其他";
+
+/* ListData.swift:183 */
+"Unknown" = "未知";
+
+/* ListData.swift:186 */
+"In the future" = "未來";
+
+/* ListData.swift:189 */
+"Earlier this week" = "本週稍早";
+
+/* ListData.swift:192 */
+"Earlier this month" = "本月稍早";
+
+/* ListData.swift:195 */
+"Earlier this year" = "今年稍早";
+
+/* ListData.swift:196 */
+"A long time ago" = "很久以前";
+
+/* ListData.swift:198, SidebarView.swift:262 */
+"Folders" = "檔案夾";
+
+/* ListData.swift:201 */
+"Empty" = "空的";
+
+/* ListData.swift:202 */
+"Tiny (0 – 16 KB)" = "很小（0 – 16 KB）";
+
+/* ListData.swift:203 */
+"Small (16 KB – 1 MB)" = "小（16 KB – 1 MB）";
+
+/* ListData.swift:204 */
+"Medium (1 – 128 MB)" = "中（1 – 128 MB）";
+
+/* ListData.swift:205 */
+"Large (128 MB – 1 GB)" = "大（128 MB – 1 GB）";
+
+/* ListData.swift:206 */
+"Huge (1 – 4 GB)" = "很大（1 – 4 GB）";
+
+/* ListData.swift:207 */
+"Gigantic (> 4 GB)" = "超大（> 4 GB）";
+
+/* Localization.swift:131 */
+"File" = "檔案";
+
+/* Localization.swift:132 */
+"Image" = "影像";
+
+/* Localization.swift:133 */
+"Video" = "影片";
+
+/* Localization.swift:134 */
+"Audio" = "音訊";
+
+/* Localization.swift:137 */
+"App" = "App";
+
+/* Localization.swift:138 */
+"Code" = "程式碼";
+
+/* Localization.swift:139 */
+"PDF" = "PDF";
+
+/* Localization.swift:140 */
+"Text" = "文字";
+
+/* Localization.swift:149 */
+"ext: needs a value, such as ext:pdf" = "ext:後面需要加上值，例如ext:pdf";
+
+/* Localization.swift:150 */
+"Unknown kind “%@”" = "未知的種類「%@」";
+
+/* Localization.swift:151 */
+"Can't read the size “%@”" = "無法辨識大小「%@」";
+
+/* Localization.swift:152 */
+"Can't read the date “%@”" = "無法辨識日期「%@」";
+
+/* Localization.swift:153 */
+"regex: needs a pattern" = "regex:後面需要加上正規表示式";
+
+/* Localization.swift:154 */
+"Can't read the pattern “%@”: %@" = "無法辨識正規表示式「%@」：%@";
+
+/* Localization.swift:155 */
+"This search is too complex, so part of it was left out." = "此搜尋過於複雜，因此略過了其中一部分。";
+
+/* Localization.swift:156 */
+"The folder %@ is not in the index." = "檔案夾「%@」不在索引中。";
+
+/* Localization.swift:170 */
+"Language" = "語言";
+
+/* Localization.swift:175 */
+"Files are still being copied or moved." = "仍有檔案正在拷貝或搬移。";
+
+/* Localization.swift:176 */
+"Change the language when they're done, because the app restarts to switch." = "請等完成後再更改語言，因為切換語言時App會重新啟動。";
+
+/* MenuBuilder.swift:146 */
+"Open With" = "打開檔案的應用程式";
+
+/* MenuBuilder.swift:159 */
+"%@ (default)" = "%@（預設）";
+
+/* MenuBuilder.swift:169 */
+"Other…" = "其他⋯";
+
+/* MenuBuilder.swift:17, SidebarView.swift:166 */
+"Open in New Tab" = "以新標籤頁打開";
+
+/* MenuBuilder.swift:20, SidebarView.swift:167 */
+"Open in New Window" = "以新視窗打開";
+
+/* MenuBuilder.swift:32 */
+"Cut" = "剪下";
+
+/* MenuBuilder.swift:36 */
+"Paste into Folder" = "貼到檔案夾中";
+
+/* MenuBuilder.swift:50 */
+"Extract All" = "全部解壓縮";
+
+/* MenuBuilder.swift:56, SidebarView.swift:170 */
+"Unpin from Quick Access" = "從快速存取取消釘選";
+
+/* MenuBuilder.swift:60, MenuBuilder.swift:107, SidebarView.swift:172 */
+"Pin to Quick Access" = "釘選到快速存取";
+
+/* MenuBuilder.swift:72, MenuBuilder.swift:105, PropertiesView.swift:26, SidebarView.swift:176 */
+"Show in Finder" = "顯示於Finder";
+
+/* MenuBuilder.swift:92 */
+"Paste" = "貼上";
+
+/* PropertiesView.swift:122 */
+"No access" = "沒有取用權限";
+
+/* PropertiesView.swift:122 */
+"Read & Write" = "讀取和寫入";
+
+/* PropertiesView.swift:122 */
+"Read only" = "唯讀";
+
+/* PropertiesView.swift:124 */
+"%@   You (owner): %@ · Group: %@ · Everyone: %@" = "%@   你（擁有者）：%@ · 群組：%@ · 所有人：%@";
+
+/* PropertiesView.swift:143 */
+"The Hidden attribute couldn't be changed." = "無法更改「隱藏」屬性。";
+
+/* PropertiesView.swift:153 */
+"The Locked attribute couldn't be changed." = "無法更改「已鎖定」屬性。";
+
+/* PropertiesView.swift:29, SettingsView.swift:259 */
+"Done" = "完成";
+
+/* PropertiesView.swift:61, PropertiesView.swift:93 */
+"Size on disk" = "磁碟大小";
+
+/* PropertiesView.swift:63, PropertiesView.swift:94 */
+"%@ file" = "%@個檔案";
+
+/* PropertiesView.swift:63, PropertiesView.swift:94 */
+"%@ files" = "%@個檔案";
+
+/* PropertiesView.swift:63, PropertiesView.swift:94 */
+"%@, %@" = "%@，%@";
+
+/* PropertiesView.swift:63, PropertiesView.swift:94 */
+"Contains" = "包含";
+
+/* PropertiesView.swift:64, PropertiesView.swift:95 */
+"%@ folder" = "%@個檔案夾";
+
+/* PropertiesView.swift:64, PropertiesView.swift:95 */
+"%@ folders" = "%@個檔案夾";
+
+/* PropertiesView.swift:67 */
+"Created" = "製作日期";
+
+/* PropertiesView.swift:68 */
+"Modified" = "修改日期";
+
+/* PropertiesView.swift:69 */
+"Accessed" = "存取日期";
+
+/* PropertiesView.swift:72 */
+"Opens with" = "打開方式";
+
+/* PropertiesView.swift:74 */
+"Owner" = "擁有者";
+
+/* PropertiesView.swift:75 */
+"Group" = "群組";
+
+/* PropertiesView.swift:76 */
+"Permissions" = "權限";
+
+/* PropertiesView.swift:78 */
+"Attributes" = "屬性";
+
+/* PropertiesView.swift:80 */
+"Locked (read-only)" = "已鎖定（唯讀）";
+
+/* PropertiesView.swift:81 */
+"Hidden" = "隱藏";
+
+/* PropertiesView.swift:91 */
+"Various folders" = "多個檔案夾";
+
+/* SettingsView.swift:100, SettingsView.swift:186, SettingsView.swift:187, SidebarView.swift:316 */
+"Search" = "搜尋";
+
+/* SettingsView.swift:101 */
+"Include hidden files in results" = "在結果中包括隱藏檔案";
+
+/* SettingsView.swift:102 */
+"Include system and Library files in results" = "在結果中包括系統和資源庫檔案";
+
+/* SettingsView.swift:103 */
+"Match text inside words (“plan” also finds “explanation”)" = "比對字詞中間的文字（「plan」也會找到「explanation」）";
+
+/* SettingsView.swift:104 */
+"These are the defaults for new windows. Change them for one search from the filter menu in the search box." = "這些是新視窗的預設值。若只想更改單次搜尋，請使用搜尋欄位中的篩選選單。";
+
+/* SettingsView.swift:107 */
+"Folders not to index" = "不建立索引的檔案夾";
+
+/* SettingsView.swift:120 */
+"Privacy" = "隱私權";
+
+/* SettingsView.swift:121 */
+"The index of file names stays on this Mac. It's saved encrypted (AES-256) with a key kept in your login Keychain, and only your user account can open its folder. Mac File Explorer makes no network connections." = "檔名索引只會保留在這台Mac上。索引經過加密（AES-256）後儲存，密鑰存放在你的「登入」鑰匙圈中，而且只有你的使用者帳號能打開索引所在的檔案夾。Mac File Explorer不會進行任何網路連線。";
+
+/* SettingsView.swift:13 */
+"General" = "一般";
+
+/* SettingsView.swift:139 */
+"Loading…" = "載入中⋯";
+
+/* SettingsView.swift:14 */
+"Search & Index" = "搜尋與索引";
+
+/* SettingsView.swift:140 */
+"Building… %@ item so far" = "正在建立⋯目前已有%@個項目";
+
+/* SettingsView.swift:140 */
+"Building… %@ items so far" = "正在建立⋯目前已有%@個項目";
+
+/* SettingsView.swift:141 */
+"Error: %@" = "錯誤：%@";
+
+/* SettingsView.swift:144 */
+"adding protected folders" = "正在加入受保護的檔案夾";
+
+/* SettingsView.swift:145 */
+"built %@" = "建立於%@";
+
+/* SettingsView.swift:146 */
+", " = "，";
+
+/* SettingsView.swift:147 */
+" (rebuilding)" = "（重建中）";
+
+/* SettingsView.swift:15 */
+"Shortcuts" = "快速鍵";
+
+/* SettingsView.swift:157 */
+"Don't Index" = "不建立索引";
+
+/* SettingsView.swift:158 */
+"Choose folders to leave out of the search index" = "選擇要從搜尋索引中排除的檔案夾";
+
+/* SettingsView.swift:179 */
+"Windows and tabs" = "視窗與標籤頁";
+
+/* SettingsView.swift:180 */
+"Close tab" = "關閉標籤頁";
+
+/* SettingsView.swift:180 */
+"New tab" = "新增標籤頁";
+
+/* SettingsView.swift:180 */
+"New window" = "新增視窗";
+
+/* SettingsView.swift:180 */
+"Next tab" = "下一個標籤頁";
+
+/* SettingsView.swift:180 */
+"⌃Tab" = "⌃Tab";
+
+/* SettingsView.swift:183 */
+"Up to parent folder" = "前往上層檔案夾";
+
+/* SettingsView.swift:183 */
+"⌘[  or  mouse back button" = "⌘[  或  滑鼠返回鍵";
+
+/* SettingsView.swift:183 */
+"⌘]  or  mouse forward button" = "⌘]  或  滑鼠前進鍵";
+
+/* SettingsView.swift:184 */
+"Go to folder" = "前往檔案夾";
+
+/* SettingsView.swift:184 */
+"Type in the address bar" = "在網址列中輸入";
+
+/* SettingsView.swift:187 */
+"Clear the search" = "清除搜尋";
+
+/* SettingsView.swift:187 */
+"Esc" = "Esc";
+
+/* SettingsView.swift:187 */
+"Search from any app (Settings › General)" = "從任何App搜尋（「設定」›「一般」）";
+
+/* SettingsView.swift:187 */
+"⌘F  or  ⌘E" = "⌘F  或  ⌘E";
+
+/* SettingsView.swift:188 */
+"Open file location" = "打開檔案位置";
+
+/* SettingsView.swift:190 */
+"Files" = "檔案";
+
+/* SettingsView.swift:191 */
+"F2  or  ⇧⌘Return" = "F2  或  ⇧⌘Return";
+
+/* SettingsView.swift:191 */
+"Quick Look" = "快速查看";
+
+/* SettingsView.swift:191 */
+"Return" = "Return";
+
+/* SettingsView.swift:191 */
+"Space" = "空白鍵";
+
+/* SettingsView.swift:192 */
+"Tab  /  ⇧Tab" = "Tab  /  ⇧Tab";
+
+/* SettingsView.swift:192 */
+"While renaming: save and rename the next or previous item" = "重新命名時：儲存並接著重新命名下一個或上一個項目";
+
+/* SettingsView.swift:194 */
+"Copy / cut / paste" = "拷貝／剪下／貼上";
+
+/* SettingsView.swift:194 */
+"Delete  or  ⌘⌫" = "Delete  或  ⌘⌫";
+
+/* SettingsView.swift:195 */
+"Copy as path" = "拷貝為路徑名稱";
+
+/* SettingsView.swift:195 */
+"Delete permanently" = "永久刪除";
+
+/* SettingsView.swift:195 */
+"⇧Delete  or  ⇧⌘⌫" = "⇧Delete  或  ⇧⌘⌫";
+
+/* SettingsView.swift:196 */
+"Select all" = "全選";
+
+/* SettingsView.swift:199 */
+"Bigger / smaller icons" = "放大／縮小圖示";
+
+/* SettingsView.swift:199 */
+"Extra large icons … Content" = "超大圖示⋯內容";
+
+/* SettingsView.swift:200 */
+"Details pane" = "詳細資料窗格";
+
+/* SettingsView.swift:200 */
+"Preview pane" = "預覽窗格";
+
+/* SettingsView.swift:200 */
+"⌘R  or  F5" = "⌘R  或  F5";
+
+/* SettingsView.swift:224 */
+"Names with a word that starts with “report”, anywhere on this Mac" = "在整台Mac上，找出名稱中有字詞以「report」開頭的項目";
+
+/* SettingsView.swift:225 */
+"Both words, in any order" = "同時包含兩個字詞，順序不拘";
+
+/* SettingsView.swift:226 */
+"The exact phrase" = "完全相符的片語";
+
+/* SettingsView.swift:227 */
+"Either word (OR also works)" = "任一字詞（也可以用OR）";
+
+/* SettingsView.swift:228 */
+"Parentheses group words" = "用括號將字詞分組";
+
+/* SettingsView.swift:229 */
+"Leave out names with “thumb” (or NOT, !)" = "排除名稱含有「thumb」的項目（也可以用NOT或!）";
+
+/* SettingsView.swift:230 */
+"Wildcards: * is any text, ? is one character" = "萬用字元：*代表任何文字，?代表一個字元";
+
+/* SettingsView.swift:231 */
+"By extension" = "依副檔名";
+
+/* SettingsView.swift:232 */
+"By kind: folder, file, image, video, audio, document, archive, app, code, pdf, text" = "依種類：folder、file、image、video、audio、document、archive、app、code、pdf、text";
+
+/* SettingsView.swift:233 */
+"By size: empty, tiny, small, medium, large, huge, gigantic" = "依大小：empty、tiny、small、medium、large、huge、gigantic";
+
+/* SettingsView.swift:234 */
+"By date modified, also dm:>2024-01-01 or ranges with .." = "依修改日期，也可以用dm:>2024-01-01，或用..指定範圍";
+
+/* SettingsView.swift:235 */
+"By date created, with the same date words" = "依製作日期，日期寫法與修改日期相同";
+
+/* SettingsView.swift:236 */
+"Only inside a folder" = "只在指定的檔案夾內搜尋";
+
+/* SettingsView.swift:237 */
+"A / matches the folder path, too" = "含有「/」時，也會比對檔案夾路徑";
+
+/* SettingsView.swift:238 */
+"Only folders, or only files" = "只找檔案夾，或只找檔案";
+
+/* SettingsView.swift:239 */
+"A pattern (regular expression) for the name" = "以正規表示式比對名稱";
+
+/* SettingsView.swift:244 */
+"Search tips" = "搜尋技巧";
+
+/* SettingsView.swift:245 */
+"Search looks at the names of every file and folder on this Mac. Combine words and filters as you like." = "搜尋會比對這台Mac上每個檔案和檔案夾的名稱。字詞和篩選條件可以自由組合。";
+
+/* SettingsView.swift:255 */
+"A word matches where a word in the name starts: “plan” finds “Site Plan.pdf” and “floorPlan”, not “explanation”. Capital letters and accents don't matter: “deja” finds “Déjà vu”. Turn on Match Inside Words in the filter menu to match anywhere. To search inside files instead, choose “File contents (Spotlight)”." = "輸入的字詞會從名稱中每個字詞的開頭比對：「plan」能找到「Site Plan.pdf」和「floorPlan」，但不會找到「explanation」。大小寫和重音符號都不影響：「deja」也能找到「Déjà vu」。若要比對任何位置，請在篩選選單中開啟「比對字詞中間」。若要改為搜尋檔案內的文字，請選擇「檔案內容（Spotlight）」。";
+
+/* SettingsView.swift:278 */
+"Give search access to your files" = "讓搜尋能取用你的檔案";
+
+/* SettingsView.swift:280 */
+"Allow Full Disk Access" = "允許「完全取用磁碟」";
+
+/* SettingsView.swift:280 */
+"Recommended" = "建議";
+
+/* SettingsView.swift:281 */
+"So search can see every file, and macOS stops asking about each folder." = "讓搜尋能看到每個檔案，macOS也不會再逐一詢問每個檔案夾。";
+
+/* SettingsView.swift:287 */
+"Open Full Disk Access Settings" = "打開「完全取用磁碟」設定";
+
+/* SettingsView.swift:290 */
+"Not allowed yet" = "尚未允許";
+
+/* SettingsView.swift:294 */
+"In the list, turn on Mac File Explorer. If it isn't there, click +, then choose it in Applications. Then come back to this window. If it still says “Not allowed yet”, quit and reopen Mac File Explorer." = "在列表中開啟Mac File Explorer。如果列表中沒有，請按一下+，然後在「應用程式」中選擇它。接著回到此視窗。如果仍顯示「尚未允許」，請結束並重新打開Mac File Explorer。";
+
+/* SettingsView.swift:298 */
+"Or answer the folder questions" = "或逐一回答檔案夾的詢問";
+
+/* SettingsView.swift:299 */
+"Not needed: Full Disk Access covers every folder." = "不需要：「完全取用磁碟」已涵蓋所有檔案夾。";
+
+/* SettingsView.swift:300 */
+"Without Full Disk Access, macOS asks about Desktop, Documents, Downloads and cloud folders such as iCloud Drive after you continue. Click Allow for each, or those folders can't be searched." = "若未允許「完全取用磁碟」，繼續之後macOS會逐一詢問能否取用「桌面」、「文件」、「下載項目」，以及「iCloud雲碟」等雲端檔案夾。請在每個詢問中按一下「允許」，否則將無法搜尋這些檔案夾。";
+
+/* SettingsView.swift:32 */
+"Changing the language restarts the app." = "更改語言後，App會重新啟動。";
+
+/* SettingsView.swift:344 */
+"Welcome to Mac File Explorer" = "歡迎使用Mac File Explorer";
+
+/* SettingsView.swift:345 */
+"Find any file on this Mac as you type, and see the folder it's in." = "輸入的同時就能找到這台Mac上的任何檔案，還能看到它所在的檔案夾。";
+
+/* SettingsView.swift:35 */
+"Open new windows to" = "新視窗顯示";
+
+/* SettingsView.swift:350 */
+"Optional. The app restarts in the language you pick." = "選用。App會以你選擇的語言重新啟動。";
+
+/* SettingsView.swift:355 */
+"Your data stays here" = "你的資料只留在這台Mac上";
+
+/* SettingsView.swift:356 */
+"The list of file names is saved encrypted on this Mac, with the key in your Keychain. The app makes no network connections." = "檔案名稱清單會加密儲存在這台Mac上，密鑰則存放在你的鑰匙圈中。此App不會進行任何網路連線。";
+
+/* SettingsView.swift:361 */
+"Get Started" = "開始使用";
+
+/* SettingsView.swift:366 */
+"Continue Without Full Disk Access" = "略過「完全取用磁碟」並繼續";
+
+/* SettingsView.swift:42 */
+"Default view" = "預設顯示方式";
+
+/* SettingsView.swift:45 */
+"Show file name extensions" = "顯示副檔名";
+
+/* SettingsView.swift:46, SettingsView.swift:200 */
+"Show hidden items" = "顯示隱藏的項目";
+
+/* SettingsView.swift:47 */
+"Keep folders on top when sorting by name" = "依名稱排序時，將檔案夾保留在最上方";
+
+/* SettingsView.swift:49 */
+"Search from any app" = "從任何App搜尋";
+
+/* SettingsView.swift:54 */
+"Another app already uses this shortcut. Choose a different one." = "其他App已在使用此快速鍵。請選擇其他快速鍵。";
+
+/* SettingsView.swift:57 */
+"Extensions and hidden items apply to new windows. Use the View menu to change them in an open window." = "副檔名和隱藏項目的設定會套用到新視窗。若要更改已打開的視窗，請使用「顯示方式」選單。";
+
+/* SettingsView.swift:76 */
+"Index" = "索引";
+
+/* SettingsView.swift:77 */
+"Status" = "狀態";
+
+/* SettingsView.swift:78 */
+"Full Disk Access" = "完全取用磁碟";
+
+/* SettingsView.swift:80, SettingsView.swift:284 */
+"Allowed" = "已允許";
+
+/* SettingsView.swift:83 */
+"Not allowed" = "未允許";
+
+/* SettingsView.swift:84 */
+"Open Privacy Settings…" = "打開隱私權設定⋯";
+
+/* SettingsView.swift:89 */
+"Without Full Disk Access, macOS keeps some folders private, such as app data in ~/Library/Containers, Mail and Messages. Turn on Mac File Explorer under Privacy & Security › Full Disk Access, then come back to the app. If it still shows Not allowed, quit and reopen the app." = "若未允許「完全取用磁碟」，macOS會限制取用部分檔案夾，例如~/Library/Containers中的App資料，以及「郵件」和「訊息」的資料。請在「隱私權與安全性」›「完全取用磁碟」中開啟Mac File Explorer，然後回到此App。如果仍顯示「未允許」，請結束並重新打開此App。";
+
+/* SettingsView.swift:92 */
+"Include external drives" = "包括外接磁碟";
+
+/* SettingsView.swift:96 */
+"Rebuild Index" = "重建索引";
+
+/* SidebarView.swift:179 */
+"Empty Trash…" = "清空垃圾桶⋯";
+
+/* SidebarView.swift:18 */
+"Quick access" = "快速存取";
+
+/* SidebarView.swift:183 */
+"Eject" = "退出";
+
+/* SidebarView.swift:200 */
+"“%@” couldn't be ejected." = "無法退出「%@」。";
+
+/* SidebarView.swift:209 */
+"Permanently erase the items in the Trash?" = "要永久清除垃圾桶裡的項目嗎？";
+
+/* SidebarView.swift:210 */
+"You can't undo this." = "你無法還原此動作。";
+
+/* SidebarView.swift:211 */
+"Empty Trash" = "清空垃圾桶";
+
+/* SidebarView.swift:237 */
+"The Trash couldn't be read." = "無法讀取垃圾桶。";
+
+/* SidebarView.swift:238 */
+"macOS protects the Trash. Allow Full Disk Access in Settings, or empty the Trash in Finder." = "垃圾桶受macOS保護。請在「設定」中允許「完全取用磁碟」，或在Finder中清空垃圾桶。";
+
+/* SidebarView.swift:241 */
+"%@ item couldn't be erased." = "%@個項目無法清除。";
+
+/* SidebarView.swift:241 */
+"%@ items couldn't be erased." = "%@個項目無法清除。";
+
+/* SidebarView.swift:242 */
+"Some items may be in use or protected. Try emptying the Trash in Finder." = "部分項目可能正在使用中或受到保護。請試著在Finder中清空垃圾桶。";
+
+/* SidebarView.swift:27 */
+"Saved searches" = "已儲存的搜尋";
+
+/* SidebarView.swift:299 */
+"Find any file on this Mac" = "找出這台Mac上的任何檔案";
+
+/* SidebarView.swift:300 */
+"Type a word from a file's name in the search box (⌘F). Results appear as you type and show the folder each file is in. Try ext:pdf, kind:image, size:>100mb or dm:thisweek." = "在搜尋欄位（⌘F）中輸入檔名裡的字詞。結果會隨著輸入即時出現，並顯示每個檔案所在的檔案夾。試試ext:pdf、kind:image、size:>100mb或dm:thisweek。";
+
+/* SidebarView.swift:307 */
+"Some protected folders, such as Mail and Messages data, aren't searched yet." = "部分受保護的檔案夾（例如「郵件」和「訊息」的資料）尚未納入搜尋。";
+
+/* SidebarView.swift:336 */
+"%@ free of %@" = "%@可用，共%@";
+
+/* SidebarView.swift:35 */
+"Run Search" = "執行搜尋";
+
+/* SidebarView.swift:36 */
+"Remove from Sidebar" = "從側邊欄裡移除";
+
+/* SidebarView.swift:43 */
+"iCloud" = "iCloud";
+
+/* SidebarView.swift:44 */
+"iCloud Drive" = "iCloud雲碟";
+
+/* SidebarView.swift:55, SidebarView.swift:271 */
+"Drives" = "磁碟";
+
+/* SidebarView.swift:62 */
+"Trash" = "垃圾桶";
+
+/* Words with two meanings, kept apart by the part after | */
+/* the name a new item gets */
+"New folder|file name" = "新增檔案夾";
+
+/* the name a new item gets */
+"New Text Document|file name" = "新文字文件";
+
+/* the name a new item gets */
+"Archive|file name" = "封存";
+
+/* an action name after Undo/Redo in the Edit menu */
+"Copy|undo" = "拷貝";
+
+/* an action name after Undo/Redo in the Edit menu */
+"Move|undo" = "搬移";
+
+/* an action name after Undo/Redo in the Edit menu */
+"Rename|undo" = "重新命名";
+
+/* an action name after Undo/Redo in the Edit menu */
+"Move to Trash|undo" = "丟到垃圾桶";
+
+/* an action name after Undo/Redo in the Edit menu */
+"New Folder|undo" = "新增檔案夾";
+
+/* an action name after Undo/Redo in the Edit menu */
+"New Text Document|undo" = "新增文字文件";
+
+/* a section heading */
+"Search|heading" = "搜尋";
+

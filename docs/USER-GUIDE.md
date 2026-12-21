@@ -26,6 +26,11 @@ It needs a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or newer.
 [Download it here](https://github.com/llamamellama/mac-file-explorer/releases/latest/download/Mac-File-Explorer.dmg).
 The [README](../README.md#install) has the install steps.
 
+**Language:** the app starts in English. To use 繁體中文（台灣）, 日本語,
+한국어, Español (España), Español (Latinoamérica) or Français, choose it from
+the **Language** menu at the top right of the welcome screen, or later in
+Settings › General. The app restarts in that language, including its menus.
+
 The first time you open it, the welcome screen asks you to **give search
 access to your files**. Pick one of the two ways:
 
@@ -450,9 +455,9 @@ Settings › Shortcuts has the same list inside the app.
 
 Open **Mac File Explorer › Settings… (⌘,)**.
 
-- **General:** the folder new windows open to, the default view, file name
-  extensions, hidden items, keeping folders on top when sorting by name, and
-  the shortcut that searches from any app.
+- **General:** the language, the folder new windows open to, the default
+  view, file name extensions, hidden items, keeping folders on top when
+  sorting by name, and the shortcut that searches from any app.
 - **Search & Index:** index status, Full Disk Access, external drives, the
   default search options for new windows, and folders to leave out of the
   index.

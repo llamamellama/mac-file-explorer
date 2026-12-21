@@ -10,9 +10,9 @@ extension Notification.Name {
 struct SettingsView: View {
     var body: some View {
         TabView {
-            GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }
-            IndexSettings().tabItem { Label("Search & Index", systemImage: "magnifyingglass") }
-            ShortcutsList().tabItem { Label("Shortcuts", systemImage: "keyboard") }
+            GeneralSettings().tabItem { Label(L("General"), systemImage: "gearshape") }
+            IndexSettings().tabItem { Label(L("Search & Index"), systemImage: "magnifyingglass") }
+            ShortcutsList().tabItem { Label(L("Shortcuts"), systemImage: "keyboard") }
         }
         .frame(width: 560, height: 520)
     }
@@ -28,29 +28,33 @@ struct GeneralSettings: View {
 
     var body: some View {
         Form {
-            Picker("Open new windows to", selection: $start) {
-                Text("This Mac").tag("thisMac")
-                Text("Home").tag("home")
-                Text("Desktop").tag("desktop")
-                Text("Documents").tag("documents")
-                Text("Downloads").tag("downloads")
+            LanguagePicker()
+            Text(L("Changing the language restarts the app."))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            Picker(L("Open new windows to"), selection: $start) {
+                Text(L("This Mac")).tag("thisMac")
+                Text(L("Home")).tag("home")
+                Text(L("Desktop")).tag("desktop")
+                Text(L("Documents")).tag("documents")
+                Text(L("Downloads")).tag("downloads")
             }
-            Picker("Default view", selection: $defaultView) {
+            Picker(L("Default view"), selection: $defaultView) {
                 ForEach(ViewMode.allCases) { Text($0.title).tag($0.rawValue) }
             }
-            Toggle("Show file name extensions", isOn: $showExtensions)
-            Toggle("Show hidden items", isOn: $showHidden)
-            Toggle("Keep folders on top when sorting by name", isOn: $foldersFirst)
+            Toggle(L("Show file name extensions"), isOn: $showExtensions)
+            Toggle(L("Show hidden items"), isOn: $showHidden)
+            Toggle(L("Keep folders on top when sorting by name"), isOn: $foldersFirst)
                 .onChange(of: foldersFirst) { NotificationCenter.default.post(name: .explorerListPrefsChanged, object: nil) }
-            Picker("Search from any app", selection: $shortcut) {
+            Picker(L("Search from any app"), selection: $shortcut) {
                 ForEach(GlobalShortcut.Choice.allCases) { Text($0.title).tag($0.rawValue) }
             }
             .onChange(of: shortcut) { GlobalShortcut.apply() }
             if shortcut != GlobalShortcut.Choice.off.rawValue && !GlobalShortcut.isRegistered {
-                Text("Another app already uses this shortcut. Choose a different one.")
+                Text(L("Another app already uses this shortcut. Choose a different one."))
                     .font(.callout).foregroundStyle(.orange)
             }
-            Text("Extensions and hidden items apply to new windows. Use the View menu to change them in an open window.")
+            Text(L("Extensions and hidden items apply to new windows. Use the View menu to change them in an open window."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }
@@ -69,38 +73,38 @@ struct IndexSettings: View {
 
     var body: some View {
         Form {
-            Section("Index") {
-                LabeledContent("Status") { Text(statusText).multilineTextAlignment(.trailing) }
-                LabeledContent("Full Disk Access") {
+            Section(L("Index")) {
+                LabeledContent(L("Status")) { Text(statusText).multilineTextAlignment(.trailing) }
+                LabeledContent(L("Full Disk Access")) {
                     if app.hasFullDiskAccess {
-                        Label("Allowed", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                        Label(L("Allowed"), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                     } else {
                         HStack {
-                            Label("Not allowed", systemImage: "lock.fill").foregroundStyle(.orange)
-                            Button("Open Privacy Settings…") { AppModel.openFullDiskAccessSettings() }
+                            Label(L("Not allowed"), systemImage: "lock.fill").foregroundStyle(.orange)
+                            Button(L("Open Privacy Settings…")) { AppModel.openFullDiskAccessSettings() }
                         }
                     }
                 }
                 if !app.hasFullDiskAccess {
-                    Text("Without Full Disk Access, macOS keeps some folders private, such as app data in ~/Library/Containers, Mail and Messages. Turn on Mac File Explorer under Privacy & Security › Full Disk Access, then come back to the app. If it still shows Not allowed, quit and reopen the app.")
+                    Text(L("Without Full Disk Access, macOS keeps some folders private, such as app data in ~/Library/Containers, Mail and Messages. Turn on Mac File Explorer under Privacy & Security › Full Disk Access, then come back to the app. If it still shows Not allowed, quit and reopen the app."))
                         .font(.callout).foregroundStyle(.secondary)
                 }
-                Toggle("Include external drives", isOn: $includeExternal)
+                Toggle(L("Include external drives"), isOn: $includeExternal)
                     .onChange(of: includeExternal) { app.indexSettingsChanged() }
                 HStack {
                     Spacer()
-                    Button("Rebuild Index") { app.rebuildIndex() }
+                    Button(L("Rebuild Index")) { app.rebuildIndex() }
                         .disabled(isBusy)
                 }
             }
-            Section("Search") {
-                Toggle("Include hidden files in results", isOn: $includeHidden)
-                Toggle("Include system and Library files in results", isOn: $includeSystem)
-                Toggle("Match text inside words (“plan” also finds “explanation”)", isOn: $insideWords)
-                Text("These are the defaults for new windows. Change them for one search from the filter menu in the search box.")
+            Section(L("Search|heading")) {
+                Toggle(L("Include hidden files in results"), isOn: $includeHidden)
+                Toggle(L("Include system and Library files in results"), isOn: $includeSystem)
+                Toggle(L("Match text inside words (“plan” also finds “explanation”)"), isOn: $insideWords)
+                Text(L("These are the defaults for new windows. Change them for one search from the filter menu in the search box."))
                     .font(.callout).foregroundStyle(.secondary)
             }
-            Section("Folders not to index") {
+            Section(L("Folders not to index")) {
                 List(selection: $selectedExclusion) {
                     ForEach(excluded, id: \.self) { Text(($0 as NSString).abbreviatingWithTildeInPath).tag($0) }
                 }
@@ -113,8 +117,8 @@ struct IndexSettings: View {
                 }
                 .buttonStyle(.borderless)
             }
-            Section("Privacy") {
-                Text("The index of file names stays on this Mac. It's saved encrypted (AES-256) with a key kept in your login Keychain, and only your user account can open its folder. Mac File Explorer makes no network connections.")
+            Section(L("Privacy")) {
+                Text(L("The index of file names stays on this Mac. It's saved encrypted (AES-256) with a key kept in your login Keychain, and only your user account can open its folder. Mac File Explorer makes no network connections."))
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -132,14 +136,15 @@ struct IndexSettings: View {
     private var statusText: String {
         let s = app.indexStatus
         switch s.phase {
-        case .starting, .loading: return "Loading…"
-        case let .scanning(n): return "Building… \(Format.count(n)) items so far"
-        case let .failed(message): return "Error: \(message)"
+        case .starting, .loading: return L("Loading…")
+        case let .scanning(n): return Lp("Building… %@ item so far", "Building… %@ items so far", n, Format.count(n))
+        case let .failed(message): return L("Error: %@", message)
         case .ready:
-            var t = "\(Format.count(s.fileCount)) items"
-            if s.isAddingProtectedFolders { t += ", adding protected folders" }
-            if let b = s.builtAt { t += ", built \(Format.date(b))" }
-            if s.isRebuildingInBackground { t += " (rebuilding)" }
+            var parts = [Format.items(s.fileCount)]
+            if s.isAddingProtectedFolders { parts.append(L("adding protected folders")) }
+            if let b = s.builtAt { parts.append(L("built %@", Format.date(b))) }
+            var t = parts.joined(separator: L(", "))
+            if s.isRebuildingInBackground { t += L(" (rebuilding)") }
             return t
         }
     }
@@ -149,8 +154,8 @@ struct IndexSettings: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = true
-        panel.prompt = "Don't Index"
-        panel.message = "Choose folders to leave out of the search index"
+        panel.prompt = L("Don't Index")
+        panel.message = L("Choose folders to leave out of the search index")
         guard panel.runModal() == .OK else { return }
         for url in panel.urls where !excluded.contains(url.path) { excluded.append(url.path) }
         saveExclusions()
@@ -171,28 +176,28 @@ struct IndexSettings: View {
 
 struct ShortcutsList: View {
     static let groups: [(String, [(String, String)])] = [
-        ("Windows and tabs", [
-            ("⌘N", "New window"), ("⌘T", "New tab"), ("⌘W", "Close tab"), ("⌃Tab", "Next tab"),
+        (L("Windows and tabs"), [
+            ("⌘N", L("New window")), ("⌘T", L("New tab")), ("⌘W", L("Close tab")), (L("⌃Tab"), L("Next tab")),
         ]),
-        ("Go", [
-            ("⌘[  or  mouse back button", "Back"), ("⌘]  or  mouse forward button", "Forward"), ("⌘↑", "Up to parent folder"),
-            ("⌘L", "Type in the address bar"), ("⇧⌘G", "Go to folder"), ("⇧⌘C", "This Mac"), ("⇧⌘H", "Home"),
+        (L("Go"), [
+            (L("⌘[  or  mouse back button"), L("Back")), (L("⌘]  or  mouse forward button"), L("Forward")), ("⌘↑", L("Up to parent folder")),
+            ("⌘L", L("Type in the address bar")), ("⇧⌘G", L("Go to folder")), ("⇧⌘C", L("This Mac")), ("⇧⌘H", L("Home")),
         ]),
-        ("Search", [
-            ("⌘F  or  ⌘E", "Search"), ("⌃⌥Space", "Search from any app (Settings › General)"), ("Esc", "Clear the search"),
-            ("⌥⌘R", "Open file location"),
+        (L("Search|heading"), [
+            (L("⌘F  or  ⌘E"), L("Search")), (L("⌃⌥Space"), L("Search from any app (Settings › General)")), (L("Esc"), L("Clear the search")),
+            ("⌥⌘R", L("Open file location")),
         ]),
-        ("Files", [
-            ("Return", "Open"), ("Space", "Quick Look"), ("F2  or  ⇧⌘Return", "Rename"),
-            ("Tab  /  ⇧Tab", "While renaming: save and rename the next or previous item"), ("⌘D", "Duplicate"),
-            ("⇧⌘N", "New folder"),
-            ("⌘C / ⌘X / ⌘V", "Copy / cut / paste"), ("Delete  or  ⌘⌫", "Move to Trash"),
-            ("⇧Delete  or  ⇧⌘⌫", "Delete permanently"), ("⌘I", "Properties"), ("⌥⌘C", "Copy as path"), ("⌘Z", "Undo"),
-            ("⌘A", "Select all"),
+        (L("Files"), [
+            (L("Return"), L("Open")), (L("Space"), L("Quick Look")), (L("F2  or  ⇧⌘Return"), L("Rename")),
+            (L("Tab  /  ⇧Tab"), L("While renaming: save and rename the next or previous item")), ("⌘D", L("Duplicate")),
+            ("⇧⌘N", L("New folder")),
+            ("⌘C / ⌘X / ⌘V", L("Copy / cut / paste")), (L("Delete  or  ⌘⌫"), L("Move to Trash")),
+            (L("⇧Delete  or  ⇧⌘⌫"), L("Delete permanently")), ("⌘I", L("Properties")), ("⌥⌘C", L("Copy as path")), ("⌘Z", L("Undo")),
+            ("⌘A", L("Select all")),
         ]),
-        ("View", [
-            ("⌘1 … ⌘8", "Extra large icons … Content"), ("⌘=  /  ⌘-", "Bigger / smaller icons"),
-            ("⌥P", "Preview pane"), ("⌥⇧P", "Details pane"), ("⇧⌘.", "Show hidden items"), ("⌘R  or  F5", "Refresh"),
+        (L("View"), [
+            ("⌘1 … ⌘8", L("Extra large icons … Content")), ("⌘=  /  ⌘-", L("Bigger / smaller icons")),
+            ("⌥P", L("Preview pane")), ("⌥⇧P", L("Details pane")), ("⇧⌘.", L("Show hidden items")), (L("⌘R  or  F5"), L("Refresh")),
         ]),
     ]
 
@@ -216,28 +221,28 @@ struct SearchTipsView: View {
     @Environment(\.dismiss) private var dismiss
 
     static let tips: [(String, String)] = [
-        ("report", "Names with a word that starts with “report”, anywhere on this Mac"),
-        ("tax 2024", "Both words, in any order"),
-        ("\"annual report\"", "The exact phrase"),
-        ("invoice | receipt", "Either word (OR also works)"),
-        ("(invoice OR receipt) 2024", "Parentheses group words"),
-        ("photo -thumb", "Leave out names with “thumb” (or NOT, !)"),
-        ("*.psd  or  IMG_????.jpg", "Wildcards: * is any text, ? is one character"),
-        ("ext:pdf  or  ext:jpg;png", "By extension"),
-        ("kind:image  kind:video  kind:folder", "By kind: folder, file, image, video, audio, document, archive, app, code, pdf, text"),
-        ("size:>100mb  size:large  size:1mb..10mb", "By size: empty, tiny, small, medium, large, huge, gigantic"),
-        ("dm:today  dm:lastweek  dm:7d  dm:2024-03", "By date modified, also dm:>2024-01-01 or ranges with .."),
-        ("dc:thismonth  dc:2023  dc:2024-01..2024-06", "By date created, with the same date words"),
-        ("in:~/Documents budget", "Only inside a folder"),
-        ("projects/notes", "A / matches the folder path, too"),
-        ("folder:src  file:readme", "Only folders, or only files"),
-        ("regex:^IMG_\\d{4}", "A pattern (regular expression) for the name"),
+        ("report", L("Names with a word that starts with “report”, anywhere on this Mac")),
+        ("tax 2024", L("Both words, in any order")),
+        ("\"annual report\"", L("The exact phrase")),
+        ("invoice | receipt", L("Either word (OR also works)")),
+        ("(invoice OR receipt) 2024", L("Parentheses group words")),
+        ("photo -thumb", L("Leave out names with “thumb” (or NOT, !)")),
+        ("*.psd  or  IMG_????.jpg", L("Wildcards: * is any text, ? is one character")),
+        ("ext:pdf  or  ext:jpg;png", L("By extension")),
+        ("kind:image  kind:video  kind:folder", L("By kind: folder, file, image, video, audio, document, archive, app, code, pdf, text")),
+        ("size:>100mb  size:large  size:1mb..10mb", L("By size: empty, tiny, small, medium, large, huge, gigantic")),
+        ("dm:today  dm:lastweek  dm:7d  dm:2024-03", L("By date modified, also dm:>2024-01-01 or ranges with ..")),
+        ("dc:thismonth  dc:2023  dc:2024-01..2024-06", L("By date created, with the same date words")),
+        ("in:~/Documents budget", L("Only inside a folder")),
+        ("projects/notes", L("A / matches the folder path, too")),
+        ("folder:src  file:readme", L("Only folders, or only files")),
+        ("regex:^IMG_\\d{4}", L("A pattern (regular expression) for the name")),
     ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Search tips").font(.title2.bold())
-            Text("Search looks at the names of every file and folder on this Mac. Combine words and filters as you like.")
+            Text(L("Search tips")).font(.title2.bold())
+            Text(L("Search looks at the names of every file and folder on this Mac. Combine words and filters as you like."))
                 .foregroundStyle(.secondary)
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 8) {
                 ForEach(Self.tips, id: \.0) { example, meaning in
@@ -247,11 +252,11 @@ struct SearchTipsView: View {
                     }
                 }
             }
-            Text("A word matches where a word in the name starts: “plan” finds “Site Plan.pdf” and “floorPlan”, not “explanation”. Capital letters and accents don't matter: “deja” finds “Déjà vu”. Turn on Match Inside Words in the filter menu to match anywhere. To search inside files instead, choose “File contents (Spotlight)”.")
+            Text(L("A word matches where a word in the name starts: “plan” finds “Site Plan.pdf” and “floorPlan”, not “explanation”. Capital letters and accents don't matter: “deja” finds “Déjà vu”. Turn on Match Inside Words in the filter menu to match anywhere. To search inside files instead, choose “File contents (Spotlight)”."))
                 .font(.callout).foregroundStyle(.secondary)
             HStack {
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button(L("Done")) { dismiss() }.keyboardShortcut(.defaultAction)
             }
         }
         .padding(22)
@@ -270,29 +275,29 @@ struct AccessSteps: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Image(systemName: "hand.raised.fill").foregroundStyle(Color.accentColor)
-                Text("Give search access to your files").font(.title3.bold())
+                Text(L("Give search access to your files")).font(.title3.bold())
             }
-            step(1, "Allow Full Disk Access", badge: "Recommended",
-                 "So search can see every file, and macOS stops asking about each folder.") {
+            step(1, L("Allow Full Disk Access"), badge: L("Recommended"),
+                 L("So search can see every file, and macOS stops asking about each folder.")) {
                 HStack(spacing: 10) {
                     if allowed {
-                        Label("Allowed", systemImage: "checkmark.circle.fill")
+                        Label(L("Allowed"), systemImage: "checkmark.circle.fill")
                             .foregroundStyle(.green).font(.headline)
                     } else {
-                        Button("Open Full Disk Access Settings") { AppModel.openFullDiskAccessSettings() }
+                        Button(L("Open Full Disk Access Settings")) { AppModel.openFullDiskAccessSettings() }
                             .buttonStyle(.borderedProminent)
                             .keyboardShortcut(.defaultAction)
-                        Label("Not allowed yet", systemImage: "lock.fill").foregroundStyle(.orange)
+                        Label(L("Not allowed yet"), systemImage: "lock.fill").foregroundStyle(.orange)
                     }
                 }
                 if !allowed {
-                    Text("In the list, turn on Mac File Explorer. If it isn't there, click +, then choose it in Applications. Then come back to this window. If it still says “Not allowed yet”, quit and reopen Mac File Explorer.")
+                    Text(L("In the list, turn on Mac File Explorer. If it isn't there, click +, then choose it in Applications. Then come back to this window. If it still says “Not allowed yet”, quit and reopen Mac File Explorer."))
                         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            step(2, "Or answer the folder questions", badge: nil,
-                 allowed ? "Not needed: Full Disk Access covers every folder."
-                         : "Without Full Disk Access, macOS asks about Desktop, Documents, Downloads and cloud folders such as iCloud Drive after you continue. Click Allow for each, or those folders can't be searched.") {
+            step(2, L("Or answer the folder questions"), badge: nil,
+                 allowed ? L("Not needed: Full Disk Access covers every folder.")
+                         : L("Without Full Disk Access, macOS asks about Desktop, Documents, Downloads and cloud folders such as iCloud Drive after you continue. Click Allow for each, or those folders can't be searched.")) {
                 EmptyView()
             }
             .opacity(allowed ? 0.6 : 1)
@@ -333,28 +338,37 @@ struct OnboardingView: View {
     var body: some View {
         let allowed = app.hasFullDiskAccess
         VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 12) {
+            HStack {
+                Spacer()
+                LanguagePicker()
+                    .fixedSize()
+                    .help(L("Optional. The app restarts in the language you pick."))
+            }
+            .padding(.bottom, -8)
+            HStack(alignment: .top, spacing: 12) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 56, height: 56)
                 VStack(alignment: .leading) {
-                    Text("Welcome to Mac File Explorer").font(.title.bold())
-                    Text("Find any file on this Mac as you type, and see the folder it's in.").foregroundStyle(.secondary)
+                    Text(L("Welcome to Mac File Explorer")).font(.title.bold())
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(L("Find any file on this Mac as you type, and see the folder it's in.")).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
             AccessSteps(allowed: allowed)
 
-            point("lock.shield", "Your data stays here",
-                  "The list of file names is saved encrypted on this Mac, with the key in your Keychain. The app makes no network connections.")
+            point("lock.shield", L("Your data stays here"),
+                  L("The list of file names is saved encrypted on this Mac, with the key in your Keychain. The app makes no network connections."))
 
             HStack {
                 Spacer()
                 if allowed {
-                    Button("Get Started") { onDone() }
+                    Button(L("Get Started")) { onDone() }
                         .keyboardShortcut(.defaultAction)
                         .buttonStyle(.borderedProminent)
                         .controlSize(.large)
                 } else {
-                    Button("Continue Without Full Disk Access") { onDone() }
+                    Button(L("Continue Without Full Disk Access")) { onDone() }
                         .controlSize(.large)
                 }
             }

@@ -37,8 +37,10 @@ final class FileOperationCenter {
     func transfer(_ urls: [URL], to folder: URL, move: Bool, undo: UndoManager?, done: (([URL]) -> Void)? = nil) {
         let sources = urls.map(\.standardizedFileURL)
         guard !sources.isEmpty else { return }
-        let verb = move ? "Moving" : "Copying"
-        let job = Job(title: "\(verb) \(Format.items(sources.count)) to “\(FileItem.displayName(folder))”")
+        let n = sources.count, to = FileItem.displayName(folder)
+        let job = Job(title: move
+            ? Lp("Moving %@ item to “%@”", "Moving %@ items to “%@”", n, Format.count(n), to)
+            : Lp("Copying %@ item to “%@”", "Copying %@ items to “%@”", n, Format.count(n), to))
         jobs.append(job)
         let dest = folder.standardizedFileURL
         let index = AppModel.shared.indexService.index
@@ -59,7 +61,7 @@ final class FileOperationCenter {
                 return lstat(a.path, &x) == 0 && stat(b.path, &y) == 0 && x.st_dev == y.st_dev
             }
             let needsCopy = sources.map { !move || !sameDrive($0, dest) }
-            Self.progress(job, 0, "Getting ready…")
+            Self.progress(job, 0, L("Getting ready…"))
             var total: UInt64 = 0
             for (src, copy) in zip(sources, needsCopy) where copy {
                 total &+= FileCopier.totalSize(of: src.path, index: index, cancel: job.flag)
@@ -95,11 +97,11 @@ final class FileOperationCenter {
                     if move { continue }  // already here
                     target = FileActions.uniqueURL(for: target, copySuffix: true)
                 } else if FileIdentity.isInside(dest, src, followInner: true) {
-                    errors.append("“\(shown)” can't be put inside itself.")
+                    errors.append(L("“%@” can't be put inside itself.", shown))
                     continue
                 } else if FileIdentity.exists(target) {
                     if FileIdentity.isInside(src, target, followInner: false) {
-                        errors.append("“\(shown)” is inside the “\(FileItem.visible(target.lastPathComponent))” it would replace, so it was left where it is.")
+                        errors.append(L("“%@” is inside the “%@” it would replace, so it was left where it is.", shown, FileItem.visible(target.lastPathComponent)))
                         continue
                     }
                     var choice = applyToAll
@@ -154,25 +156,25 @@ final class FileOperationCenter {
                         // A move to another drive: remove the original only if
                         // every file arrived.
                         if partial {
-                            errors.append("“\(shown)”: some files inside couldn't be moved, so the original was kept.")
+                            errors.append(L("“%@”: some files inside couldn't be moved, so the original was kept.", shown))
                             continue
                         }
                         do {
                             try fm.removeItem(at: src)
                         } catch {
-                            errors.append("“\(shown)” was copied, but the original couldn't be removed: \(FileActions.explain(error))")
+                            errors.append(L("“%@” was copied, but the original couldn't be removed: %@", shown, FileActions.explain(error)))
                             continue
                         }
                     }
                     if !move, case .copied(true) = placement {
-                        errors.append("“\(shown)”: some files inside couldn't be copied.")
+                        errors.append(L("“%@”: some files inside couldn't be copied.", shown))
                     }
                     results.append((src, final))
                 } catch {
-                    errors.append("“\(shown)”: \(FileActions.explain(error))")
+                    errors.append(L("“%@”: %@", shown, FileActions.explain(error)))
                 }
             }
-            let skipped = copier.skipped.map { "\(FileItem.visible(($0.path as NSString).abbreviatingWithTildeInPath)): \($0.reason)" }
+            let skipped = copier.skipped.map { L("%@: %@", FileItem.visible(($0.path as NSString).abbreviatingWithTildeInPath), $0.reason) }
 
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
@@ -218,7 +220,7 @@ final class FileOperationCenter {
             MainActor.assumeIsolated {
                 job.totalBytes = total
                 job.started = Date()
-                job.detail = total > 0 ? "0 KB of \(Format.size(Int64(clamping: total)))" : ""
+                job.detail = total > 0 ? L("%@ of %@", Format.size(0), Format.size(Int64(clamping: total))) : ""
                 AppModel.shared.operations.tick += 1
             }
         }
@@ -231,13 +233,13 @@ final class FileOperationCenter {
                 job.doneBytes = done
                 guard total > 0 else { return }
                 job.fraction = min(1, Double(done) / Double(total))
-                var parts = ["\(Format.size(Int64(clamping: done))) of \(Format.size(Int64(clamping: total)))"]
+                var parts = [L("%@ of %@", Format.size(Int64(clamping: done)), Format.size(Int64(clamping: total)))]
                 let elapsed = Date().timeIntervalSince(job.started)
                 if elapsed > 1, done > 0 {
                     let speed = Double(done) / elapsed
-                    parts.append("\(Format.size(Int64(speed)))/s")
+                    parts.append(L("%@/s", Format.size(Int64(speed))))
                     let left = Double(total &- min(done, total)) / speed
-                    if left >= 1, let t = remainingFormatter.string(from: left) { parts.append("about \(t) left") }
+                    if left >= 1, let t = remainingFormatter.string(from: left) { parts.append(L("about %@ left", t)) }
                 }
                 job.detail = parts.joined(separator: " · ")
                 AppModel.shared.operations.tick += 1
@@ -250,6 +252,9 @@ final class FileOperationCenter {
 
     private static let remainingFormatter: DateComponentsFormatter = {
         let f = DateComponentsFormatter()
+        var cal = Calendar.current
+        cal.locale = Loc.locale
+        f.calendar = cal
         f.allowedUnits = [.hour, .minute, .second]
         f.unitsStyle = .abbreviated
         f.maximumUnitCount = 2
@@ -271,12 +276,12 @@ final class FileOperationCenter {
         }
         #endif
         let alert = NSAlert()
-        alert.messageText = "Some items couldn't be \(move ? "moved" : "copied")."
+        alert.messageText = move ? L("Some items couldn't be moved.") : L("Some items couldn't be copied.")
         var info = problems.prefix(8).joined(separator: "\n")
-        if problems.count > 8 { info += "\n…and \(problems.count - 8) more." }
+        if problems.count > 8 { info += "\n" + L("…and %@ more.", Format.count(problems.count - 8)) }
         alert.informativeText = info
-        alert.addButton(withTitle: "OK")
-        alert.addButton(withTitle: "Copy List")
+        alert.addButton(withTitle: L("OK"))
+        alert.addButton(withTitle: L("Copy List"))
         if alert.runModal() == .alertSecondButtonReturn {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(problems.joined(separator: "\n"), forType: .string)
@@ -288,24 +293,22 @@ final class FileOperationCenter {
     static func askConflict(source: URL, existing: URL, folder: URL) -> (ConflictChoice, Bool) {
         func describe(_ url: URL) -> String {
             let v = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey, .isDirectoryKey])
-            let what = v?.isDirectory == true ? "folder" : Format.size(Int64(v?.fileSize ?? 0))
-            return "\(what), modified \(Format.date(v?.contentModificationDate))"
+            let date = Format.date(v?.contentModificationDate)
+            return v?.isDirectory == true ? L("folder, modified %@", date)
+                : L("%@, modified %@", Format.size(Int64(v?.fileSize ?? 0)), date)
         }
         let alert = NSAlert()
-        alert.messageText = "“\(FileItem.visible(existing.lastPathComponent))” already exists in “\(FileItem.visible(FileItem.displayName(folder)))”."
-        alert.informativeText = """
-            Already there: \(describe(existing))
-            New one: \(describe(source))
-
-            Replace moves the one already there to the Trash.
-            """
-        alert.addButton(withTitle: "Keep Both")
-        let replace = alert.addButton(withTitle: "Replace")
+        alert.messageText = L("“%@” already exists in “%@”.", FileItem.visible(existing.lastPathComponent),
+                              FileItem.visible(FileItem.displayName(folder)))
+        alert.informativeText = L("Already there: %@\nNew one: %@\n\nReplace moves the one already there to the Trash.",
+                                  describe(existing), describe(source))
+        alert.addButton(withTitle: L("Keep Both"))
+        let replace = alert.addButton(withTitle: L("Replace"))
         replace.hasDestructiveAction = true
-        alert.addButton(withTitle: "Skip")
-        alert.addButton(withTitle: "Stop")
+        alert.addButton(withTitle: L("Skip"))
+        alert.addButton(withTitle: L("Stop"))
         alert.showsSuppressionButton = true
-        alert.suppressionButton?.title = "Do this for all remaining conflicts"
+        alert.suppressionButton?.title = L("Do this for all remaining conflicts")
         let r = alert.runModal()
         let all = alert.suppressionButton?.state == .on
         switch r {
@@ -333,10 +336,10 @@ enum FileActions {
         let base = ext.isEmpty ? url.lastPathComponent : (url.lastPathComponent as NSString).deletingPathExtension
         func make(_ name: String) -> URL { dir.appendingPathComponent(ext.isEmpty ? name : "\(name).\(ext)") }
         if copySuffix {
-            var candidate = make("\(base) - Copy")
+            var candidate = make(L("%@ - Copy", base))
             var n = 2
             while fm.fileExists(atPath: candidate.path) {
-                candidate = make("\(base) - Copy (\(n))")
+                candidate = make(L("%@ - Copy (%@)", base, "\(n)"))
                 n += 1
             }
             return candidate
@@ -353,7 +356,7 @@ enum FileActions {
     nonisolated static func explain(_ error: Error) -> String {
         let ns = error as NSError
         if ns.domain == NSCocoaErrorDomain && (ns.code == NSFileWriteNoPermissionError || ns.code == NSFileReadNoPermissionError) {
-            return "You don't have permission."
+            return L("You don't have permission.")
         }
         return ns.localizedDescription
     }
@@ -369,24 +372,24 @@ enum FileActions {
 
     static func newFolder(in model: ExplorerModel) {
         guard let dir = model.targetFolder else { return }
-        let url = uniqueURL(for: dir.appendingPathComponent("New folder"), copySuffix: false)
+        let url = uniqueURL(for: dir.appendingPathComponent(L("New folder|file name")), copySuffix: false)
         do {
             try fm.createDirectory(at: url, withIntermediateDirectories: false)
-            registerCreateUndo(url, name: "New Folder", undo: model.undoManager)
+            registerCreateUndo(url, name: L("New Folder|undo"), undo: model.undoManager)
             model.reload(select: [url], rename: url)
         } catch {
-            alert("Couldn't create a folder here.", info: explain(error))
+            alert(L("Couldn't create a folder here."), info: explain(error))
         }
     }
 
     static func newTextDocument(in model: ExplorerModel) {
         guard let dir = model.targetFolder else { return }
-        let url = uniqueURL(for: dir.appendingPathComponent("New Text Document.txt"), copySuffix: false)
+        let url = uniqueURL(for: dir.appendingPathComponent(L("New Text Document|file name") + ".txt"), copySuffix: false)
         guard fm.createFile(atPath: url.path, contents: Data()) else {
-            alert("Couldn't create a file here.")
+            alert(L("Couldn't create a file here."))
             return
         }
-        registerCreateUndo(url, name: "New Text Document", undo: model.undoManager)
+        registerCreateUndo(url, name: L("New Text Document|undo"), undo: model.undoManager)
         model.reload(select: [url], rename: url)
     }
 
@@ -406,7 +409,7 @@ enum FileActions {
         let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name != url.lastPathComponent else { return .unchanged }
         guard !name.contains("/"), name != ".", name != ".." else {
-            alert("A file name can't contain “/”.")
+            alert(L("A file name can't contain “/”."))
             return .editAgain
         }
         let target = url.deletingLastPathComponent().appendingPathComponent(name)
@@ -415,15 +418,16 @@ enum FileActions {
         fm.fileExists(atPath: url.path, isDirectory: &isDir)
         if !isDir.boolValue, !oldExt.isEmpty, oldExt.lowercased() != newExt.lowercased() {
             let a = NSAlert()
-            a.messageText = "Change the extension from “.\(oldExt)” to “\(newExt.isEmpty ? "(none)" : "." + newExt)”?"
-            a.informativeText = "If you change a file name extension, the file might open in a different app or become unusable."
-            a.addButton(withTitle: "Change")
-            a.addButton(withTitle: "Cancel")
+            a.messageText = newExt.isEmpty ? L("Remove the extension “.%@”?", oldExt)
+                : L("Change the extension from “.%@” to “.%@”?", oldExt, newExt)
+            a.informativeText = L("If you change a file name extension, the file might open in a different app or become unusable.")
+            a.addButton(withTitle: L("Change"))
+            a.addButton(withTitle: L("Cancel"))
             if a.runModal() != .alertFirstButtonReturn { return .editAgain }
         }
         if fm.fileExists(atPath: target.path) && target.path.lowercased() != url.path.lowercased() {
-            alert("There is already an item named “\(FileItem.visible(name))” in this folder.",
-                  info: "Choose a different name.")
+            alert(L("There is already an item named “%@” in this folder.", FileItem.visible(name)),
+                  info: L("Choose a different name."))
             return .editAgain
         }
         do {
@@ -432,7 +436,7 @@ enum FileActions {
             if !model.isSearching { model.reload(select: [target], rename: thenRename) }
             return .renamed(target)
         } catch {
-            alert("Couldn't rename “\(FileItem.visible(url.lastPathComponent))”.", info: explain(error))
+            alert(L("Couldn't rename “%@”.", FileItem.visible(url.lastPathComponent)), info: explain(error))
             return .editAgain
         }
     }
@@ -456,12 +460,12 @@ enum FileActions {
         // Search results can come from anywhere on the Mac, so ask first.
         if urls.count >= 20 || (model.isSearching && urls.count > 1) {
             let a = NSAlert()
-            a.messageText = "Move \(Format.items(urls.count)) to the Trash?"
+            a.messageText = Lp("Move %@ item to the Trash?", "Move %@ items to the Trash?", urls.count, Format.count(urls.count))
             a.informativeText = model.isSearching
-                ? "These are search results, so they may be in many different folders."
-                : "You can undo this, or take them back out of the Trash."
-            a.addButton(withTitle: "Move to Trash")
-            a.addButton(withTitle: "Cancel")
+                ? L("These are search results, so they may be in many different folders.")
+                : L("You can undo this, or take them back out of the Trash.")
+            a.addButton(withTitle: L("Move to Trash"))
+            a.addButton(withTitle: L("Cancel"))
             guard a.runModal() == .alertFirstButtonReturn else { return }
         }
         var moved: [(URL, URL)] = []
@@ -472,7 +476,7 @@ enum FileActions {
                 try fm.trashItem(at: url, resultingItemURL: &out)
                 if let o = out as URL? { moved.append((url, o)) }
             } catch {
-                failed.append("“\(url.lastPathComponent)”: \(explain(error))")
+                failed.append(L("“%@”: %@", FileItem.visible(url.lastPathComponent), explain(error)))
             }
         }
         if !moved.isEmpty {
@@ -485,9 +489,9 @@ enum FileActions {
                     model.refresh()
                 }
             }
-            undo?.setActionName("Move to Trash")
+            undo?.setActionName(L("Move to Trash|undo"))
         }
-        if !failed.isEmpty { alert("Some items couldn't be moved to the Trash.", info: failed.joined(separator: "\n")) }
+        if !failed.isEmpty { alert(L("Some items couldn't be moved to the Trash."), info: failed.joined(separator: "\n")) }
         model.refresh()
     }
 
@@ -497,21 +501,21 @@ enum FileActions {
         let a = NSAlert()
         a.alertStyle = .critical
         a.messageText = urls.count == 1
-            ? "Permanently delete “\(FileItem.visible(urls[0].lastPathComponent))”?"
-            : "Permanently delete these \(urls.count) items?"
-        a.informativeText = "This can't be undone. The items won't go to the Trash."
-        let delete = a.addButton(withTitle: "Delete")
+            ? L("Permanently delete “%@”?", FileItem.visible(urls[0].lastPathComponent))
+            : L("Permanently delete these %@ items?", Format.count(urls.count))
+        a.informativeText = L("This can't be undone. The items won't go to the Trash.")
+        let delete = a.addButton(withTitle: L("Delete"))
         delete.hasDestructiveAction = true
-        let cancel = a.addButton(withTitle: "Cancel")
+        let cancel = a.addButton(withTitle: L("Cancel"))
         // Return means Cancel here; deleting takes a click.
         delete.keyEquivalent = ""
         cancel.keyEquivalent = "\r"
         guard a.runModal() == .alertFirstButtonReturn else { return }
         var failed: [String] = []
         for url in urls {
-            do { try fm.removeItem(at: url) } catch { failed.append("“\(url.lastPathComponent)”: \(explain(error))") }
+            do { try fm.removeItem(at: url) } catch { failed.append(L("“%@”: %@", FileItem.visible(url.lastPathComponent), explain(error))) }
         }
-        if !failed.isEmpty { alert("Some items couldn't be deleted.", info: failed.joined(separator: "\n")) }
+        if !failed.isEmpty { alert(L("Some items couldn't be deleted."), info: failed.joined(separator: "\n")) }
         model.refresh()
     }
 
@@ -564,7 +568,7 @@ enum FileActions {
                 registerRenameUndo(from: to, to: from, undo: undo)
             }
         }
-        undo?.setActionName("Rename")
+        undo?.setActionName(L("Rename|undo"))
     }
 
     /// `restoring` lists items that Replace sent to the Trash; undo puts
@@ -578,7 +582,7 @@ enum FileActions {
                 if restoring.isEmpty { registerMoveUndo(pairs.map { (from: $0.to, to: $0.from) }, undo: undo) }
             }
         }
-        undo?.setActionName("Move")
+        undo?.setActionName(L("Move|undo"))
     }
 
     static func registerCopyUndo(_ created: [URL], restoring: [(original: URL, trashed: URL)] = [], undo: UndoManager?) {
@@ -586,7 +590,7 @@ enum FileActions {
             for u in created { try? FileManager.default.trashItem(at: u, resultingItemURL: nil) }
             for r in restoring { try? FileManager.default.moveItem(at: r.trashed, to: r.original) }
         }
-        undo?.setActionName("Copy")
+        undo?.setActionName(L("Copy|undo"))
     }
 
     static func registerCreateUndo(_ url: URL, name: String, undo: UndoManager?) {
@@ -606,16 +610,16 @@ enum FileActions {
         guard let first = items.first else { return }
         let gone = items.filter { !FileIdentity.exists($0) }
         guard gone.isEmpty else {
-            alert("Some items no longer exist.", info: gone.prefix(8).map { FileItem.visible($0.lastPathComponent) }.joined(separator: "\n"))
+            alert(L("Some items no longer exist."), info: gone.prefix(8).map { FileItem.visible($0.lastPathComponent) }.joined(separator: "\n"))
             return
         }
         let dir = first.deletingLastPathComponent()
         let oneFolder = Set(items.map { $0.deletingLastPathComponent().path }).count == 1
-        let name = items.count == 1 ? "\(first.lastPathComponent).zip" : "Archive.zip"
+        let name = items.count == 1 ? "\(first.lastPathComponent).zip" : L("Archive|file name") + ".zip"
         let dest = uniqueURL(for: dir.appendingPathComponent(name), copySuffix: false)
         let removePartial: @Sendable () -> Void = { try? FileManager.default.removeItem(at: dest) }
         let finish: @MainActor (Bool, String) -> Void = { ok, output in
-            if ok { model.reload(select: [dest]) } else if !output.isEmpty { alert("Couldn't compress.", info: output) }
+            if ok { model.reload(select: [dest]) } else if !output.isEmpty { alert(L("Couldn't compress."), info: output) }
         }
 
         if items.count == 1 {
@@ -623,17 +627,17 @@ enum FileActions {
             // on its own, without the name of the folder it was in.
             let keepParent = FileItem.isDirectory(first) ? ["--keepParent"] : []
             run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc"] + keepParent + [first.path, dest.path],
-                in: dir, title: "Compressing…", onFailure: removePartial, done: finish)
+                in: dir, title: L("Compressing…"), onFailure: removePartial, done: finish)
         } else if oneFolder {
             // "./" keeps a file name that starts with "-" from being read as an option.
             run("/usr/bin/zip", ["-r", "-y", "-q", dest.path] + items.map { "./" + $0.lastPathComponent },
-                in: dir, title: "Compressing…", onFailure: removePartial, done: finish)
+                in: dir, title: L("Compressing…"), onFailure: removePartial, done: finish)
         } else {
             // Copies in a temporary folder on the same disk (clones on APFS, so
             // they take no extra space), then archive that folder's contents.
             guard let stage = try? FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask,
                                                            appropriateFor: dest, create: true) else {
-                alert("Couldn't prepare the archive.")
+                alert(L("Couldn't prepare the archive."))
                 return
             }
             let gather: @Sendable () throws -> Void = {
@@ -643,7 +647,7 @@ enum FileActions {
                 }
             }
             run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", stage.path, dest.path], in: stage,
-                title: "Compressing…", prepare: gather, onFailure: removePartial,
+                title: L("Compressing…"), prepare: gather, onFailure: removePartial,
                 cleanup: { try? FileManager.default.removeItem(at: stage) }, done: finish)
         }
     }
@@ -659,15 +663,15 @@ enum FileActions {
         }
         let dest = uniqueURL(for: dir.appendingPathComponent(base), copySuffix: false)
         do { try fm.createDirectory(at: dest, withIntermediateDirectories: false) } catch {
-            alert("Couldn't create “\(FileItem.visible(dest.lastPathComponent))”.", info: explain(error))
+            alert(L("Couldn't create “%@”.", FileItem.visible(dest.lastPathComponent)), info: explain(error))
             return
         }
         let isZip = url.pathExtension.lowercased() == "zip"
         let tool = isZip ? "/usr/bin/ditto" : "/usr/bin/tar"
         let args = isZip ? ["-x", "-k", url.path, dest.path] : ["-x", "-f", url.path, "-C", dest.path]
-        run(tool, args, in: dir, title: "Extracting…", onFailure: { try? FileManager.default.removeItem(at: dest) }) { ok, output in
+        run(tool, args, in: dir, title: L("Extracting…"), onFailure: { try? FileManager.default.removeItem(at: dest) }) { ok, output in
             if ok { model.navigate(to: dest) } else if !output.isEmpty {
-                alert("Couldn't extract “\(FileItem.visible(url.lastPathComponent))”.", info: output)
+                alert(L("Couldn't extract “%@”.", FileItem.visible(url.lastPathComponent)), info: output)
             }
         }
     }
@@ -741,14 +745,14 @@ enum FileActions {
     static func makeAlias(_ urls: [URL], model: ExplorerModel) {
         var made: [URL] = []
         for url in urls {
-            let alias = uniqueURL(for: url.deletingLastPathComponent().appendingPathComponent("\(url.lastPathComponent) alias"),
+            let alias = uniqueURL(for: url.deletingLastPathComponent().appendingPathComponent(L("%@ alias", url.lastPathComponent)),
                                   copySuffix: false)
             do {
                 let data = try url.bookmarkData(options: .suitableForBookmarkFile, includingResourceValuesForKeys: nil, relativeTo: nil)
                 try URL.writeBookmarkData(data, to: alias)
                 made.append(alias)
             } catch {
-                alert("Couldn't make an alias of “\(url.lastPathComponent)”.", info: explain(error))
+                alert(L("Couldn't make an alias of “%@”.", FileItem.visible(url.lastPathComponent)), info: explain(error))
             }
         }
         if !made.isEmpty { model.reload(select: made) }
@@ -773,26 +777,26 @@ enum FileActions {
         let panel = NSOpenPanel()
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.allowedContentTypes = [.application]
-        panel.prompt = "Open"
-        panel.message = "Choose an app to open the selected items"
+        panel.prompt = L("Open")
+        panel.message = L("Choose an app to open the selected items")
         if panel.runModal() == .OK, let app = panel.url { open(urls, with: app) }
     }
 
     static func connectToServer() {
         let a = NSAlert()
-        a.messageText = "Connect to Server"
-        a.informativeText = "Enter a server address, for example smb://server/share or afp://server."
+        a.messageText = L("Connect to Server")
+        a.informativeText = L("Enter a server address, for example smb://server/share or afp://server.")
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
-        field.placeholderString = "smb://"
+        field.placeholderString = "smb://"  // not localized
         a.accessoryView = field
-        a.addButton(withTitle: "Connect")
-        a.addButton(withTitle: "Cancel")
+        a.addButton(withTitle: L("Connect"))
+        a.addButton(withTitle: L("Cancel"))
         a.window.initialFirstResponder = field
         guard a.runModal() == .alertFirstButtonReturn else { return }
         let text = field.stringValue.trimmingCharacters(in: .whitespaces)
         guard let url = URL(string: text), let scheme = url.scheme?.lowercased(),
               ["smb", "afp", "nfs", "vnc", "cifs"].contains(scheme) else {
-            alert("That isn't a server address.", info: "Use a form like smb://server/share.")
+            alert(L("That isn't a server address."), info: L("Use a form like smb://server/share."))
             return
         }
         NSWorkspace.shared.open(url)

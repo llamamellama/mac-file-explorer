@@ -62,7 +62,7 @@ case "search":
     }
     let idx = build()
     let (r, ms) = timeSearch(words.joined(separator: " "), opts, in: idx)
-    for w in r.warnings { print("warning: \(w)") }
+    for w in r.warnings { print("warning: \(w.english)") }
     for p in r.paths(limit: limit) { print(p) }
     print("— \(r.count) results in \(String(format: "%.1f", ms)) ms")
 

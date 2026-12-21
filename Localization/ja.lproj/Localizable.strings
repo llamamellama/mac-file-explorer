@@ -1,0 +1,1491 @@
+/* Japanese (日本語). Keys are the English text; see en.lproj for where each appears. */
+
+/* App.swift:178 */
+"This is a development build." = "これは開発ビルドです。";
+
+/* App.swift:178 */
+"You have version %@." = "お使いのバージョンは%@です。";
+
+/* App.swift:179 */
+"The newest version is on the project's Releases page on GitHub. Mac File Explorer doesn't check for you, because it makes no network connections.\n\nOpen the page in your browser?" = "最新バージョンは、GitHubにあるプロジェクトのリリースページで公開されています。Mac File Explorerはネットワークに一切接続しないため、新しいバージョンを自動では確認しません。\n\nブラウザでページを開きますか?";
+
+/* App.swift:180 */
+"Open Releases Page" = "リリースページを開く";
+
+/* App.swift:181, ExplorerModel.swift:410, ExplorerModel.swift:424, ExplorerModel.swift:638 */
+"Cancel" = "キャンセル";
+
+/* App.swift:193 */
+"Check for Updates…" = "アップデートを確認…";
+
+/* App.swift:196 */
+"New Tab" = "新規タブ";
+
+/* App.swift:198 */
+"Duplicate Tab" = "タブを複製";
+
+/* App.swift:201, FileOperations.swift:378 */
+"New Folder" = "新規フォルダ";
+
+/* App.swift:204, FileOperations.swift:387, FileOperations.swift:392 */
+"New Text Document" = "新規テキスト書類";
+
+/* App.swift:206, MenuBuilder.swift:34, SettingsView.swift:192 */
+"Duplicate" = "複製";
+
+/* App.swift:210, ExplorerModel.swift:409, FileOperations.swift:780, MenuBuilder.swift:14 */
+"Open" = "開く";
+
+/* App.swift:213, MenuBuilder.swift:28 */
+"Open File Location" = "ファイルの場所を開く";
+
+/* App.swift:216, ExplorerView.swift:558, MenuBuilder.swift:73, MenuBuilder.swift:109 */
+"Properties" = "プロパティ";
+
+/* App.swift:220, ExplorerView.swift:549, MenuBuilder.swift:48 */
+"Compress to ZIP File" = "ZIPファイルに圧縮";
+
+/* App.swift:222, FileOperations.swift:467, FileOperations.swift:492, MenuBuilder.swift:44 */
+"Move to Trash" = "ゴミ箱に入れる";
+
+/* App.swift:225, MenuBuilder.swift:45 */
+"Delete Permanently…" = "すぐに削除…";
+
+/* App.swift:229 */
+"Connect to Server…" = "サーバへ接続…";
+
+/* App.swift:235, ExplorerView.swift:548, MenuBuilder.swift:38, SidebarView.swift:174 */
+"Copy as Path" = "パス名をコピー";
+
+/* App.swift:238, ExplorerView.swift:545 */
+"Select None" = "選択解除";
+
+/* App.swift:240, ExplorerView.swift:546 */
+"Invert Selection" = "選択の切り替え";
+
+/* App.swift:242, FileOperations.swift:571, MenuBuilder.swift:42, SettingsView.swift:191 */
+"Rename" = "名称変更";
+
+/* App.swift:246 */
+"Find" = "検索";
+
+/* App.swift:248, ExplorerModel.swift:467 */
+"Search This Mac" = "このMacを検索";
+
+/* App.swift:261 */
+"Larger Icons" = "アイコンを大きく";
+
+/* App.swift:263 */
+"Smaller Icons" = "アイコンを小さく";
+
+/* App.swift:266, MenuBuilder.swift:113 */
+"Sort By" = "表示順序";
+
+/* App.swift:271, ExplorerView.swift:508, MenuBuilder.swift:134 */
+"Group By" = "グループ分け";
+
+/* App.swift:277 */
+"Hide Preview Pane" = "プレビューウインドウを非表示";
+
+/* App.swift:277 */
+"Show Preview Pane" = "プレビューウインドウを表示";
+
+/* App.swift:279 */
+"Hide Details Pane" = "詳細ウインドウを非表示";
+
+/* App.swift:279 */
+"Show Details Pane" = "詳細ウインドウを表示";
+
+/* App.swift:282 */
+"Hide Hidden Items" = "隠しファイルを非表示";
+
+/* App.swift:282 */
+"Show Hidden Items" = "隠しファイルを表示";
+
+/* App.swift:284 */
+"Hide File Name Extensions" = "ファイル名拡張子を非表示";
+
+/* App.swift:284 */
+"Show File Name Extensions" = "ファイル名拡張子を表示";
+
+/* App.swift:286, MenuBuilder.swift:88, SettingsView.swift:200 */
+"Refresh" = "最新の情報に更新";
+
+/* App.swift:291, SettingsView.swift:182 */
+"Go" = "移動";
+
+/* App.swift:292, SettingsView.swift:183 */
+"Back" = "戻る";
+
+/* App.swift:295, SettingsView.swift:183 */
+"Forward" = "進む";
+
+/* App.swift:298 */
+"Up" = "内包しているフォルダ";
+
+/* App.swift:302, ExplorerModel.swift:183, ExplorerView.swift:161, ExplorerView.swift:186 */
+"This Mac" = "このMac";
+
+/* App.swift:304, SettingsView.swift:37, SettingsView.swift:184 */
+"Home" = "ホーム";
+
+/* App.swift:306, SettingsView.swift:38 */
+"Desktop" = "デスクトップ";
+
+/* App.swift:308, SettingsView.swift:39 */
+"Documents" = "書類";
+
+/* App.swift:310, SettingsView.swift:40 */
+"Downloads" = "ダウンロード";
+
+/* App.swift:312 */
+"Applications" = "アプリケーション";
+
+/* App.swift:315 */
+"Go to Folder… (Address Bar)" = "フォルダへ移動…（アドレスバー）";
+
+/* App.swift:317 */
+"Go to Folder…" = "フォルダへ移動…";
+
+/* ExplorerModel.swift:109 */
+"Search: %@" = "“%@”の検索結果";
+
+/* ExplorerModel.swift:15 */
+"File and folder names" = "ファイル名とフォルダ名";
+
+/* ExplorerModel.swift:15 */
+"File contents (Spotlight)" = "ファイルの内容（Spotlight）";
+
+/* ExplorerModel.swift:379 */
+"“%@” can't be found. It may have been moved or deleted." = "“%@”が見つかりません。移動または削除された可能性があります。";
+
+/* ExplorerModel.swift:403 */
+"Program" = "プログラム";
+
+/* ExplorerModel.swift:406 */
+"“%@” is a program, not a document." = "“%@”は書類ではなく、プログラムです。";
+
+/* ExplorerModel.swift:407 */
+"Kind: %@\nIn: %@\n\nOpening it runs it. macOS won't check it first, because it wasn't downloaded. Open it only if you trust where it came from." = "種類: %@\n場所: %@\n\n開くと、このプログラムが実行されます。ダウンロードしたものではないため、macOSによる事前の確認は行われません。入手元が信頼できる場合にのみ開いてください。";
+
+/* ExplorerModel.swift:421 */
+"Open %@ item at once?" = "%@項目を一度に開きますか?";
+
+/* ExplorerModel.swift:421 */
+"Open %@ items at once?" = "%@項目を一度に開きますか?";
+
+/* ExplorerModel.swift:422 */
+"Each file opens in its app, and each folder in a new tab." = "ファイルはそれぞれ対応するアプリで、フォルダはそれぞれ新規タブで開きます。";
+
+/* ExplorerModel.swift:423 */
+"Open All" = "すべて開く";
+
+/* ExplorerModel.swift:466 */
+"Search %@" = "“%@”を検索";
+
+/* ExplorerModel.swift:494 */
+"The index is still being built. Results appear when it's ready." = "インデックスを作成中です。完了すると結果が表示されます。";
+
+/* ExplorerModel.swift:554 */
+"%@ result in %@ s" = "%@件の結果（%@秒）";
+
+/* ExplorerModel.swift:554 */
+"%@ results in %@ s" = "%@件の結果（%@秒）";
+
+/* ExplorerModel.swift:556 */
+"not grouped by folder past %@" = "%@件を超えるとフォルダでグループ分けされません";
+
+/* ExplorerModel.swift:579 */
+"%@ Spotlight result in %@ s" = "Spotlightの結果%@件（%@秒）";
+
+/* ExplorerModel.swift:579 */
+"%@ Spotlight results in %@ s" = "Spotlightの結果%@件（%@秒）";
+
+/* ExplorerModel.swift:631 */
+"Save this search" = "この検索を保存";
+
+/* ExplorerModel.swift:632 */
+"It appears under Saved Searches in the sidebar." = "サイドバーの“保存した検索”に表示されます。";
+
+/* ExplorerModel.swift:635, FileItem.swift:204, FileItem.swift:234, FileListController.swift:44 */
+"Name" = "名前";
+
+/* ExplorerModel.swift:637 */
+"Save" = "保存";
+
+/* ExplorerView.swift:152 */
+"Type a path, such as ~/Downloads or /Applications" = "パスを入力（例: ~/Downloads、/Applications）";
+
+/* ExplorerView.swift:205 */
+"Search results" = "検索結果";
+
+/* ExplorerView.swift:267 */
+"Show the folders inside" = "中にあるフォルダを表示";
+
+/* ExplorerView.swift:306 */
+"No folders inside" = "フォルダがありません";
+
+/* ExplorerView.swift:322 */
+"This week" = "今週";
+
+/* ExplorerView.swift:322, ListData.swift:187 */
+"Today" = "今日";
+
+/* ExplorerView.swift:322, ListData.swift:188 */
+"Yesterday" = "昨日";
+
+/* ExplorerView.swift:323, ListData.swift:194 */
+"Last month" = "先月";
+
+/* ExplorerView.swift:323, ListData.swift:191 */
+"Last week" = "先週";
+
+/* ExplorerView.swift:323 */
+"This month" = "今月";
+
+/* ExplorerView.swift:324 */
+"Last 7 days" = "過去7日間";
+
+/* ExplorerView.swift:324 */
+"Last year" = "昨年";
+
+/* ExplorerView.swift:324 */
+"This year" = "今年";
+
+/* ExplorerView.swift:325 */
+"Last 30 days" = "過去30日間";
+
+/* ExplorerView.swift:353 */
+"Clear the search (Esc)" = "検索をクリア（Esc）";
+
+/* ExplorerView.swift:381 */
+"Search in" = "検索範囲";
+
+/* ExplorerView.swift:382 */
+"This Mac (every file)" = "このMac（すべてのファイル）";
+
+/* ExplorerView.swift:383 */
+"Current folder and subfolders" = "現在のフォルダとサブフォルダ";
+
+/* ExplorerView.swift:386 */
+"Look at" = "検索対象";
+
+/* ExplorerView.swift:391 */
+"Match Case" = "大文字と小文字を区別";
+
+/* ExplorerView.swift:392 */
+"Match Inside Words" = "単語の途中も一致";
+
+/* ExplorerView.swift:393 */
+"Match Full Path" = "フルパスで一致";
+
+/* ExplorerView.swift:394 */
+"Include Hidden Files" = "隠しファイルを含める";
+
+/* ExplorerView.swift:395 */
+"Include System and Library Files" = "システムとライブラリのファイルを含める";
+
+/* ExplorerView.swift:397 */
+"Kind" = "種類";
+
+/* ExplorerView.swift:402, FileItem.swift:206, FileItem.swift:236, FileListController.swift:46 */
+"Date Modified" = "変更日";
+
+/* ExplorerView.swift:407, FileItem.swift:209, FileListController.swift:49 */
+"Date Created" = "作成日";
+
+/* ExplorerView.swift:412, ExplorerView.swift:833, FileItem.swift:208, FileItem.swift:237 */
+"Size" = "サイズ";
+
+/* ExplorerView.swift:413 */
+"Empty (0 KB)" = "空（0 KB）";
+
+/* ExplorerView.swift:413 */
+"Small (10 – 100 KB)" = "小（10～100 KB）";
+
+/* ExplorerView.swift:413 */
+"Tiny (0 – 10 KB)" = "極小（0～10 KB）";
+
+/* ExplorerView.swift:414 */
+"Large (1 – 16 MB)" = "大（1～16 MB）";
+
+/* ExplorerView.swift:414 */
+"Medium (100 KB – 1 MB)" = "中（100 KB～1 MB）";
+
+/* ExplorerView.swift:415 */
+"Gigantic (> 128 MB)" = "巨大（128 MB超）";
+
+/* ExplorerView.swift:415 */
+"Huge (16 – 128 MB)" = "特大（16～128 MB）";
+
+/* ExplorerView.swift:416 */
+"Over 1 GB" = "1 GB超";
+
+/* ExplorerView.swift:421 */
+"Recent Searches" = "最近の検索";
+
+/* ExplorerView.swift:426 */
+"Clear Recent Searches" = "最近の検索を消去";
+
+/* ExplorerView.swift:429 */
+"Save Search…" = "検索を保存…";
+
+/* ExplorerView.swift:432 */
+"Search Tips…" = "検索のヒント…";
+
+/* ExplorerView.swift:439 */
+"Search options and filters" = "検索オプションとフィルタ";
+
+/* ExplorerView.swift:454, FileItem.swift:84, FileItem.swift:112, FileItem.swift:205 */
+"Folder" = "フォルダ";
+
+/* ExplorerView.swift:455, MenuBuilder.swift:99 */
+"Text Document" = "テキスト書類";
+
+/* ExplorerView.swift:457, MenuBuilder.swift:95 */
+"New" = "新規作成";
+
+/* ExplorerView.swift:462 */
+"New folder (⇧⌘N) or text document" = "新規フォルダ（⇧⌘N）またはテキスト書類を作成";
+
+/* ExplorerView.swift:466 */
+"Cut (⌘X)" = "カット（⌘X）";
+
+/* ExplorerView.swift:467 */
+"Copy (⌘C)" = "コピー（⌘C）";
+
+/* ExplorerView.swift:468 */
+"Paste (⌘V)" = "ペースト（⌘V）";
+
+/* ExplorerView.swift:469 */
+"Rename (F2)" = "名称変更（F2）";
+
+/* ExplorerView.swift:475, ExplorerView.swift:477 */
+"Share" = "共有";
+
+/* ExplorerView.swift:479 */
+"Move to Trash (Delete)" = "ゴミ箱に入れる（Delete）";
+
+/* ExplorerView.swift:497, ExplorerView.swift:497, MenuBuilder.swift:123 */
+"Ascending" = "昇順";
+
+/* ExplorerView.swift:500, ExplorerView.swift:500, MenuBuilder.swift:125 */
+"Descending" = "降順";
+
+/* ExplorerView.swift:504 */
+"Group by Folder" = "フォルダでグループ分け";
+
+/* ExplorerView.swift:517 */
+"Sort" = "表示順序";
+
+/* ExplorerView.swift:530 */
+"Preview Pane" = "プレビューウインドウ";
+
+/* ExplorerView.swift:531 */
+"Details Pane" = "詳細ウインドウ";
+
+/* ExplorerView.swift:533 */
+"File Name Extensions" = "ファイル名拡張子";
+
+/* ExplorerView.swift:534 */
+"Hidden Items" = "隠しファイル";
+
+/* ExplorerView.swift:536, MenuBuilder.swift:77, SettingsView.swift:198 */
+"View" = "表示";
+
+/* ExplorerView.swift:542, SettingsView.swift:195 */
+"Undo" = "取り消す";
+
+/* ExplorerView.swift:544 */
+"Select All" = "すべてを選択";
+
+/* ExplorerView.swift:550, MenuBuilder.swift:52 */
+"Create Shortcut (Alias)" = "ショートカット（エイリアス）を作成";
+
+/* ExplorerView.swift:552, MenuBuilder.swift:70, MenuBuilder.swift:104, SidebarView.swift:175 */
+"Open in Terminal" = "“ターミナル”で開く";
+
+/* ExplorerView.swift:553 */
+"Pin Folder to Quick Access" = "フォルダをクイックアクセスにピン留め";
+
+/* ExplorerView.swift:553 */
+"Unpin Folder from Quick Access" = "クイックアクセスからフォルダのピン留めを外す";
+
+/* ExplorerView.swift:562 */
+"Options…" = "オプション…";
+
+/* ExplorerView.swift:569 */
+"More" = "その他";
+
+/* ExplorerView.swift:573 */
+"Details pane (⌥⇧P)" = "詳細ウインドウ（⌥⇧P）";
+
+/* ExplorerView.swift:576 */
+"Preview pane (⌥P)" = "プレビューウインドウ（⌥P）";
+
+/* ExplorerView.swift:614 */
+"%@ drive" = "%@個のドライブ";
+
+/* ExplorerView.swift:614 */
+"%@ drives" = "%@個のドライブ";
+
+/* ExplorerView.swift:616 */
+"%@ result" = "%@件の結果";
+
+/* ExplorerView.swift:616 */
+"%@ results" = "%@件の結果";
+
+/* ExplorerView.swift:622, ExplorerView.swift:803 */
+"%@ item selected" = "%@項目を選択";
+
+/* ExplorerView.swift:622, ExplorerView.swift:803 */
+"%@ items selected" = "%@項目を選択";
+
+/* ExplorerView.swift:639, FileOperations.swift:309 */
+"Stop" = "中止";
+
+/* ExplorerView.swift:645 */
+"Details (⌘6)" = "詳細（⌘6）";
+
+/* ExplorerView.swift:648 */
+"Large icons (⌘2)" = "大アイコン（⌘2）";
+
+/* ExplorerView.swift:670 */
+"Loading index…" = "インデックスを読み込み中…";
+
+/* ExplorerView.swift:673 */
+"Indexing… %@ item" = "インデックスを作成中…（%@項目）";
+
+/* ExplorerView.swift:673 */
+"Indexing… %@ items" = "インデックスを作成中…（%@項目）";
+
+/* ExplorerView.swift:676 */
+"Adding Desktop, Documents and Downloads…" = "デスクトップ、書類、ダウンロードを追加中…";
+
+/* ExplorerView.swift:680 */
+"%@ item indexed" = "%@項目をインデックス済み";
+
+/* ExplorerView.swift:680 */
+"%@ items indexed" = "%@項目をインデックス済み";
+
+/* ExplorerView.swift:683 */
+"Index error" = "インデックスエラー";
+
+/* ExplorerView.swift:687 */
+"Without Full Disk Access, some protected folders aren't searched." = "フルディスクアクセスがないため、保護された一部のフォルダは検索されません。";
+
+/* ExplorerView.swift:697 */
+"Search index. Click to open settings." = "検索インデックス。クリックすると設定が開きます。";
+
+/* ExplorerView.swift:698 */
+"macOS may be asking whether this app can see some folders." = "一部のフォルダへのアクセスを許可するかどうか、macOSが確認している可能性があります。";
+
+/* ExplorerView.swift:699 */
+"Built %@." = "作成日時: %@";
+
+/* ExplorerView.swift:700 */
+"Last change seen %@." = "最後に検出した変更: %@";
+
+/* ExplorerView.swift:720 */
+"Search can't see some of your files yet." = "一部のファイルがまだ検索対象になっていません。";
+
+/* ExplorerView.swift:721 */
+"Allow Full Disk Access, then come back here, so every file can be found." = "すべてのファイルを検索できるように、フルディスクアクセスを許可してからここに戻ってください。";
+
+/* ExplorerView.swift:725, SidebarView.swift:308 */
+"Allow Full Disk Access…" = "フルディスクアクセスを許可…";
+
+/* ExplorerView.swift:727 */
+"Not Now" = "今はしない";
+
+/* ExplorerView.swift:729 */
+"Don't Remind Me Again" = "今後は表示しない";
+
+/* ExplorerView.swift:735 */
+"More options" = "その他のオプション";
+
+/* ExplorerView.swift:758 */
+"Select a file to preview." = "プレビューするファイルを選択してください。";
+
+/* ExplorerView.swift:804 */
+"Total size" = "合計サイズ";
+
+/* ExplorerView.swift:809 */
+"Items" = "項目数";
+
+/* ExplorerView.swift:810, ExplorerView.swift:837, PropertiesView.swift:59, PropertiesView.swift:91 */
+"Location" = "場所";
+
+/* ExplorerView.swift:812 */
+"Select an item to see its details." = "項目を選択すると詳細が表示されます。";
+
+/* ExplorerView.swift:833, PropertiesView.swift:100 */
+"%@ (%@ bytes)" = "%@（%@バイト）";
+
+/* ExplorerView.swift:834 */
+"Date modified" = "変更日";
+
+/* ExplorerView.swift:835 */
+"Date created" = "作成日";
+
+/* ExplorerView.swift:846 */
+"Open the folder that holds this item" = "この項目があるフォルダを開く";
+
+/* ExplorerView.swift:849, FileListController.swift:640 */
+"This item no longer exists." = "この項目はもう存在しません。";
+
+/* ExplorerView.swift:96 */
+"Back (⌘[)" = "戻る（⌘[）";
+
+/* ExplorerView.swift:97 */
+"Forward (⌘])" = "進む（⌘]）";
+
+/* ExplorerView.swift:98 */
+"Up to the parent folder (⌘↑)" = "内包しているフォルダへ移動（⌘↑）";
+
+/* ExplorerView.swift:99 */
+"Refresh (⌘R)" = "最新の情報に更新（⌘R）";
+
+/* FileItem.swift:113 */
+"Symbolic link" = "シンボリックリンク";
+
+/* FileItem.swift:135 */
+"Extra Large Icons" = "特大アイコン";
+
+/* FileItem.swift:136 */
+"Large Icons" = "大アイコン";
+
+/* FileItem.swift:137 */
+"Medium Icons" = "中アイコン";
+
+/* FileItem.swift:138 */
+"Small Icons" = "小アイコン";
+
+/* FileItem.swift:139 */
+"List" = "一覧";
+
+/* FileItem.swift:140 */
+"Details" = "詳細";
+
+/* FileItem.swift:141 */
+"Tiles" = "並べて表示";
+
+/* FileItem.swift:142 */
+"Content" = "コンテンツ";
+
+/* FileItem.swift:203 */
+"Relevance" = "関連度";
+
+/* FileItem.swift:207, FileItem.swift:235, FileListController.swift:47 */
+"Type" = "種類";
+
+/* FileItem.swift:210, FileListController.swift:50 */
+"Extension" = "拡張子";
+
+/* FileItem.swift:233 */
+"(None)" = "（なし）";
+
+/* FileItem.swift:255 */
+"You don't have permission to open “%@”. macOS protects this folder. Allow Full Disk Access in System Settings to see it." = "“%@”を開くためのアクセス権がありません。このフォルダはmacOSによって保護されています。表示するには、“システム設定”でフルディスクアクセスを許可してください。";
+
+/* FileItem.swift:256 */
+"“%@” no longer exists." = "“%@”はもう存在しません。";
+
+/* FileItem.swift:298, Localization.swift:135 */
+"Document" = "書類";
+
+/* FileItem.swift:298 */
+"Package" = "パッケージ";
+
+/* FileItem.swift:299 */
+"Application" = "アプリケーション";
+
+/* FileItem.swift:301 */
+"%@ File" = "%@ファイル";
+
+/* FileItem.swift:350 */
+"Link" = "リンク";
+
+/* FileItem.swift:432 */
+"%@ KB" = "%@ KB";
+
+/* FileItem.swift:458 */
+"%@ item" = "%@項目";
+
+/* FileItem.swift:458 */
+"%@ items" = "%@項目";
+
+/* FileItem.swift:85 */
+"%@ (symbolic link)" = "%@（シンボリックリンク）";
+
+/* FileListController.swift:1159 */
+"Modified %@" = "変更日: %@";
+
+/* FileListController.swift:232 */
+"No items match your search." = "検索条件に一致する項目はありません。";
+
+/* FileListController.swift:232 */
+"Searching…" = "検索中…";
+
+/* FileListController.swift:234 */
+"This folder is empty." = "このフォルダは空です。";
+
+/* FileListController.swift:661 */
+"macOS hasn't let the app read all of this folder, so its full size is unknown. Allow Full Disk Access to see it." = "macOSによってこのフォルダの一部の読み出しが制限されているため、合計サイズがわかりません。正しいサイズを表示するには、フルディスクアクセスを許可してください。";
+
+/* FileOperations.swift:100 */
+"“%@” can't be put inside itself." = "“%@”をそれ自身の中に入れることはできません。";
+
+/* FileOperations.swift:104 */
+"“%@” is inside the “%@” it would replace, so it was left where it is." = "“%1$@”は置き換え先の“%2$@”の中にあるため、元の場所に残しました。";
+
+/* FileOperations.swift:159 */
+"“%@”: some files inside couldn't be moved, so the original was kept." = "“%@”: 中の一部のファイルを移動できなかったため、元の項目を残しました。";
+
+/* FileOperations.swift:165 */
+"“%@” was copied, but the original couldn't be removed: %@" = "“%1$@”はコピーされましたが、元の項目を削除できませんでした: %2$@";
+
+/* FileOperations.swift:170 */
+"“%@”: some files inside couldn't be copied." = "“%@”: 中の一部のファイルをコピーできませんでした。";
+
+/* FileOperations.swift:174, FileOperations.swift:479, FileOperations.swift:516 */
+"“%@”: %@" = "“%@”: %@";
+
+/* FileOperations.swift:177 */
+"%@: %@" = "%@: %@";
+
+/* FileOperations.swift:223, FileOperations.swift:236 */
+"%@ of %@" = "%2$@中%1$@";
+
+/* FileOperations.swift:240 */
+"%@/s" = "%@/秒";
+
+/* FileOperations.swift:242 */
+"about %@ left" = "残り約%@";
+
+/* FileOperations.swift:279 */
+"Some items couldn't be copied." = "一部の項目をコピーできませんでした。";
+
+/* FileOperations.swift:279 */
+"Some items couldn't be moved." = "一部の項目を移動できませんでした。";
+
+/* FileOperations.swift:281 */
+"…and %@ more." = "…ほか%@件";
+
+/* FileOperations.swift:283 */
+"OK" = "OK";
+
+/* FileOperations.swift:284 */
+"Copy List" = "リストをコピー";
+
+/* FileOperations.swift:297 */
+"folder, modified %@" = "フォルダ、変更日: %@";
+
+/* FileOperations.swift:298 */
+"%@, modified %@" = "%@、変更日: %@";
+
+/* FileOperations.swift:301 */
+"“%@” already exists in “%@”." = "“%2$@”には“%1$@”という名前の項目がすでにあります。";
+
+/* FileOperations.swift:303 */
+"Already there: %@\nNew one: %@\n\nReplace moves the one already there to the Trash." = "既存の項目: %@\n新しい項目: %@\n\n“置き換える”を選ぶと、既存の項目はゴミ箱に入ります。";
+
+/* FileOperations.swift:305 */
+"Keep Both" = "両方とも残す";
+
+/* FileOperations.swift:306 */
+"Replace" = "置き換える";
+
+/* FileOperations.swift:308 */
+"Skip" = "スキップ";
+
+/* FileOperations.swift:311 */
+"Do this for all remaining conflicts" = "残りのすべての同名項目に適用";
+
+/* FileOperations.swift:339 */
+"%@ - Copy" = "%@ - コピー";
+
+/* FileOperations.swift:342 */
+"%@ - Copy (%@)" = "%@ - コピー (%@)";
+
+/* FileOperations.swift:359 */
+"You don't have permission." = "アクセス権がありません。";
+
+/* FileOperations.swift:375, SettingsView.swift:193 */
+"New folder" = "新規フォルダ";
+
+/* FileOperations.swift:381 */
+"Couldn't create a folder here." = "ここにフォルダを作成できませんでした。";
+
+/* FileOperations.swift:389 */
+"Couldn't create a file here." = "ここにファイルを作成できませんでした。";
+
+/* FileOperations.swift:412 */
+"A file name can't contain “/”." = "ファイル名に“/”は使用できません。";
+
+/* FileOperations.swift:42 */
+"Moving %@ item to “%@”" = "%@項目を“%@”に移動中";
+
+/* FileOperations.swift:42 */
+"Moving %@ items to “%@”" = "%@項目を“%@”に移動中";
+
+/* FileOperations.swift:421 */
+"Remove the extension “.%@”?" = "拡張子“.%@”を削除してもよろしいですか?";
+
+/* FileOperations.swift:422 */
+"Change the extension from “.%@” to “.%@”?" = "拡張子を“.%@”から“.%@”に変更してもよろしいですか?";
+
+/* FileOperations.swift:423 */
+"If you change a file name extension, the file might open in a different app or become unusable." = "拡張子を変更すると、ファイルが別のアプリで開かれたり、使用できなくなったりする可能性があります。";
+
+/* FileOperations.swift:424 */
+"Change" = "変更";
+
+/* FileOperations.swift:429 */
+"There is already an item named “%@” in this folder." = "このフォルダには“%@”という名前の項目がすでにあります。";
+
+/* FileOperations.swift:43 */
+"Copying %@ item to “%@”" = "%@項目を“%@”にコピー中";
+
+/* FileOperations.swift:43 */
+"Copying %@ items to “%@”" = "%@項目を“%@”にコピー中";
+
+/* FileOperations.swift:430 */
+"Choose a different name." = "別の名前を選んでください。";
+
+/* FileOperations.swift:439 */
+"Couldn't rename “%@”." = "“%@”の名称を変更できませんでした。";
+
+/* FileOperations.swift:463 */
+"Move %@ item to the Trash?" = "%@項目をゴミ箱に入れますか?";
+
+/* FileOperations.swift:463 */
+"Move %@ items to the Trash?" = "%@項目をゴミ箱に入れますか?";
+
+/* FileOperations.swift:465 */
+"These are search results, so they may be in many different folders." = "これらは検索結果なので、さまざまなフォルダにある項目が含まれている可能性があります。";
+
+/* FileOperations.swift:466 */
+"You can undo this, or take them back out of the Trash." = "この操作は取り消すことも、ゴミ箱から戻すこともできます。";
+
+/* FileOperations.swift:494 */
+"Some items couldn't be moved to the Trash." = "一部の項目をゴミ箱に入れられませんでした。";
+
+/* FileOperations.swift:504 */
+"Permanently delete “%@”?" = "“%@”をすぐに削除しますか?";
+
+/* FileOperations.swift:505 */
+"Permanently delete these %@ items?" = "これら%@項目をすぐに削除しますか?";
+
+/* FileOperations.swift:506 */
+"This can't be undone. The items won't go to the Trash." = "この操作は取り消せません。項目はゴミ箱に入りません。";
+
+/* FileOperations.swift:507 */
+"Delete" = "削除";
+
+/* FileOperations.swift:518 */
+"Some items couldn't be deleted." = "一部の項目を削除できませんでした。";
+
+/* FileOperations.swift:593, MenuBuilder.swift:33 */
+"Copy" = "コピー";
+
+/* FileOperations.swift:613 */
+"Some items no longer exist." = "一部の項目はもう存在しません。";
+
+/* FileOperations.swift:618, Localization.swift:136 */
+"Archive" = "アーカイブ";
+
+/* FileOperations.swift:622 */
+"Couldn't compress." = "圧縮できませんでした。";
+
+/* FileOperations.swift:630, FileOperations.swift:634, FileOperations.swift:650 */
+"Compressing…" = "圧縮中…";
+
+/* FileOperations.swift:64 */
+"Getting ready…" = "準備中…";
+
+/* FileOperations.swift:640 */
+"Couldn't prepare the archive." = "アーカイブを準備できませんでした。";
+
+/* FileOperations.swift:666 */
+"Couldn't create “%@”." = "“%@”を作成できませんでした。";
+
+/* FileOperations.swift:672 */
+"Extracting…" = "展開中…";
+
+/* FileOperations.swift:674 */
+"Couldn't extract “%@”." = "“%@”を展開できませんでした。";
+
+/* FileOperations.swift:748 */
+"%@ alias" = "%@のエイリアス";
+
+/* FileOperations.swift:755 */
+"Couldn't make an alias of “%@”." = "“%@”のエイリアスを作成できませんでした。";
+
+/* FileOperations.swift:781 */
+"Choose an app to open the selected items" = "選択した項目を開くアプリを選んでください";
+
+/* FileOperations.swift:787 */
+"Connect to Server" = "サーバへ接続";
+
+/* FileOperations.swift:788 */
+"Enter a server address, for example smb://server/share or afp://server." = "サーバアドレスを入力してください（例: smb://server/share、afp://server）。";
+
+/* FileOperations.swift:792 */
+"Connect" = "接続";
+
+/* FileOperations.swift:799 */
+"That isn't a server address." = "サーバアドレスではありません。";
+
+/* FileOperations.swift:799 */
+"Use a form like smb://server/share." = "“smb://server/share”のような形式で入力してください。";
+
+/* GlobalShortcut.swift:15, SettingsView.swift:187 */
+"⌃⌥Space" = "⌃⌥スペース";
+
+/* GlobalShortcut.swift:16 */
+"⌥Space" = "⌥スペース";
+
+/* GlobalShortcut.swift:18 */
+"Off" = "オフ";
+
+/* ListData.swift:172, ListData.swift:178 */
+"Other" = "その他";
+
+/* ListData.swift:183 */
+"Unknown" = "不明";
+
+/* ListData.swift:186 */
+"In the future" = "未来の日付";
+
+/* ListData.swift:189 */
+"Earlier this week" = "今週";
+
+/* ListData.swift:192 */
+"Earlier this month" = "今月";
+
+/* ListData.swift:195 */
+"Earlier this year" = "今年";
+
+/* ListData.swift:196 */
+"A long time ago" = "かなり前";
+
+/* ListData.swift:198, SidebarView.swift:262 */
+"Folders" = "フォルダ";
+
+/* ListData.swift:201 */
+"Empty" = "空";
+
+/* ListData.swift:202 */
+"Tiny (0 – 16 KB)" = "極小（0～16 KB）";
+
+/* ListData.swift:203 */
+"Small (16 KB – 1 MB)" = "小（16 KB～1 MB）";
+
+/* ListData.swift:204 */
+"Medium (1 – 128 MB)" = "中（1～128 MB）";
+
+/* ListData.swift:205 */
+"Large (128 MB – 1 GB)" = "大（128 MB～1 GB）";
+
+/* ListData.swift:206 */
+"Huge (1 – 4 GB)" = "特大（1～4 GB）";
+
+/* ListData.swift:207 */
+"Gigantic (> 4 GB)" = "巨大（4 GB超）";
+
+/* Localization.swift:131 */
+"File" = "ファイル";
+
+/* Localization.swift:132 */
+"Image" = "画像";
+
+/* Localization.swift:133 */
+"Video" = "ビデオ";
+
+/* Localization.swift:134 */
+"Audio" = "オーディオ";
+
+/* Localization.swift:137 */
+"App" = "アプリ";
+
+/* Localization.swift:138 */
+"Code" = "コード";
+
+/* Localization.swift:139 */
+"PDF" = "PDF";
+
+/* Localization.swift:140 */
+"Text" = "テキスト";
+
+/* Localization.swift:149 */
+"ext: needs a value, such as ext:pdf" = "ext:の後に値を指定してください（例: ext:pdf）";
+
+/* Localization.swift:150 */
+"Unknown kind “%@”" = "不明な種類“%@”";
+
+/* Localization.swift:151 */
+"Can't read the size “%@”" = "サイズ“%@”を解釈できません";
+
+/* Localization.swift:152 */
+"Can't read the date “%@”" = "日付“%@”を解釈できません";
+
+/* Localization.swift:153 */
+"regex: needs a pattern" = "regex:の後にパターンを指定してください";
+
+/* Localization.swift:154 */
+"Can't read the pattern “%@”: %@" = "パターン“%@”を解釈できません: %@";
+
+/* Localization.swift:155 */
+"This search is too complex, so part of it was left out." = "検索条件が複雑すぎるため、一部を省略しました。";
+
+/* Localization.swift:156 */
+"The folder %@ is not in the index." = "フォルダ“%@”はインデックスに含まれていません。";
+
+/* Localization.swift:170 */
+"Language" = "言語";
+
+/* Localization.swift:175 */
+"Files are still being copied or moved." = "ファイルのコピーまたは移動がまだ完了していません。";
+
+/* Localization.swift:176 */
+"Change the language when they're done, because the app restarts to switch." = "言語を切り替えるとアプリが再起動するため、完了してから変更してください。";
+
+/* MenuBuilder.swift:146 */
+"Open With" = "このアプリケーションで開く";
+
+/* MenuBuilder.swift:159 */
+"%@ (default)" = "%@（デフォルト）";
+
+/* MenuBuilder.swift:169 */
+"Other…" = "その他…";
+
+/* MenuBuilder.swift:17, SidebarView.swift:166 */
+"Open in New Tab" = "新規タブで開く";
+
+/* MenuBuilder.swift:20, SidebarView.swift:167 */
+"Open in New Window" = "新規ウインドウで開く";
+
+/* MenuBuilder.swift:32 */
+"Cut" = "カット";
+
+/* MenuBuilder.swift:36 */
+"Paste into Folder" = "フォルダにペースト";
+
+/* MenuBuilder.swift:50 */
+"Extract All" = "すべて展開";
+
+/* MenuBuilder.swift:56, SidebarView.swift:170 */
+"Unpin from Quick Access" = "クイックアクセスからピン留めを外す";
+
+/* MenuBuilder.swift:60, MenuBuilder.swift:107, SidebarView.swift:172 */
+"Pin to Quick Access" = "クイックアクセスにピン留め";
+
+/* MenuBuilder.swift:72, MenuBuilder.swift:105, PropertiesView.swift:26, SidebarView.swift:176 */
+"Show in Finder" = "Finderに表示";
+
+/* MenuBuilder.swift:92 */
+"Paste" = "ペースト";
+
+/* PropertiesView.swift:122 */
+"No access" = "アクセス不可";
+
+/* PropertiesView.swift:122 */
+"Read & Write" = "読み/書き";
+
+/* PropertiesView.swift:122 */
+"Read only" = "読み出しのみ";
+
+/* PropertiesView.swift:124 */
+"%@   You (owner): %@ · Group: %@ · Everyone: %@" = "%@   自分（所有者）: %@ · グループ: %@ · 全員: %@";
+
+/* PropertiesView.swift:143 */
+"The Hidden attribute couldn't be changed." = "“隠しファイル”属性を変更できませんでした。";
+
+/* PropertiesView.swift:153 */
+"The Locked attribute couldn't be changed." = "“ロック”属性を変更できませんでした。";
+
+/* PropertiesView.swift:29, SettingsView.swift:259 */
+"Done" = "完了";
+
+/* PropertiesView.swift:61, PropertiesView.swift:93 */
+"Size on disk" = "ディスク上のサイズ";
+
+/* PropertiesView.swift:63, PropertiesView.swift:94 */
+"%@ file" = "%@個のファイル";
+
+/* PropertiesView.swift:63, PropertiesView.swift:94 */
+"%@ files" = "%@個のファイル";
+
+/* PropertiesView.swift:63, PropertiesView.swift:94 */
+"%@, %@" = "%@、%@";
+
+/* PropertiesView.swift:63, PropertiesView.swift:94 */
+"Contains" = "内容";
+
+/* PropertiesView.swift:64, PropertiesView.swift:95 */
+"%@ folder" = "%@個のフォルダ";
+
+/* PropertiesView.swift:64, PropertiesView.swift:95 */
+"%@ folders" = "%@個のフォルダ";
+
+/* PropertiesView.swift:67 */
+"Created" = "作成日";
+
+/* PropertiesView.swift:68 */
+"Modified" = "変更日";
+
+/* PropertiesView.swift:69 */
+"Accessed" = "最終アクセス日";
+
+/* PropertiesView.swift:72 */
+"Opens with" = "このアプリケーションで開く";
+
+/* PropertiesView.swift:74 */
+"Owner" = "所有者";
+
+/* PropertiesView.swift:75 */
+"Group" = "グループ";
+
+/* PropertiesView.swift:76 */
+"Permissions" = "アクセス権";
+
+/* PropertiesView.swift:78 */
+"Attributes" = "属性";
+
+/* PropertiesView.swift:80 */
+"Locked (read-only)" = "ロック（読み出し専用）";
+
+/* PropertiesView.swift:81 */
+"Hidden" = "隠しファイル";
+
+/* PropertiesView.swift:91 */
+"Various folders" = "複数のフォルダ";
+
+/* SettingsView.swift:100, SettingsView.swift:186, SettingsView.swift:187, SidebarView.swift:316 */
+"Search" = "検索";
+
+/* SettingsView.swift:101 */
+"Include hidden files in results" = "検索結果に隠しファイルを含める";
+
+/* SettingsView.swift:102 */
+"Include system and Library files in results" = "検索結果にシステムとライブラリのファイルを含める";
+
+/* SettingsView.swift:103 */
+"Match text inside words (“plan” also finds “explanation”)" = "単語の途中も一致（“plan”で“explanation”も見つかる）";
+
+/* SettingsView.swift:104 */
+"These are the defaults for new windows. Change them for one search from the filter menu in the search box." = "これらは新規ウインドウで使われるデフォルト設定です。検索ごとに変更するには、検索フィールドのフィルタメニューを使います。";
+
+/* SettingsView.swift:107 */
+"Folders not to index" = "インデックスに含めないフォルダ";
+
+/* SettingsView.swift:120 */
+"Privacy" = "プライバシー";
+
+/* SettingsView.swift:121 */
+"The index of file names stays on this Mac. It's saved encrypted (AES-256) with a key kept in your login Keychain, and only your user account can open its folder. Mac File Explorer makes no network connections." = "ファイル名のインデックスは、このMacの外に出ることはありません。インデックスはAES-256で暗号化して保存され、その暗号化キーはログインキーチェーンに保管されます。保存先のフォルダを開けるのは、あなたのユーザアカウントだけです。Mac File Explorerはネットワークに一切接続しません。";
+
+/* SettingsView.swift:13 */
+"General" = "一般";
+
+/* SettingsView.swift:139 */
+"Loading…" = "読み込み中…";
+
+/* SettingsView.swift:14 */
+"Search & Index" = "検索とインデックス";
+
+/* SettingsView.swift:140 */
+"Building… %@ item so far" = "作成中…（これまでに%@項目）";
+
+/* SettingsView.swift:140 */
+"Building… %@ items so far" = "作成中…（これまでに%@項目）";
+
+/* SettingsView.swift:141 */
+"Error: %@" = "エラー: %@";
+
+/* SettingsView.swift:144 */
+"adding protected folders" = "保護されたフォルダを追加中";
+
+/* SettingsView.swift:145 */
+"built %@" = "%@に作成";
+
+/* SettingsView.swift:146 */
+", " = "、";
+
+/* SettingsView.swift:147 */
+" (rebuilding)" = "（再作成中）";
+
+/* SettingsView.swift:15 */
+"Shortcuts" = "ショートカット";
+
+/* SettingsView.swift:157 */
+"Don't Index" = "除外";
+
+/* SettingsView.swift:158 */
+"Choose folders to leave out of the search index" = "検索インデックスから除外するフォルダを選んでください";
+
+/* SettingsView.swift:179 */
+"Windows and tabs" = "ウインドウとタブ";
+
+/* SettingsView.swift:180 */
+"Close tab" = "タブを閉じる";
+
+/* SettingsView.swift:180 */
+"New tab" = "新規タブ";
+
+/* SettingsView.swift:180 */
+"New window" = "新規ウインドウ";
+
+/* SettingsView.swift:180 */
+"Next tab" = "次のタブ";
+
+/* SettingsView.swift:180 */
+"⌃Tab" = "⌃Tab";
+
+/* SettingsView.swift:183 */
+"Up to parent folder" = "内包しているフォルダへ移動";
+
+/* SettingsView.swift:183 */
+"⌘[  or  mouse back button" = "⌘[  または  マウスの戻るボタン";
+
+/* SettingsView.swift:183 */
+"⌘]  or  mouse forward button" = "⌘]  または  マウスの進むボタン";
+
+/* SettingsView.swift:184 */
+"Go to folder" = "フォルダへ移動";
+
+/* SettingsView.swift:184 */
+"Type in the address bar" = "アドレスバーに入力";
+
+/* SettingsView.swift:187 */
+"Clear the search" = "検索をクリア";
+
+/* SettingsView.swift:187 */
+"Esc" = "Esc";
+
+/* SettingsView.swift:187 */
+"Search from any app (Settings › General)" = "どのアプリからでも検索（“設定”＞“一般”）";
+
+/* SettingsView.swift:187 */
+"⌘F  or  ⌘E" = "⌘F  または  ⌘E";
+
+/* SettingsView.swift:188 */
+"Open file location" = "ファイルの場所を開く";
+
+/* SettingsView.swift:190 */
+"Files" = "ファイル";
+
+/* SettingsView.swift:191 */
+"F2  or  ⇧⌘Return" = "F2  または  ⇧⌘Return";
+
+/* SettingsView.swift:191 */
+"Quick Look" = "クイックルック";
+
+/* SettingsView.swift:191 */
+"Return" = "Return";
+
+/* SettingsView.swift:191 */
+"Space" = "スペースバー";
+
+/* SettingsView.swift:192 */
+"Tab  /  ⇧Tab" = "Tab  /  ⇧Tab";
+
+/* SettingsView.swift:192 */
+"While renaming: save and rename the next or previous item" = "名称変更中: 確定して、次または前の項目の名称を変更";
+
+/* SettingsView.swift:194 */
+"Copy / cut / paste" = "コピー / カット / ペースト";
+
+/* SettingsView.swift:194 */
+"Delete  or  ⌘⌫" = "Delete  または  ⌘⌫";
+
+/* SettingsView.swift:195 */
+"Copy as path" = "パス名をコピー";
+
+/* SettingsView.swift:195 */
+"Delete permanently" = "すぐに削除";
+
+/* SettingsView.swift:195 */
+"⇧Delete  or  ⇧⌘⌫" = "⇧Delete  または  ⇧⌘⌫";
+
+/* SettingsView.swift:196 */
+"Select all" = "すべてを選択";
+
+/* SettingsView.swift:199 */
+"Bigger / smaller icons" = "アイコンを大きく / 小さく";
+
+/* SettingsView.swift:199 */
+"Extra large icons … Content" = "特大アイコン … コンテンツ";
+
+/* SettingsView.swift:200 */
+"Details pane" = "詳細ウインドウ";
+
+/* SettingsView.swift:200 */
+"Preview pane" = "プレビューウインドウ";
+
+/* SettingsView.swift:200 */
+"⌘R  or  F5" = "⌘R  または  F5";
+
+/* SettingsView.swift:224 */
+"Names with a word that starts with “report”, anywhere on this Mac" = "このMac全体から、“report”で始まる単語を含む名前を検索";
+
+/* SettingsView.swift:225 */
+"Both words, in any order" = "両方の単語を含む（順序は問わない）";
+
+/* SettingsView.swift:226 */
+"The exact phrase" = "フレーズに完全一致";
+
+/* SettingsView.swift:227 */
+"Either word (OR also works)" = "どちらかの単語を含む（ORも使用可）";
+
+/* SettingsView.swift:228 */
+"Parentheses group words" = "かっこで単語をグループ化";
+
+/* SettingsView.swift:229 */
+"Leave out names with “thumb” (or NOT, !)" = "“thumb”を含む名前を除外（NOT、!も使用可）";
+
+/* SettingsView.swift:230 */
+"Wildcards: * is any text, ? is one character" = "ワイルドカード: *は任意の文字列、?は任意の1文字";
+
+/* SettingsView.swift:231 */
+"By extension" = "拡張子で絞り込む";
+
+/* SettingsView.swift:232 */
+"By kind: folder, file, image, video, audio, document, archive, app, code, pdf, text" = "種類で絞り込む: folder、file、image、video、audio、document、archive、app、code、pdf、text";
+
+/* SettingsView.swift:233 */
+"By size: empty, tiny, small, medium, large, huge, gigantic" = "サイズで絞り込む: empty、tiny、small、medium、large、huge、gigantic";
+
+/* SettingsView.swift:234 */
+"By date modified, also dm:>2024-01-01 or ranges with .." = "変更日で絞り込む（dm:>2024-01-01のような指定や、“..”による範囲指定も可）";
+
+/* SettingsView.swift:235 */
+"By date created, with the same date words" = "作成日で絞り込む（日付の指定方法は変更日と同じ）";
+
+/* SettingsView.swift:236 */
+"Only inside a folder" = "特定のフォルダ内だけを検索";
+
+/* SettingsView.swift:237 */
+"A / matches the folder path, too" = "“/”を含めるとフォルダのパスにも一致";
+
+/* SettingsView.swift:238 */
+"Only folders, or only files" = "フォルダのみ、またはファイルのみ";
+
+/* SettingsView.swift:239 */
+"A pattern (regular expression) for the name" = "名前をパターン（正規表現）で検索";
+
+/* SettingsView.swift:244 */
+"Search tips" = "検索のヒント";
+
+/* SettingsView.swift:245 */
+"Search looks at the names of every file and folder on this Mac. Combine words and filters as you like." = "このMac上のすべてのファイルとフォルダの名前が検索対象です。単語とフィルタは自由に組み合わせられます。";
+
+/* SettingsView.swift:255 */
+"A word matches where a word in the name starts: “plan” finds “Site Plan.pdf” and “floorPlan”, not “explanation”. Capital letters and accents don't matter: “deja” finds “Déjà vu”. Turn on Match Inside Words in the filter menu to match anywhere. To search inside files instead, choose “File contents (Spotlight)”." = "入力した単語は、名前に含まれる単語の先頭と一致します。たとえば“plan”では“Site Plan.pdf”や“floorPlan”が見つかりますが、“explanation”は見つかりません。大文字と小文字、アクセント記号は区別しません（“deja”で“Déjà vu”も見つかります）。単語の途中でも一致させるには、フィルタメニューで“単語の途中も一致”をオンにします。ファイルの中身を検索するには、“ファイルの内容（Spotlight）”を選択します。";
+
+/* SettingsView.swift:278 */
+"Give search access to your files" = "検索にファイルへのアクセスを許可";
+
+/* SettingsView.swift:280 */
+"Allow Full Disk Access" = "フルディスクアクセスを許可";
+
+/* SettingsView.swift:280 */
+"Recommended" = "推奨";
+
+/* SettingsView.swift:281 */
+"So search can see every file, and macOS stops asking about each folder." = "すべてのファイルを検索できるようになり、フォルダごとにmacOSから確認されることもなくなります。";
+
+/* SettingsView.swift:287 */
+"Open Full Disk Access Settings" = "“フルディスクアクセス”設定を開く";
+
+/* SettingsView.swift:290 */
+"Not allowed yet" = "まだ許可されていません";
+
+/* SettingsView.swift:294 */
+"In the list, turn on Mac File Explorer. If it isn't there, click +, then choose it in Applications. Then come back to this window. If it still says “Not allowed yet”, quit and reopen Mac File Explorer." = "リストでMac File Explorerをオンにします。リストにない場合は、“+”をクリックして“アプリケーション”フォルダから選択します。そのあと、このウインドウに戻ってください。それでも“まだ許可されていません”と表示される場合は、Mac File Explorerを終了して再度開いてください。";
+
+/* SettingsView.swift:298 */
+"Or answer the folder questions" = "または、フォルダごとの確認に答える";
+
+/* SettingsView.swift:299 */
+"Not needed: Full Disk Access covers every folder." = "不要です。フルディスクアクセスですべてのフォルダが対象になります。";
+
+/* SettingsView.swift:300 */
+"Without Full Disk Access, macOS asks about Desktop, Documents, Downloads and cloud folders such as iCloud Drive after you continue. Click Allow for each, or those folders can't be searched." = "フルディスクアクセスを許可しない場合は、このあと“デスクトップ”、“書類”、“ダウンロード”、iCloud Driveなどのクラウドフォルダについて、アクセスを許可するかどうかをmacOSが確認します。それぞれ“許可”をクリックしてください。許可しないと、それらのフォルダは検索できません。";
+
+/* SettingsView.swift:32 */
+"Changing the language restarts the app." = "言語を変更するとアプリが再起動します。";
+
+/* SettingsView.swift:344 */
+"Welcome to Mac File Explorer" = "Mac File Explorerへようこそ";
+
+/* SettingsView.swift:345 */
+"Find any file on this Mac as you type, and see the folder it's in." = "入力と同時にこのMacのファイルを見つけ出し、保存されているフォルダも表示します。";
+
+/* SettingsView.swift:35 */
+"Open new windows to" = "新規ウインドウで表示する場所";
+
+/* SettingsView.swift:350 */
+"Optional. The app restarts in the language you pick." = "選択は任意です。選んだ言語でアプリが再起動します。";
+
+/* SettingsView.swift:355 */
+"Your data stays here" = "データはこのMacの外に出ません";
+
+/* SettingsView.swift:356 */
+"The list of file names is saved encrypted on this Mac, with the key in your Keychain. The app makes no network connections." = "ファイル名のリストは暗号化してこのMacに保存され、その暗号化キーはキーチェーンに保管されます。このアプリはネットワークに一切接続しません。";
+
+/* SettingsView.swift:361 */
+"Get Started" = "はじめる";
+
+/* SettingsView.swift:366 */
+"Continue Without Full Disk Access" = "フルディスクアクセスなしで続ける";
+
+/* SettingsView.swift:42 */
+"Default view" = "デフォルトの表示";
+
+/* SettingsView.swift:45 */
+"Show file name extensions" = "ファイル名拡張子を表示";
+
+/* SettingsView.swift:46, SettingsView.swift:200 */
+"Show hidden items" = "隠しファイルを表示";
+
+/* SettingsView.swift:47 */
+"Keep folders on top when sorting by name" = "名前順で並べるときにフォルダを先頭に表示";
+
+/* SettingsView.swift:49 */
+"Search from any app" = "どのアプリからでも検索";
+
+/* SettingsView.swift:54 */
+"Another app already uses this shortcut. Choose a different one." = "このショートカットはほかのアプリで使用されています。別のショートカットを選んでください。";
+
+/* SettingsView.swift:57 */
+"Extensions and hidden items apply to new windows. Use the View menu to change them in an open window." = "拡張子と隠しファイルの設定は新規ウインドウに適用されます。開いているウインドウで変更するには、“表示”メニューを使います。";
+
+/* SettingsView.swift:76 */
+"Index" = "インデックス";
+
+/* SettingsView.swift:77 */
+"Status" = "状況";
+
+/* SettingsView.swift:78 */
+"Full Disk Access" = "フルディスクアクセス";
+
+/* SettingsView.swift:80, SettingsView.swift:284 */
+"Allowed" = "許可済み";
+
+/* SettingsView.swift:83 */
+"Not allowed" = "許可されていません";
+
+/* SettingsView.swift:84 */
+"Open Privacy Settings…" = "“プライバシーとセキュリティ”設定を開く…";
+
+/* SettingsView.swift:89 */
+"Without Full Disk Access, macOS keeps some folders private, such as app data in ~/Library/Containers, Mail and Messages. Turn on Mac File Explorer under Privacy & Security › Full Disk Access, then come back to the app. If it still shows Not allowed, quit and reopen the app." = "フルディスクアクセスがない場合、~/Library/Containers内のアプリのデータや“メール”、“メッセージ”など、一部のフォルダはmacOSによって保護されたままになります。“プライバシーとセキュリティ”＞“フルディスクアクセス”でMac File Explorerをオンにしてから、このアプリに戻ってください。それでも“許可されていません”と表示される場合は、アプリを終了して再度開いてください。";
+
+/* SettingsView.swift:92 */
+"Include external drives" = "外部ドライブを含める";
+
+/* SettingsView.swift:96 */
+"Rebuild Index" = "インデックスを再作成";
+
+/* SidebarView.swift:179 */
+"Empty Trash…" = "ゴミ箱を空にする…";
+
+/* SidebarView.swift:18 */
+"Quick access" = "クイックアクセス";
+
+/* SidebarView.swift:183 */
+"Eject" = "取り出す";
+
+/* SidebarView.swift:200 */
+"“%@” couldn't be ejected." = "“%@”を取り出せませんでした。";
+
+/* SidebarView.swift:209 */
+"Permanently erase the items in the Trash?" = "ゴミ箱にある項目を完全に消去してもよろしいですか?";
+
+/* SidebarView.swift:210 */
+"You can't undo this." = "この操作は取り消せません。";
+
+/* SidebarView.swift:211 */
+"Empty Trash" = "ゴミ箱を空にする";
+
+/* SidebarView.swift:237 */
+"The Trash couldn't be read." = "ゴミ箱を読み込めませんでした。";
+
+/* SidebarView.swift:238 */
+"macOS protects the Trash. Allow Full Disk Access in Settings, or empty the Trash in Finder." = "ゴミ箱はmacOSによって保護されています。設定でフルディスクアクセスを許可するか、Finderでゴミ箱を空にしてください。";
+
+/* SidebarView.swift:241 */
+"%@ item couldn't be erased." = "%@項目を消去できませんでした。";
+
+/* SidebarView.swift:241 */
+"%@ items couldn't be erased." = "%@項目を消去できませんでした。";
+
+/* SidebarView.swift:242 */
+"Some items may be in use or protected. Try emptying the Trash in Finder." = "使用中または保護されている項目がある可能性があります。Finderでゴミ箱を空にしてみてください。";
+
+/* SidebarView.swift:27 */
+"Saved searches" = "保存した検索";
+
+/* SidebarView.swift:299 */
+"Find any file on this Mac" = "このMacのあらゆるファイルを検索";
+
+/* SidebarView.swift:300 */
+"Type a word from a file's name in the search box (⌘F). Results appear as you type and show the folder each file is in. Try ext:pdf, kind:image, size:>100mb or dm:thisweek." = "検索フィールド（⌘F）に、ファイル名に含まれる単語を入力してください。入力と同時に結果が表示され、各ファイルがどのフォルダにあるかもわかります。ext:pdf、kind:image、size:>100mb、dm:thisweekなども試してみてください。";
+
+/* SidebarView.swift:307 */
+"Some protected folders, such as Mail and Messages data, aren't searched yet." = "“メール”や“メッセージ”のデータなど、保護された一部のフォルダはまだ検索対象になっていません。";
+
+/* SidebarView.swift:336 */
+"%@ free of %@" = "%2$@中%1$@空き";
+
+/* SidebarView.swift:35 */
+"Run Search" = "検索を実行";
+
+/* SidebarView.swift:36 */
+"Remove from Sidebar" = "サイドバーから削除";
+
+/* SidebarView.swift:43 */
+"iCloud" = "iCloud";
+
+/* SidebarView.swift:44 */
+"iCloud Drive" = "iCloud Drive";
+
+/* SidebarView.swift:55, SidebarView.swift:271 */
+"Drives" = "ドライブ";
+
+/* SidebarView.swift:62 */
+"Trash" = "ゴミ箱";
+
+/* Words with two meanings, kept apart by the part after | */
+/* the name a new item gets */
+"New folder|file name" = "新規フォルダ";
+
+/* the name a new item gets */
+"New Text Document|file name" = "新規テキスト書類";
+
+/* the name a new item gets */
+"Archive|file name" = "アーカイブ";
+
+/* an action name after Undo/Redo in the Edit menu */
+"Copy|undo" = "コピー";
+
+/* an action name after Undo/Redo in the Edit menu */
+"Move|undo" = "移動";
+
+/* an action name after Undo/Redo in the Edit menu */
+"Rename|undo" = "名称変更";
+
+/* an action name after Undo/Redo in the Edit menu */
+"Move to Trash|undo" = "ゴミ箱に入れる";
+
+/* an action name after Undo/Redo in the Edit menu */
+"New Folder|undo" = "新規フォルダ";
+
+/* an action name after Undo/Redo in the Edit menu */
+"New Text Document|undo" = "新規テキスト書類";
+
+/* a section heading */
+"Search|heading" = "検索";
+

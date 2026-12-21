@@ -1,0 +1,8 @@
+/* Korean (한국어): the explanations macOS shows when Mac File Explorer asks to see a folder. */
+
+"NSDesktopFolderUsageDescription" = "Mac File Explorer에서 데스크탑에 있는 파일을 표시하고 검색합니다.";
+"NSDocumentsFolderUsageDescription" = "Mac File Explorer에서 문서 폴더에 있는 파일을 표시하고 검색합니다.";
+"NSDownloadsFolderUsageDescription" = "Mac File Explorer에서 다운로드 폴더에 있는 파일을 표시하고 검색합니다.";
+"NSRemovableVolumesUsageDescription" = "Mac File Explorer에서 이동식 드라이브에 있는 파일을 표시합니다.";
+"NSNetworkVolumesUsageDescription" = "Mac File Explorer에서 연결한 네트워크 드라이브에 있는 파일을 표시합니다.";
+"NSFileProviderDomainUsageDescription" = "Mac File Explorer에서 OneDrive, Dropbox 등 클라우드 폴더에 있는 파일을 표시하고 검색합니다.";

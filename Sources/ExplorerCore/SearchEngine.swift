@@ -27,11 +27,11 @@ public final class SearchResult: @unchecked Sendable {
     public let items: [Int32]
     public let elapsed: TimeInterval
     public let generation: UInt64
-    public let warnings: [String]
+    public let warnings: [SearchWarning]
     public let sortKey: ResultSortKey
     public let ascending: Bool
 
-    init(index: FileIndex, items: [Int32], elapsed: TimeInterval, generation: UInt64, warnings: [String],
+    init(index: FileIndex, items: [Int32], elapsed: TimeInterval, generation: UInt64, warnings: [SearchWarning],
          sortKey: ResultSortKey = .relevance, ascending: Bool = true) {
         self.index = index
         self.items = items
@@ -120,7 +120,7 @@ public enum SearchEngine {
                 if let s = index.lookupUnlocked(path: scope).found {
                     if index.entries[Int(s)].parent >= 0 { compiled.scope = s }
                 } else {
-                    warnings.append("The folder \(scope) is not in the index.")
+                    warnings.append(.folderNotIndexed(scope))
                     return SearchResult(index: index, items: [], elapsed: 0, generation: index.generation, warnings: warnings)
                 }
             }

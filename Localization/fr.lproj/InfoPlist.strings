@@ -1,0 +1,8 @@
+/* The explanations macOS shows when Mac File Explorer asks to see a folder (French). */
+
+"NSDesktopFolderUsageDescription" = "Mac File Explorer affiche et recherche les fichiers de votre bureau.";
+"NSDocumentsFolderUsageDescription" = "Mac File Explorer affiche et recherche les fichiers de votre dossier Documents.";
+"NSDownloadsFolderUsageDescription" = "Mac File Explorer affiche et recherche les fichiers de votre dossier Téléchargements.";
+"NSRemovableVolumesUsageDescription" = "Mac File Explorer affiche les fichiers des volumes amovibles.";
+"NSNetworkVolumesUsageDescription" = "Mac File Explorer affiche les fichiers des volumes de réseau auxquels vous vous connectez.";
+"NSFileProviderDomainUsageDescription" = "Mac File Explorer affiche et recherche les fichiers des dossiers dans le cloud, comme OneDrive et Dropbox.";

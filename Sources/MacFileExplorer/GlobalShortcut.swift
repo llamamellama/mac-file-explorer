@@ -12,10 +12,10 @@ enum GlobalShortcut {
 
         var title: String {
             switch self {
-            case .controlOptionSpace: return "⌃⌥Space"
-            case .optionSpace: return "⌥Space"
+            case .controlOptionSpace: return L("⌃⌥Space")
+            case .optionSpace: return L("⌥Space")
             case .controlOptionF: return "⌃⌥F"
-            case .off: return "Off"
+            case .off: return L("Off")
             }
         }
 

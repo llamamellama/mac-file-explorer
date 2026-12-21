@@ -41,13 +41,13 @@ final class FileListController: NSObject {
     }
 
     static let columns: [Column] = [
-        Column(id: "name", title: "Name", width: 300, sortKey: .name),
-        Column(id: "folder", title: "Folder", width: 340, sortKey: .folder),
-        Column(id: "modified", title: "Date Modified", width: 150, sortKey: .modified),
-        Column(id: "kind", title: "Type", width: 170, sortKey: .kind),
-        Column(id: "size", title: "Size", width: 90, sortKey: .size, alignRight: true),
-        Column(id: "created", title: "Date Created", width: 150, sortKey: .created),
-        Column(id: "ext", title: "Extension", width: 80, sortKey: .ext),
+        Column(id: "name", title: L("Name"), width: 300, sortKey: .name),
+        Column(id: "folder", title: L("Folder"), width: 340, sortKey: .folder),
+        Column(id: "modified", title: L("Date Modified"), width: 150, sortKey: .modified),
+        Column(id: "kind", title: L("Type"), width: 170, sortKey: .kind),
+        Column(id: "size", title: L("Size"), width: 90, sortKey: .size, alignRight: true),
+        Column(id: "created", title: L("Date Created"), width: 150, sortKey: .created),
+        Column(id: "ext", title: L("Extension"), width: 80, sortKey: .ext),
     ]
 
     override init() {
@@ -229,9 +229,9 @@ final class FileListController: NSObject {
             if let err = m.loadError, !m.isSearching {
                 text = err
             } else if m.isSearching {
-                text = m.isSearchRunning ? "Searching…" : (m.searchSummary.hasPrefix("The index") ? m.searchSummary : "No items match your search.")
+                text = m.isSearchRunning ? L("Searching…") : (m.searchWaitingForIndex ? m.searchSummary : L("No items match your search."))
             } else if !m.isLoading, m.location != .thisMac {
-                text = "This folder is empty."
+                text = L("This folder is empty.")
             }
         }
         emptyLabel.stringValue = text
@@ -622,7 +622,7 @@ extension FileListController: NSTableViewDataSource, NSTableViewDelegate {
         if let map = rowMap, row < map.count, case let .header(si) = map[row] {
             let v = tableView.makeView(withIdentifier: GroupHeaderCell.identifier, owner: nil) as? GroupHeaderCell ?? GroupHeaderCell()
             let s = data.sections[si]
-            v.textField?.stringValue = "\(s.title)  (\(s.range.count))"
+            v.textField?.stringValue = "\(s.title)  (\(Format.count(s.range.count)))"
             return v
         }
         guard let column = tableColumn, let i = itemIndex(forTableRow: row) else { return nil }
@@ -637,7 +637,7 @@ extension FileListController: NSTableViewDataSource, NSTableViewDelegate {
                 color: item.isMissing ? .tertiaryLabelColor : .labelColor)
             cell.imageView?.image = IconCache.icon(for: item)
             cell.alphaValue = isDimmed(item) ? 0.5 : 1
-            cell.toolTip = item.isMissing ? "This item no longer exists." : (data.isSearch ? item.name : nil)
+            cell.toolTip = item.isMissing ? L("This item no longer exists.") : (data.isSearch ? item.name : nil)
             return cell
         }
         let cell = tableView.makeView(withIdentifier: TextCell.identifier, owner: nil) as? TextCell ?? TextCell()
@@ -658,7 +658,7 @@ extension FileListController: NSTableViewDataSource, NSTableViewDelegate {
         cell.textField?.alignment = id == "size" ? .right : .left
         cell.textField?.textColor = item.isMissing ? .tertiaryLabelColor : .secondaryLabelColor
         cell.toolTip = id == "folder" ? item.parent.path
-            : (id == "size" && item.sizeIsPartial ? "macOS hasn't let the app read all of this folder, so its full size is unknown. Allow Full Disk Access to see it." : nil)
+            : (id == "size" && item.sizeIsPartial ? L("macOS hasn't let the app read all of this folder, so its full size is unknown. Allow Full Disk Access to see it.") : nil)
         return cell
     }
 
@@ -728,7 +728,7 @@ extension FileListController: NSCollectionViewDataSource, NSCollectionViewDelega
                         at indexPath: IndexPath) -> NSView {
         let v = collectionView.makeSupplementaryView(ofKind: kind, withIdentifier: SectionHeaderView.identifier, for: indexPath) as! SectionHeaderView
         let s = collectionSections[indexPath.section]
-        v.label.stringValue = s.title.isEmpty ? "" : "\(s.title)  (\(s.range.count))"
+        v.label.stringValue = s.title.isEmpty ? "" : "\(s.title)  (\(Format.count(s.range.count)))"
         return v
     }
 
@@ -1155,8 +1155,8 @@ final class FileIconItem: NSCollectionViewItem {
             detailLabel.stringValue = item.kind
             extraLabel.stringValue = item.isFolder ? "" : Format.size(item.size)
         case .content:
-            detailLabel.stringValue = item.isFolder ? "Folder" : "\(item.kind) · \(Format.size(item.size))"
-            extraLabel.stringValue = "Modified \(Format.date(item.modified))"
+            detailLabel.stringValue = item.isFolder ? L("Folder") : "\(item.kind) · \(Format.size(item.size))"
+            extraLabel.stringValue = L("Modified %@", Format.date(item.modified))
             view.toolTip = item.url.path
         default:
             detailLabel.stringValue = ""

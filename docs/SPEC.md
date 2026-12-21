@@ -201,6 +201,17 @@ the place of Ctrl, and Option takes the place of Alt.
 | Group by folder | Sort › Group by Folder: a header per folder, best match first; double-click a header to open it. Up to 50,000 results | Built |
 | Search from any app | A system hot key, ⌃⌥Space by default (Settings › General). Needs no Accessibility permission | Built |
 
+### Languages
+
+| Feature | On the Mac | Status |
+|---|---|---|
+| Languages | English, 繁體中文（台灣）, 日本語, 한국어, Español (España), Español (Latinoamérica), Français. Apple's macOS terms for Mac things, Windows 11 terms for Windows-only ones. See [LOCALIZATION.md](LOCALIZATION.md) | Built |
+| Choosing a language | Welcome screen and Settings › General; starts in English; restarts the app to switch | Built |
+| macOS's own text | Menus, file kinds, folder names (デスクトップ), dates and sizes follow the app's language | Built |
+| Permission prompts | The folder explanations macOS shows are translated (InfoPlist.strings) | Built |
+| Search words | `ext:`, `kind:`, `dm:` and the rest stay English in every language | Built |
+| Installer window | The steps drawn in the .dmg window are English only | Later |
+
 ### Settings
 
 | Setting | Status |

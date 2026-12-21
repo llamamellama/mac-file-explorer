@@ -51,12 +51,21 @@ ICONSET="$BUILD/AppIcon.iconset"
 swift scripts/make-icon.swift "$ICONSET"
 /usr/bin/iconutil -c icns "$ICONSET" -o "$APP_STAGE/Contents/Resources/AppIcon.icns"
 
+# Translations: one .lproj folder per language, checked before they ship.
+LANGUAGES=""
+for lproj in "$ROOT"/Localization/*.lproj; do
+    for f in "$lproj"/*.strings; do /usr/bin/plutil -lint -s "$f" || { echo "Can't read $f"; exit 1; }; done
+    cp -R "$lproj" "$APP_STAGE/Contents/Resources/"
+    LANGUAGES+="<string>$(basename "$lproj" .lproj)</string>"
+done
+
 cat > "$APP_STAGE/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key><array>$LANGUAGES</array>
     <key>CFBundleDisplayName</key><string>$APP_NAME</string>
     <key>CFBundleName</key><string>$APP_NAME</string>
     <key>CFBundleExecutable</key><string>MacFileExplorer</string>

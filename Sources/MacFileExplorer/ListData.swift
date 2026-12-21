@@ -123,7 +123,7 @@ final class ListData {
         var sorted = items.sorted { a, b in
             if foldersFirst && a.isFolder != b.isFolder { return a.isFolder }
             let r = compare(a, b, by: sort)
-            if r == .orderedSame { return a.name.localizedStandardCompare(b.name) == .orderedAscending }
+            if r == .orderedSame { return a.sortName.localizedStandardCompare(b.sortName) == .orderedAscending }
             return ascending ? r == .orderedAscending : r == .orderedDescending
         }
         guard groupBy != .none else { return ListData(source: .folder(sorted)) }
@@ -147,7 +147,7 @@ final class ListData {
     static func compare(_ a: FileItem, _ b: FileItem, by key: SortKey) -> ComparisonResult {
         func cmp<T: Comparable>(_ x: T, _ y: T) -> ComparisonResult { x < y ? .orderedAscending : (x > y ? .orderedDescending : .orderedSame) }
         switch key {
-        case .name, .relevance: return a.name.localizedStandardCompare(b.name)
+        case .name, .relevance: return a.sortName.localizedStandardCompare(b.sortName)
         case .folder: return a.parent.path.localizedStandardCompare(b.parent.path)
         case .modified: return cmp(a.modified ?? .distantPast, b.modified ?? .distantPast)
         case .created: return cmp(a.created ?? .distantPast, b.created ?? .distantPast)
@@ -169,42 +169,42 @@ final class ListData {
         case .none:
             return (0, "")
         case .name:
-            guard let first = item.name.uppercased().unicodeScalars.first else { return (9, "Other") }
+            guard let first = item.sortName.uppercased().unicodeScalars.first else { return (9, L("Other")) }
             switch first {
             case "0"..."9": return (0, "0 – 9")
             case "A"..."H": return (1, "A – H")
             case "I"..."P": return (2, "I – P")
             case "Q"..."Z": return (3, "Q – Z")
-            default: return (4, "Other")
+            default: return (4, L("Other"))
             }
         case .kind:
-            return item.isFolder ? (0, "Folder") : (1, item.kind)
+            return item.isFolder ? (0, L("Folder")) : (1, item.kind)
         case .modified:
-            guard let d = item.modified else { return (99, "Unknown") }
+            guard let d = item.modified else { return (99, L("Unknown")) }
             let cal = Calendar.current
             let now = Date()
-            if d > now.addingTimeInterval(60) { return (0, "In the future") }
-            if cal.isDateInToday(d) { return (1, "Today") }
-            if cal.isDateInYesterday(d) { return (2, "Yesterday") }
-            if cal.isDate(d, equalTo: now, toGranularity: .weekOfYear) { return (3, "Earlier this week") }
+            if d > now.addingTimeInterval(60) { return (0, L("In the future")) }
+            if cal.isDateInToday(d) { return (1, L("Today")) }
+            if cal.isDateInYesterday(d) { return (2, L("Yesterday")) }
+            if cal.isDate(d, equalTo: now, toGranularity: .weekOfYear) { return (3, L("Earlier this week")) }
             if let lastWeek = cal.date(byAdding: .weekOfYear, value: -1, to: now),
-               cal.isDate(d, equalTo: lastWeek, toGranularity: .weekOfYear) { return (4, "Last week") }
-            if cal.isDate(d, equalTo: now, toGranularity: .month) { return (5, "Earlier this month") }
+               cal.isDate(d, equalTo: lastWeek, toGranularity: .weekOfYear) { return (4, L("Last week")) }
+            if cal.isDate(d, equalTo: now, toGranularity: .month) { return (5, L("Earlier this month")) }
             if let lastMonth = cal.date(byAdding: .month, value: -1, to: now),
-               cal.isDate(d, equalTo: lastMonth, toGranularity: .month) { return (6, "Last month") }
-            if cal.isDate(d, equalTo: now, toGranularity: .year) { return (7, "Earlier this year") }
-            return (8, "A long time ago")
+               cal.isDate(d, equalTo: lastMonth, toGranularity: .month) { return (6, L("Last month")) }
+            if cal.isDate(d, equalTo: now, toGranularity: .year) { return (7, L("Earlier this year")) }
+            return (8, L("A long time ago"))
         case .size:
-            guard let s = item.size else { return (0, "Folders") }
+            guard let s = item.size else { return (0, L("Folders")) }
             let kb: Int64 = 1024, mb = kb * 1024, gb = mb * 1024
             switch s {
-            case 0: return (1, "Empty")
-            case ..<(16 * kb): return (2, "Tiny (0 – 16 KB)")
-            case ..<mb: return (3, "Small (16 KB – 1 MB)")
-            case ..<(128 * mb): return (4, "Medium (1 – 128 MB)")
-            case ..<gb: return (5, "Large (128 MB – 1 GB)")
-            case ..<(4 * gb): return (6, "Huge (1 – 4 GB)")
-            default: return (7, "Gigantic (> 4 GB)")
+            case 0: return (1, L("Empty"))
+            case ..<(16 * kb): return (2, L("Tiny (0 – 16 KB)"))
+            case ..<mb: return (3, L("Small (16 KB – 1 MB)"))
+            case ..<(128 * mb): return (4, L("Medium (1 – 128 MB)"))
+            case ..<gb: return (5, L("Large (128 MB – 1 GB)"))
+            case ..<(4 * gb): return (6, L("Huge (1 – 4 GB)"))
+            default: return (7, L("Gigantic (> 4 GB)"))
             }
         }
     }

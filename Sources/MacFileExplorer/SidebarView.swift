@@ -15,7 +15,7 @@ struct SidebarView: View {
 
     var body: some View {
         List(selection: selection) {
-            Section("Quick access") {
+            Section(L("Quick access")) {
                 SidebarRow(url: AppModel.home, model: model)
                 ForEach(AppModel.standardFolders, id: \.self) { SidebarRow(url: $0, model: model) }
                 ForEach(app.pinned, id: \.self) { url in
@@ -24,7 +24,7 @@ struct SidebarView: View {
                 .onMove { app.movePinned(from: $0, to: $1) }
             }
             if !app.savedSearches.isEmpty {
-                Section("Saved searches") {
+                Section(L("Saved searches")) {
                     ForEach(app.savedSearches) { s in
                         Button { model.useSearch(s.query) } label: {
                             Label(s.name, systemImage: "magnifyingglass").lineLimit(1)
@@ -32,34 +32,34 @@ struct SidebarView: View {
                         .buttonStyle(.plain)
                         .help(s.query)
                         .contextMenu {
-                            Button("Run Search") { model.useSearch(s.query) }
-                            Button("Remove from Sidebar") { app.removeSavedSearch(s) }
+                            Button(L("Run Search")) { model.useSearch(s.query) }
+                            Button(L("Remove from Sidebar")) { app.removeSavedSearch(s) }
                         }
                     }
                     .onMove { app.moveSavedSearches(from: $0, to: $1) }
                 }
             }
             if let icloud = AppModel.iCloudDrive {
-                Section("iCloud") {
-                    SidebarRow(url: icloud, model: model, title: "iCloud Drive")
+                Section(L("iCloud")) {
+                    SidebarRow(url: icloud, model: model, title: L("iCloud Drive"))
                 }
             }
-            Section("This Mac") {
-                Label("This Mac", systemImage: "desktopcomputer").tag(Location.thisMac)
+            Section(L("This Mac")) {
+                Label(L("This Mac"), systemImage: "desktopcomputer").tag(Location.thisMac)
                 FolderTreeRow(url: URL(fileURLWithPath: "/"), model: model, title: FileItem.displayName(URL(fileURLWithPath: "/")))
                 FolderTreeRow(url: AppModel.home, model: model)
                 SidebarRow(url: URL(fileURLWithPath: "/Applications"), model: model)
             }
             let external = app.volumes.filter { $0.path != "/" }
             if !external.isEmpty {
-                Section("Drives") {
+                Section(L("Drives")) {
                     ForEach(external, id: \.self) { v in
                         FolderTreeRow(url: v, model: model, title: FileItem.displayName(v))
                     }
                 }
             }
             Section {
-                SidebarRow(url: AppModel.trash, model: model, title: "Trash")
+                SidebarRow(url: AppModel.trash, model: model, title: L("Trash"))
             }
         }
         .listStyle(.sidebar)
@@ -162,28 +162,28 @@ struct SidebarMenu: View {
     private var app: AppModel { AppModel.shared }
 
     var body: some View {
-        Button("Open") { model.navigate(to: url) }
-        Button("Open in New Tab") { TabCoordinator.openTab(path: url.path, from: model.window) }
-        Button("Open in New Window") { TabCoordinator.openWindow(path: url.path) }
+        Button(L("Open")) { model.navigate(to: url) }
+        Button(L("Open in New Tab")) { TabCoordinator.openTab(path: url.path, from: model.window) }
+        Button(L("Open in New Window")) { TabCoordinator.openWindow(path: url.path) }
         Divider()
         if pinned || app.isPinned(url) {
-            Button("Unpin from Quick Access") { app.unpin(url) }
+            Button(L("Unpin from Quick Access")) { app.unpin(url) }
         } else if !AppModel.standardFolders.contains(url) && url != AppModel.home {
-            Button("Pin to Quick Access") { app.pin(url) }
+            Button(L("Pin to Quick Access")) { app.pin(url) }
         }
-        Button("Copy as Path") { FileActions.copyPaths([url]) }
-        Button("Open in Terminal") { FileActions.openInTerminal(url) }
-        Button("Show in Finder") { FileActions.revealInFinder([url]) }
+        Button(L("Copy as Path")) { FileActions.copyPaths([url]) }
+        Button(L("Open in Terminal")) { FileActions.openInTerminal(url) }
+        Button(L("Show in Finder")) { FileActions.revealInFinder([url]) }
         if url.standardizedFileURL == AppModel.trash.standardizedFileURL {
             Divider()
-            Button("Empty Trash…") { emptyTrash() }
+            Button(L("Empty Trash…")) { emptyTrash() }
         }
         if isEjectable(url) {
             Divider()
-            Button("Eject") { eject(url) }
+            Button(L("Eject")) { eject(url) }
         }
         Divider()
-        Button("Properties") { model.propertiesTarget = .init(urls: [url]) }
+        Button(L("Properties")) { model.propertiesTarget = .init(urls: [url]) }
     }
 
     private func isEjectable(_ url: URL) -> Bool {
@@ -197,7 +197,7 @@ struct SidebarMenu: View {
             try NSWorkspace.shared.unmountAndEjectDevice(at: url)
             if model.currentFolder?.path.hasPrefix(url.path) == true { model.navigate(to: .thisMac) }
         } catch {
-            FileActions.alert("“\(FileItem.displayName(url))” couldn't be ejected.", info: FileActions.explain(error), window: model.window)
+            FileActions.alert(L("“%@” couldn't be ejected.", FileItem.displayName(url)), info: FileActions.explain(error), window: model.window)
         }
     }
 
@@ -206,11 +206,11 @@ struct SidebarMenu: View {
     private func emptyTrash() {
         let a = NSAlert()
         a.alertStyle = .critical
-        a.messageText = "Permanently erase the items in the Trash?"
-        a.informativeText = "You can't undo this."
-        let erase = a.addButton(withTitle: "Empty Trash")
+        a.messageText = L("Permanently erase the items in the Trash?")
+        a.informativeText = L("You can't undo this.")
+        let erase = a.addButton(withTitle: L("Empty Trash"))
         erase.hasDestructiveAction = true
-        let cancel = a.addButton(withTitle: "Cancel")
+        let cancel = a.addButton(withTitle: L("Cancel"))
         erase.keyEquivalent = ""
         cancel.keyEquivalent = "\r"
         guard a.runModal() == .alertFirstButtonReturn else { return }
@@ -234,12 +234,12 @@ struct SidebarMenu: View {
         // "Undo Move to Trash" can't work once the Trash is empty.
         model.undoManager?.removeAllActions()
         if unreadable {
-            FileActions.alert("The Trash couldn't be read.",
-                              info: "macOS protects the Trash. Allow Full Disk Access in Settings, or empty the Trash in Finder.",
+            FileActions.alert(L("The Trash couldn't be read."),
+                              info: L("macOS protects the Trash. Allow Full Disk Access in Settings, or empty the Trash in Finder."),
                               window: model.window)
         } else if failed > 0 {
-            FileActions.alert("\(Format.items(failed)) couldn't be erased.",
-                              info: "Some items may be in use or protected. Try emptying the Trash in Finder.", window: model.window)
+            FileActions.alert(Lp("%@ item couldn't be erased.", "%@ items couldn't be erased.", failed, Format.count(failed)),
+                              info: L("Some items may be in use or protected. Try emptying the Trash in Finder."), window: model.window)
         }
         model.reload()
     }
@@ -259,7 +259,7 @@ struct ThisMacView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 SearchHint(model: model)
-                Text("Folders").font(.headline)
+                Text(L("Folders")).font(.headline)
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
                     ForEach([AppModel.home] + AppModel.standardFolders + [URL(fileURLWithPath: "/Applications")], id: \.self) { url in
                         ThisMacTile(url: url, selected: selected == url, subtitle: nil, capacity: nil)
@@ -268,7 +268,7 @@ struct ThisMacView: View {
                             .contextMenu { SidebarMenu(url: url, model: model, pinned: app.isPinned(url)) }
                     }
                 }
-                Text("Drives").font(.headline)
+                Text(L("Drives")).font(.headline)
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
                     ForEach(app.volumes, id: \.self) { v in
                         let info = VolumeInfo(v)
@@ -296,16 +296,16 @@ struct SearchHint: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "magnifyingglass.circle.fill").font(.system(size: 34)).foregroundStyle(Color.accentColor)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Find any file on this Mac").font(.title3.bold())
-                Text("Type a word from a file's name in the search box (⌘F). Results appear as you type and show the folder each file is in. Try ext:pdf, kind:image, size:>100mb or dm:thisweek.")
+                Text(L("Find any file on this Mac")).font(.title3.bold())
+                Text(L("Type a word from a file's name in the search box (⌘F). Results appear as you type and show the folder each file is in. Try ext:pdf, kind:image, size:>100mb or dm:thisweek."))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 // The reminder bar above says this while it's showing.
                 if !app.hasFullDiskAccess && (reminderHidden || app.accessReminderSnoozed) {
                     HStack(spacing: 8) {
                         Image(systemName: "lock.fill").foregroundStyle(.orange)
-                        Text("Some protected folders, such as Mail and Messages data, aren't searched yet.")
-                        Button("Allow Full Disk Access…") { AppModel.openFullDiskAccessSettings() }
+                        Text(L("Some protected folders, such as Mail and Messages data, aren't searched yet."))
+                        Button(L("Allow Full Disk Access…")) { AppModel.openFullDiskAccessSettings() }
                             .buttonStyle(.link)
                     }
                     .font(.callout)
@@ -313,7 +313,7 @@ struct SearchHint: View {
                 }
             }
             Spacer()
-            Button("Search") { model.focusSearch() }
+            Button(L("Search")) { model.focusSearch() }
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
         }
@@ -333,7 +333,7 @@ struct VolumeInfo {
         var free = v?.volumeAvailableCapacityForImportantUsage ?? 0
         if free == 0 { free = Int64(v?.volumeAvailableCapacity ?? 0) }
         if total > 0 {
-            subtitle = "\(Format.size(free)) free of \(Format.size(total))"
+            subtitle = L("%@ free of %@", Format.size(free), Format.size(total))
             fraction = min(1, max(0, Double(total - free) / Double(total)))
         } else {
             subtitle = ""

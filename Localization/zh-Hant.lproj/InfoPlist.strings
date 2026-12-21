@@ -1,0 +1,8 @@
+/* The explanations macOS shows when Mac File Explorer asks to see a folder. */
+
+"NSDesktopFolderUsageDescription" = "Mac File Explorer會顯示並搜尋你「桌面」上的檔案。";
+"NSDocumentsFolderUsageDescription" = "Mac File Explorer會顯示並搜尋「文件」檔案夾中的檔案。";
+"NSDownloadsFolderUsageDescription" = "Mac File Explorer會顯示並搜尋「下載項目」檔案夾中的檔案。";
+"NSRemovableVolumesUsageDescription" = "Mac File Explorer會顯示卸除式磁碟上的檔案。";
+"NSNetworkVolumesUsageDescription" = "Mac File Explorer會顯示你所連接的網路磁碟上的檔案。";
+"NSFileProviderDomainUsageDescription" = "Mac File Explorer會顯示並搜尋OneDrive和Dropbox等雲端檔案夾中的檔案。";

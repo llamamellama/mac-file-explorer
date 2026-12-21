@@ -1,0 +1,8 @@
+/* The explanations macOS shows when Mac File Explorer asks to see a folder (Japanese). */
+
+"NSDesktopFolderUsageDescription" = "Mac File Explorerで、“デスクトップ”フォルダ内のファイルを表示したり検索したりするために使用します。";
+"NSDocumentsFolderUsageDescription" = "Mac File Explorerで、“書類”フォルダ内のファイルを表示したり検索したりするために使用します。";
+"NSDownloadsFolderUsageDescription" = "Mac File Explorerで、“ダウンロード”フォルダ内のファイルを表示したり検索したりするために使用します。";
+"NSRemovableVolumesUsageDescription" = "Mac File Explorerで、リムーバブルドライブ上のファイルを表示するために使用します。";
+"NSNetworkVolumesUsageDescription" = "Mac File Explorerで、接続したネットワークドライブ上のファイルを表示するために使用します。";
+"NSFileProviderDomainUsageDescription" = "Mac File Explorerで、OneDriveやDropboxなどのクラウドフォルダ内のファイルを表示したり検索したりするために使用します。";

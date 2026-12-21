@@ -7,6 +7,9 @@ struct MacFileExplorerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     init() {
+        // Before any window or menu exists, so macOS's own text (menus, file
+        // kinds, dates) is in the app's language too.
+        Loc.applyToSystem()
         // Windows read settings as they're created, so defaults come first.
         Pref.register()
     }
@@ -172,15 +175,10 @@ enum AppLinks {
     static func checkForUpdates() {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         let alert = NSAlert()
-        alert.messageText = version.map { "You have version \($0)." } ?? "This is a development build."
-        alert.informativeText = """
-            The newest version is on the project's Releases page on GitHub. \
-            Mac File Explorer doesn't check for you, because it makes no network connections.
-
-            Open the page in your browser?
-            """
-        alert.addButton(withTitle: "Open Releases Page")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = version.map { L("You have version %@.", $0) } ?? L("This is a development build.")
+        alert.informativeText = L("The newest version is on the project's Releases page on GitHub. Mac File Explorer doesn't check for you, because it makes no network connections.\n\nOpen the page in your browser?")
+        alert.addButton(withTitle: L("Open Releases Page"))
+        alert.addButton(withTitle: L("Cancel"))
         if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(releases) }
     }
 }
@@ -192,62 +190,62 @@ struct ExplorerCommands: Commands {
 
     var body: some Commands {
         CommandGroup(after: .appInfo) {
-            Button("Check for Updates…") { AppLinks.checkForUpdates() }
+            Button(L("Check for Updates…")) { AppLinks.checkForUpdates() }
         }
         CommandGroup(after: .newItem) {
-            Button("New Tab") { TabCoordinator.openTab(path: nil, from: NSApp.keyWindow) }
+            Button(L("New Tab")) { TabCoordinator.openTab(path: nil, from: NSApp.keyWindow) }
                 .keyboardShortcut("t")
-            Button("Duplicate Tab") { TabCoordinator.openTab(path: model?.currentFolder?.path, from: model?.window) }
+            Button(L("Duplicate Tab")) { TabCoordinator.openTab(path: model?.currentFolder?.path, from: model?.window) }
                 .disabled(model == nil)
             Divider()
-            Button("New Folder") { if let m = model { FileActions.newFolder(in: m) } }
+            Button(L("New Folder")) { if let m = model { FileActions.newFolder(in: m) } }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(model?.targetFolder == nil)
-            Button("New Text Document") { if let m = model { FileActions.newTextDocument(in: m) } }
+            Button(L("New Text Document")) { if let m = model { FileActions.newTextDocument(in: m) } }
                 .disabled(model?.targetFolder == nil)
-            Button("Duplicate") { if let m = model { FileActions.duplicate(m.selectedURLs, model: m) } }
+            Button(L("Duplicate")) { if let m = model { FileActions.duplicate(m.selectedURLs, model: m) } }
                 .keyboardShortcut("d")
                 .disabled(model?.selectedRows.isEmpty ?? true)
             Divider()
-            Button("Open") { model?.openSelection() }
+            Button(L("Open")) { model?.openSelection() }
                 .keyboardShortcut("o")
                 .disabled(model?.selectedRows.isEmpty ?? true)
-            Button("Open File Location") { model?.openFileLocation() }
+            Button(L("Open File Location")) { model?.openFileLocation() }
                 .keyboardShortcut("r", modifiers: [.command, .option])
                 .disabled(!(model?.isSearching ?? false) || (model?.selectedRows.isEmpty ?? true))
-            Button("Properties") { if let m = model { m.propertiesTarget = .init(urls: m.selectedURLs.isEmpty ? (m.currentFolder.map { [$0] } ?? []) : m.selectedURLs) } }
+            Button(L("Properties")) { if let m = model { m.propertiesTarget = .init(urls: m.selectedURLs.isEmpty ? (m.currentFolder.map { [$0] } ?? []) : m.selectedURLs) } }
                 .keyboardShortcut("i")
                 .disabled(model == nil)
             Divider()
-            Button("Compress to ZIP File") { if let m = model { FileActions.compress(m.selectedURLs, model: m) } }
+            Button(L("Compress to ZIP File")) { if let m = model { FileActions.compress(m.selectedURLs, model: m) } }
                 .disabled(model?.selectedRows.isEmpty ?? true)
-            Button("Move to Trash") { if let m = model { FileActions.trash(m.selectedURLs, model: m) } }
+            Button(L("Move to Trash")) { if let m = model { FileActions.trash(m.selectedURLs, model: m) } }
                 .keyboardShortcut(.delete, modifiers: .command)
                 .disabled(model?.selectedRows.isEmpty ?? true)
-            Button("Delete Permanently…") { if let m = model { FileActions.deletePermanently(m.selectedURLs, model: m) } }
+            Button(L("Delete Permanently…")) { if let m = model { FileActions.deletePermanently(m.selectedURLs, model: m) } }
                 .keyboardShortcut(.delete, modifiers: [.command, .shift])
                 .disabled(model?.selectedRows.isEmpty ?? true)
             Divider()
-            Button("Connect to Server…") { FileActions.connectToServer() }
+            Button(L("Connect to Server…")) { FileActions.connectToServer() }
                 .keyboardShortcut("k")
         }
 
         CommandGroup(after: .pasteboard) {
             Divider()
-            Button("Copy as Path") { if let m = model { FileActions.copyPaths(m.selectedURLs) } }
+            Button(L("Copy as Path")) { if let m = model { FileActions.copyPaths(m.selectedURLs) } }
                 .keyboardShortcut("c", modifiers: [.command, .option])
                 .disabled(model?.selectedRows.isEmpty ?? true)
-            Button("Select None") { model?.list?.select(items: []) }
+            Button(L("Select None")) { model?.list?.select(items: []) }
                 .keyboardShortcut("a", modifiers: [.command, .option])
-            Button("Invert Selection") { model?.list?.invertSelection() }
+            Button(L("Invert Selection")) { model?.list?.invertSelection() }
                 .keyboardShortcut("i", modifiers: [.command, .shift])
-            Button("Rename") { model?.list?.beginRenameSelection() }
+            Button(L("Rename")) { model?.list?.beginRenameSelection() }
                 .keyboardShortcut(.return, modifiers: [.command, .shift])
                 .disabled(model?.selectedRows.count != 1)
             Divider()
-            Button("Find") { model?.focusSearch() }
+            Button(L("Find")) { model?.focusSearch() }
                 .keyboardShortcut("f")
-            Button("Search This Mac") {
+            Button(L("Search This Mac")) {
                 model?.searchScope = .thisMac
                 model?.focusSearch()
             }
@@ -260,63 +258,63 @@ struct ExplorerCommands: Commands {
                     .keyboardShortcut(KeyEquivalent(mode.shortcut), modifiers: .command)
             }
             Divider()
-            Button("Larger Icons") { if let m = model, let v = m.viewMode.larger { m.setViewMode(v) } }
+            Button(L("Larger Icons")) { if let m = model, let v = m.viewMode.larger { m.setViewMode(v) } }
                 .keyboardShortcut("=")
-            Button("Smaller Icons") { if let m = model, let v = m.viewMode.smaller { m.setViewMode(v) } }
+            Button(L("Smaller Icons")) { if let m = model, let v = m.viewMode.smaller { m.setViewMode(v) } }
                 .keyboardShortcut("-")
             Divider()
-            Menu("Sort By") {
+            Menu(L("Sort By")) {
                 ForEach(SortKey.allCases) { key in
                     Button(key.title) { model?.setSort(key, ascending: true) }
                 }
             }
-            Menu("Group By") {
+            Menu(L("Group By")) {
                 ForEach(GroupBy.allCases) { g in
                     Button(g.title) { model?.setGroupBy(g) }
                 }
             }
             Divider()
-            Button(model?.pane == .preview ? "Hide Preview Pane" : "Show Preview Pane") { model?.togglePane(.preview) }
+            Button(model?.pane == .preview ? L("Hide Preview Pane") : L("Show Preview Pane")) { model?.togglePane(.preview) }
                 .keyboardShortcut("p", modifiers: .option)
-            Button(model?.pane == .details ? "Hide Details Pane" : "Show Details Pane") { model?.togglePane(.details) }
+            Button(model?.pane == .details ? L("Hide Details Pane") : L("Show Details Pane")) { model?.togglePane(.details) }
                 .keyboardShortcut("p", modifiers: [.option, .shift])
             Divider()
-            Button(model?.showHidden == true ? "Hide Hidden Items" : "Show Hidden Items") { model?.toggleHidden() }
+            Button(model?.showHidden == true ? L("Hide Hidden Items") : L("Show Hidden Items")) { model?.toggleHidden() }
                 .keyboardShortcut(".", modifiers: [.command, .shift])
-            Button(model?.showExtensions == true ? "Hide File Name Extensions" : "Show File Name Extensions") { model?.toggleExtensions() }
+            Button(model?.showExtensions == true ? L("Hide File Name Extensions") : L("Show File Name Extensions")) { model?.toggleExtensions() }
             Divider()
-            Button("Refresh") { model?.refresh() }
+            Button(L("Refresh")) { model?.refresh() }
                 .keyboardShortcut("r")
             Divider()
         }
 
-        CommandMenu("Go") {
-            Button("Back") { model?.goBack() }
+        CommandMenu(L("Go")) {
+            Button(L("Back")) { model?.goBack() }
                 .keyboardShortcut("[")
                 .disabled(!(model?.canGoBack ?? false))
-            Button("Forward") { model?.goForward() }
+            Button(L("Forward")) { model?.goForward() }
                 .keyboardShortcut("]")
                 .disabled(!(model?.canGoForward ?? false))
-            Button("Up") { model?.goUp() }
+            Button(L("Up")) { model?.goUp() }
                 .keyboardShortcut(.upArrow, modifiers: .command)
                 .disabled(!(model?.canGoUp ?? false))
             Divider()
-            Button("This Mac") { model?.navigate(to: .thisMac) }
+            Button(L("This Mac")) { model?.navigate(to: .thisMac) }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
-            Button("Home") { model?.navigate(to: AppModel.home) }
+            Button(L("Home")) { model?.navigate(to: AppModel.home) }
                 .keyboardShortcut("h", modifiers: [.command, .shift])
-            Button("Desktop") { go(.desktopDirectory) }
+            Button(L("Desktop")) { go(.desktopDirectory) }
                 .keyboardShortcut("d", modifiers: [.command, .shift])
-            Button("Documents") { go(.documentDirectory) }
+            Button(L("Documents")) { go(.documentDirectory) }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
-            Button("Downloads") { go(.downloadsDirectory) }
+            Button(L("Downloads")) { go(.downloadsDirectory) }
                 .keyboardShortcut("l", modifiers: [.command, .option])
-            Button("Applications") { model?.navigate(to: URL(fileURLWithPath: "/Applications")) }
+            Button(L("Applications")) { model?.navigate(to: URL(fileURLWithPath: "/Applications")) }
                 .keyboardShortcut("a", modifiers: [.command, .shift])
             Divider()
-            Button("Go to Folder… (Address Bar)") { model?.addressEditing = true }
+            Button(L("Go to Folder… (Address Bar)")) { model?.addressEditing = true }
                 .keyboardShortcut("l")
-            Button("Go to Folder…") { model?.addressEditing = true }
+            Button(L("Go to Folder…")) { model?.addressEditing = true }
                 .keyboardShortcut("g", modifiers: [.command, .shift])
         }
     }

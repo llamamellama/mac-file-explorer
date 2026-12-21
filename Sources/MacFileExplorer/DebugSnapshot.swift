@@ -9,6 +9,8 @@ import ExplorerCore
 ///       --snapshot /tmp/shots --path ~/Documents --search "report" --quit
 ///
 /// `--recapture <seconds>` waits after the folder shot and takes another.
+/// `--settings` also opens Settings and takes a picture of it.
+/// `-appLanguage ja` with MFE_LOCALIZATION_DIR=<repo>/Localization shows a language.
 /// `--copy-into <folder> <file>...` copies the files there and prints where
 /// each one went, then quits. `--move-into` moves them instead.
 @MainActor
@@ -68,6 +70,15 @@ enum DebugSnapshot {
                 try? await Task.sleep(for: .seconds(2))
                 capture(dir, "4-properties")
                 model.propertiesTarget = nil
+            }
+            if args.contains("--settings") {
+                // The app menu's Settings… item (⌘,).
+                if let appMenu = NSApp.mainMenu?.items.first?.submenu,
+                   let item = appMenu.items.first(where: { $0.keyEquivalent == "," }) {
+                    appMenu.performActionForItem(at: appMenu.index(of: item))
+                }
+                try? await Task.sleep(for: .seconds(1.5))
+                capture(dir, "5-settings")
             }
             if args.contains("--quit") {
                 try? await Task.sleep(for: .seconds(1))

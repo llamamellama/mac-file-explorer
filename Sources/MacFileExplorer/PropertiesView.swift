@@ -23,10 +23,10 @@ struct PropertiesView: View {
             Divider()
             HStack {
                 if urls.count == 1 {
-                    Button("Show in Finder") { FileActions.revealInFinder(urls) }
+                    Button(L("Show in Finder")) { FileActions.revealInFinder(urls) }
                 }
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button(L("Done")) { dismiss() }.keyboardShortcut(.defaultAction)
             }
             .padding(12)
         }
@@ -56,28 +56,29 @@ struct PropertiesView: View {
                                                   .isDirectoryKey, .isPackageKey, .fileSizeKey, .totalFileAllocatedSizeKey])
         let attrs = (try? FileManager.default.attributesOfItem(atPath: url.path)) ?? [:]
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 8) {
-            row("Location", (url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath)
-            row("Size", sizeText)
-            row("Size on disk", Format.size(totals.allocated) + (totals.done ? "" : "…"))
+            row(L("Location"), (url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath)
+            row(L("Size"), sizeText)
+            row(L("Size on disk"), Format.size(totals.allocated) + (totals.done ? "" : "…"))
             if v?.isDirectory == true && v?.isPackage != true {
-                row("Contains", "\(Format.count(totals.files)) files, \(Format.count(totals.folders)) folders" + (totals.done ? "" : "…"))
+                row(L("Contains"), L("%@, %@", Lp("%@ file", "%@ files", totals.files, Format.count(totals.files)),
+                                      Lp("%@ folder", "%@ folders", totals.folders, Format.count(totals.folders))) + (totals.done ? "" : "…"))
             }
             Divider().gridCellUnsizedAxes(.horizontal)
-            row("Created", Format.date(v?.creationDate))
-            row("Modified", Format.date(v?.contentModificationDate))
-            row("Accessed", Format.date(v?.contentAccessDate))
+            row(L("Created"), Format.date(v?.creationDate))
+            row(L("Modified"), Format.date(v?.contentModificationDate))
+            row(L("Accessed"), Format.date(v?.contentAccessDate))
             Divider().gridCellUnsizedAxes(.horizontal)
             if v?.isDirectory != true || v?.isPackage == true, let app = NSWorkspace.shared.urlForApplication(toOpen: url) {
-                row("Opens with", FileManager.default.displayName(atPath: app.path))
+                row(L("Opens with"), FileManager.default.displayName(atPath: app.path))
             }
-            row("Owner", (attrs[.ownerAccountName] as? String) ?? "")
-            row("Group", (attrs[.groupOwnerAccountName] as? String) ?? "")
-            row("Permissions", permissions(attrs))
+            row(L("Owner"), (attrs[.ownerAccountName] as? String) ?? "")
+            row(L("Group"), (attrs[.groupOwnerAccountName] as? String) ?? "")
+            row(L("Permissions"), permissions(attrs))
             GridRow {
-                Text("Attributes").foregroundStyle(.secondary).gridColumnAlignment(.trailing)
+                Text(L("Attributes")).foregroundStyle(.secondary).gridColumnAlignment(.trailing)
                 VStack(alignment: .leading) {
-                    Toggle("Locked (read-only)", isOn: $locked).onChange(of: locked) { _, on in setLocked(on) }
-                    Toggle("Hidden", isOn: $hidden).onChange(of: hidden) { _, on in setHidden(on) }
+                    Toggle(L("Locked (read-only)"), isOn: $locked).onChange(of: locked) { _, on in setLocked(on) }
+                    Toggle(L("Hidden"), isOn: $hidden).onChange(of: hidden) { _, on in setHidden(on) }
                 }
                 .disabled(!loadedFlags)
             }
@@ -87,15 +88,16 @@ struct PropertiesView: View {
     @ViewBuilder private var multiple: some View {
         let parents = Set(urls.map { $0.deletingLastPathComponent().path })
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 8) {
-            row("Location", parents.count == 1 ? (parents.first! as NSString).abbreviatingWithTildeInPath : "Various folders")
-            row("Size", sizeText)
-            row("Size on disk", Format.size(totals.allocated) + (totals.done ? "" : "…"))
-            row("Contains", "\(Format.count(totals.files)) files, \(Format.count(totals.folders)) folders" + (totals.done ? "" : "…"))
+            row(L("Location"), parents.count == 1 ? (parents.first! as NSString).abbreviatingWithTildeInPath : L("Various folders"))
+            row(L("Size"), sizeText)
+            row(L("Size on disk"), Format.size(totals.allocated) + (totals.done ? "" : "…"))
+            row(L("Contains"), L("%@, %@", Lp("%@ file", "%@ files", totals.files, Format.count(totals.files)),
+                                      Lp("%@ folder", "%@ folders", totals.folders, Format.count(totals.folders))) + (totals.done ? "" : "…"))
         }
     }
 
     private var sizeText: String {
-        (totals.bytes < 1024 ? Format.size(totals.bytes) : "\(Format.size(totals.bytes)) (\(Format.count(Int(totals.bytes))) bytes)")
+        (totals.bytes < 1024 ? Format.size(totals.bytes) : L("%@ (%@ bytes)", Format.size(totals.bytes), Format.count(Int(totals.bytes))))
             + (totals.done ? "" : "…")
     }
 
@@ -117,9 +119,9 @@ struct PropertiesView: View {
         for i in 0..<9 { s.append((p & (1 << (8 - i))) != 0 ? chars[i] : "-") }
         func who(_ shift: Int) -> String {
             let r = (p >> shift) & 4 != 0, w = (p >> shift) & 2 != 0
-            return w ? "Read & Write" : (r ? "Read only" : "No access")
+            return w ? L("Read & Write") : (r ? L("Read only") : L("No access"))
         }
-        return "\(s)   You (owner): \(who(6)) · Group: \(who(3)) · Everyone: \(who(0))"
+        return L("%@   You (owner): %@ · Group: %@ · Everyone: %@", s, who(6), who(3), who(0))
     }
 
     // MARK: - Attributes
@@ -138,7 +140,7 @@ struct PropertiesView: View {
         var v = URLResourceValues()
         v.isHidden = on
         do { try url.setResourceValues(v) } catch {
-            FileActions.alert("The Hidden attribute couldn't be changed.", info: FileActions.explain(error))
+            FileActions.alert(L("The Hidden attribute couldn't be changed."), info: FileActions.explain(error))
         }
     }
 
@@ -148,7 +150,7 @@ struct PropertiesView: View {
         var v = URLResourceValues()
         v.isUserImmutable = on
         do { try url.setResourceValues(v) } catch {
-            FileActions.alert("The Locked attribute couldn't be changed.", info: FileActions.explain(error))
+            FileActions.alert(L("The Locked attribute couldn't be changed."), info: FileActions.explain(error))
         }
     }
 

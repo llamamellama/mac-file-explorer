@@ -12,7 +12,7 @@ enum SearchScope: String, CaseIterable, Identifiable {
 enum SearchMode: String, CaseIterable, Identifiable {
     case names, contents
     var id: String { rawValue }
-    var title: String { self == .names ? "File and folder names" : "File contents (Spotlight)" }
+    var title: String { self == .names ? L("File and folder names") : L("File contents (Spotlight)") }
 }
 
 /// The state of one explorer window (one tab).
@@ -34,6 +34,8 @@ final class ExplorerModel {
     var viewMode: ViewMode
     var sortKey: SortKey = .name
     var sortAscending = true
+    /// The search can't run yet: the index is still being built.
+    var searchWaitingForIndex = false
     var searchSortKey: SortKey = .relevance
     var searchSortAscending = true
     /// Search results under a header for each folder, like a tree.
@@ -104,7 +106,7 @@ final class ExplorerModel {
     var targetFolder: URL? { isSearching ? nil : currentFolder }
 
     var title: String {
-        if isSearching { return "Search: \(trimmedSearch)" }
+        if isSearching { return L("Search: %@", trimmedSearch) }
         return location.title
     }
 
@@ -178,7 +180,7 @@ final class ExplorerModel {
     func go(toPath raw: String) -> Bool {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty { return false }
-        if text.caseInsensitiveCompare("This Mac") == .orderedSame {
+        if text.caseInsensitiveCompare("This Mac") == .orderedSame || text.caseInsensitiveCompare(L("This Mac")) == .orderedSame {
             navigate(to: .thisMac)
             return true
         }
@@ -374,7 +376,7 @@ final class ExplorerModel {
         var isDir: ObjCBool = false
         let exists = FileManager.default.fileExists(atPath: target.path, isDirectory: &isDir)
         if !exists {
-            showAlert("“\(FileItem.visible(item.name))” can't be found. It may have been moved or deleted.")
+            showAlert(L("“%@” can't be found. It may have been moved or deleted.", FileItem.visible(item.name)))
             return
         }
         if isDir.boolValue && !NSWorkspace.shared.isFilePackage(atPath: target.path) {
@@ -398,17 +400,14 @@ final class ExplorerModel {
         if trusted.contains(where: { path.hasPrefix($0) }) { return true }
         let quarantined = (try? url.resourceValues(forKeys: [.quarantinePropertiesKey]))?.quarantineProperties != nil
         if quarantined { return true }  // Gatekeeper will check it
-        let kind = (try? url.resourceValues(forKeys: [.localizedTypeDescriptionKey]))?.localizedTypeDescription ?? "program"
+        let kind = (try? url.resourceValues(forKeys: [.localizedTypeDescriptionKey]))?.localizedTypeDescription ?? L("Program")
         let a = NSAlert()
         a.alertStyle = .warning
-        a.messageText = "“\(FileItem.visible(url.lastPathComponent))” is a program, not a document."
-        a.informativeText = """
-            It's a \(kind), in \((url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath).
-            Opening it runs it. macOS won't check it first, because it wasn't downloaded.
-            Open it only if you trust where it came from.
-            """
-        let open = a.addButton(withTitle: "Open")
-        let cancel = a.addButton(withTitle: "Cancel")
+        a.messageText = L("“%@” is a program, not a document.", FileItem.visible(url.lastPathComponent))
+        a.informativeText = L("Kind: %@\nIn: %@\n\nOpening it runs it. macOS won't check it first, because it wasn't downloaded. Open it only if you trust where it came from.",
+                              kind, (url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath)
+        let open = a.addButton(withTitle: L("Open"))
+        let cancel = a.addButton(withTitle: L("Cancel"))
         open.keyEquivalent = ""
         cancel.keyEquivalent = "\r"
         return a.runModal() == .alertFirstButtonReturn
@@ -419,10 +418,10 @@ final class ExplorerModel {
         guard !items.isEmpty else { return }
         if items.count > 15 {
             let a = NSAlert()
-            a.messageText = "Open \(Format.items(items.count)) at once?"
-            a.informativeText = "Each file opens in its app, and each folder in a new tab."
-            a.addButton(withTitle: "Open All")
-            a.addButton(withTitle: "Cancel")
+            a.messageText = Lp("Open %@ item at once?", "Open %@ items at once?", items.count, Format.count(items.count))
+            a.informativeText = L("Each file opens in its app, and each folder in a new tab.")
+            a.addButton(withTitle: L("Open All"))
+            a.addButton(withTitle: L("Cancel"))
             guard a.runModal() == .alertFirstButtonReturn else { return }
         }
         let folders = items.filter(\.isFolder)
@@ -452,6 +451,7 @@ final class ExplorerModel {
         highlightTerms = []
         relevanceResult = nil
         searchSummary = ""
+        searchWaitingForIndex = false
         searchWarnings = []
         isSearchRunning = false
         if reload { rebuildListData() }
@@ -463,8 +463,8 @@ final class ExplorerModel {
     }
 
     var searchPlaceholder: String {
-        if searchScope == .currentFolder, location != .thisMac { return "Search \(location.title)" }
-        return "Search This Mac"
+        if searchScope == .currentFolder, location != .thisMac { return L("Search %@", location.title) }
+        return L("Search This Mac")
     }
 
     /// Runs the search for the current text. Called as the user types.
@@ -491,11 +491,13 @@ final class ExplorerModel {
         }
         let service = AppModel.shared.indexService
         guard service.index != nil else {
-            searchSummary = "The index is still being built. Results appear when it's ready."
+            searchSummary = L("The index is still being built. Results appear when it's ready.")
+            searchWaitingForIndex = true
             relevanceResult = nil
             setListData(ListData(source: .urls([])))
             return
         }
+        searchWaitingForIndex = false
         var opts = searchOptions
         opts.scopePath = searchScopePath
         let flag = CancellationFlag()
@@ -510,7 +512,7 @@ final class ExplorerModel {
                 guard !flag.isCancelled else { return }
                 self.isSearchRunning = false
                 self.relevanceResult = result
-                self.searchWarnings = result.warnings
+                self.searchWarnings = result.warnings.map(\.localized)
                 self.searchSummary = ExplorerModel.summary(result, grouped: grouped)
                 self.setListData(ExplorerModel.searchListData(display, grouping: grouping))
             }
@@ -549,9 +551,9 @@ final class ExplorerModel {
     }
 
     nonisolated static func summary(_ result: SearchResult, grouped: Bool) -> String {
-        var s = "\(Format.count(result.count)) results in \(String(format: "%.2f", result.elapsed)) s"
+        var s = Lp("%@ result in %@ s", "%@ results in %@ s", result.count, Format.count(result.count), Format.seconds(result.elapsed, digits: 2))
         if grouped && result.count > SearchResult.groupingLimit {
-            s += " · not grouped by folder past \(Format.count(SearchResult.groupingLimit))"
+            s += " · " + L("not grouped by folder past %@", Format.count(SearchResult.groupingLimit))
         }
         return s
     }
@@ -574,7 +576,7 @@ final class ExplorerModel {
             guard let self, self.trimmedSearch == text else { return }
             self.isSearchRunning = false
             self.searchWarnings = []
-            self.searchSummary = "\(Format.count(urls.count)) Spotlight results in \(String(format: "%.1f", elapsed)) s"
+            self.searchSummary = Lp("%@ Spotlight result in %@ s", "%@ Spotlight results in %@ s", urls.count, Format.count(urls.count), Format.seconds(elapsed, digits: 1))
             self.setListData(ListData(source: .urls(urls)))
         }
     }
@@ -626,14 +628,14 @@ final class ExplorerModel {
             query = "in:\"\(folder.path)\" " + query
         }
         let alert = NSAlert()
-        alert.messageText = "Save this search"
-        alert.informativeText = "It appears under Saved Searches in the sidebar."
+        alert.messageText = L("Save this search")
+        alert.informativeText = L("It appears under Saved Searches in the sidebar.")
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
         field.stringValue = trimmedSearch
-        field.placeholderString = "Name"
+        field.placeholderString = L("Name")
         alert.accessoryView = field
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: L("Save"))
+        alert.addButton(withTitle: L("Cancel"))
         alert.window.initialFirstResponder = field
         let save = { (response: NSApplication.ModalResponse) in
             guard response == .alertFirstButtonReturn else { return }

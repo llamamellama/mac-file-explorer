@@ -93,10 +93,10 @@ struct AddressRow: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            NavButton(symbol: "arrow.left", help: "Back (⌘[)", disabled: !model.canGoBack) { model.goBack() }
-            NavButton(symbol: "arrow.right", help: "Forward (⌘])", disabled: !model.canGoForward) { model.goForward() }
-            NavButton(symbol: "arrow.up", help: "Up to the parent folder (⌘↑)", disabled: !model.canGoUp) { model.goUp() }
-            NavButton(symbol: "arrow.clockwise", help: "Refresh (⌘R)", disabled: false) { model.refresh() }
+            NavButton(symbol: "arrow.left", help: L("Back (⌘[)"), disabled: !model.canGoBack) { model.goBack() }
+            NavButton(symbol: "arrow.right", help: L("Forward (⌘])"), disabled: !model.canGoForward) { model.goForward() }
+            NavButton(symbol: "arrow.up", help: L("Up to the parent folder (⌘↑)"), disabled: !model.canGoUp) { model.goUp() }
+            NavButton(symbol: "arrow.clockwise", help: L("Refresh (⌘R)"), disabled: false) { model.refresh() }
             AddressBar(model: model)
                 .frame(minWidth: 200, maxWidth: .infinity)
             SearchBox(model: model, showSearchTips: $showSearchTips)
@@ -149,7 +149,7 @@ struct AddressBar: View {
             if model.addressEditing {
                 HStack(spacing: 6) {
                     Image(systemName: "folder").foregroundStyle(.secondary)
-                    TextField("Type a path, such as ~/Downloads or /Applications", text: $text)
+                    TextField(L("Type a path, such as ~/Downloads or /Applications"), text: $text)
                         .textFieldStyle(.plain)
                         .focused($focused)
                         .onSubmit {
@@ -158,7 +158,7 @@ struct AddressBar: View {
                         .onExitCommand { model.addressEditing = false }
                 }
                 .onAppear {
-                    text = model.currentFolder.map { ($0.path as NSString).abbreviatingWithTildeInPath } ?? "This Mac"
+                    text = model.currentFolder.map { ($0.path as NSString).abbreviatingWithTildeInPath } ?? L("This Mac")
                     DispatchQueue.main.async { focused = true }
                 }
                 .onChange(of: focused) { _, isFocused in
@@ -183,7 +183,7 @@ struct Breadcrumbs: View {
     let model: ExplorerModel
 
     var crumbs: [Crumb] {
-        var list = [Crumb(id: 0, title: "This Mac", location: .thisMac, symbol: "desktopcomputer")]
+        var list = [Crumb(id: 0, title: L("This Mac"), location: .thisMac, symbol: "desktopcomputer")]
         if case let .folder(url) = model.location {
             let comps = url.standardizedFileURL.pathComponents
             var start = 1
@@ -202,7 +202,7 @@ struct Breadcrumbs: View {
             }
         }
         if model.isSearching {
-            list.append(Crumb(id: list.count, title: "Search results", location: nil, symbol: "magnifyingglass"))
+            list.append(Crumb(id: list.count, title: L("Search results"), location: nil, symbol: "magnifyingglass"))
         }
         return list
     }
@@ -264,7 +264,7 @@ struct Breadcrumbs: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(CrumbStyle())
-                    .help("Show the folders inside")
+                    .help(L("Show the folders inside"))
                 }
             }
         }
@@ -303,7 +303,7 @@ enum SubfolderMenu {
         case let .folder(url):
             let subs = FolderLoader.subfolders(of: url, showHidden: model.showHidden)
             if subs.isEmpty {
-                let none = NSMenuItem(title: "No folders inside", action: nil, keyEquivalent: "")
+                let none = NSMenuItem(title: L("No folders inside"), action: nil, keyEquivalent: "")
                 none.isEnabled = false
                 menu.addItem(none)
             }
@@ -318,10 +318,12 @@ enum SubfolderMenu {
 // MARK: - Search box
 
 struct SearchBox: View {
-    static let dateChoices = [("Today", "today"), ("Yesterday", "yesterday"), ("This week", "thisweek"),
-                              ("Last week", "lastweek"), ("This month", "thismonth"), ("Last month", "lastmonth"),
-                              ("This year", "thisyear"), ("Last year", "lastyear"), ("Last 7 days", "7d"),
-                              ("Last 30 days", "30d")]
+    static var dateChoices: [(String, String)] {
+        [(L("Today"), "today"), (L("Yesterday"), "yesterday"), (L("This week"), "thisweek"),
+         (L("Last week"), "lastweek"), (L("This month"), "thismonth"), (L("Last month"), "lastmonth"),
+         (L("This year"), "thisyear"), (L("Last year"), "lastyear"), (L("Last 7 days"), "7d"),
+         (L("Last 30 days"), "30d")]
+    }
 
     @Bindable var model: ExplorerModel
     @Binding var showSearchTips: Bool
@@ -348,7 +350,7 @@ struct SearchBox: View {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("Clear the search (Esc)")
+                .help(L("Clear the search (Esc)"))
             }
             SearchOptionsMenu(model: model, showSearchTips: $showSearchTips)
         }
@@ -376,65 +378,65 @@ struct SearchOptionsMenu: View {
 
     var body: some View {
         Menu {
-            Picker("Search in", selection: $model.searchScope) {
-                Text("This Mac (every file)").tag(SearchScope.thisMac)
-                Text("Current folder and subfolders").tag(SearchScope.currentFolder)
+            Picker(L("Search in"), selection: $model.searchScope) {
+                Text(L("This Mac (every file)")).tag(SearchScope.thisMac)
+                Text(L("Current folder and subfolders")).tag(SearchScope.currentFolder)
             }
             .pickerStyle(.inline)
-            Picker("Look at", selection: $model.searchMode) {
+            Picker(L("Look at"), selection: $model.searchMode) {
                 ForEach(SearchMode.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.inline)
             Divider()
-            Toggle("Match Case", isOn: $model.searchOptions.matchCase)
-            Toggle("Match Inside Words", isOn: $model.searchOptions.matchInsideWords)
-            Toggle("Match Full Path", isOn: $model.searchOptions.matchPath)
-            Toggle("Include Hidden Files", isOn: $model.searchOptions.includeHidden)
-            Toggle("Include System and Library Files", isOn: $model.searchOptions.includeSystem)
+            Toggle(L("Match Case"), isOn: $model.searchOptions.matchCase)
+            Toggle(L("Match Inside Words"), isOn: $model.searchOptions.matchInsideWords)
+            Toggle(L("Match Full Path"), isOn: $model.searchOptions.matchPath)
+            Toggle(L("Include Hidden Files"), isOn: $model.searchOptions.includeHidden)
+            Toggle(L("Include System and Library Files"), isOn: $model.searchOptions.includeSystem)
             Divider()
-            Menu("Kind") {
+            Menu(L("Kind")) {
                 ForEach(KindFilter.allCases, id: \.self) { k in
-                    Button(k.rawValue.capitalized) { model.insertSearchFilter("kind:\(k.rawValue)") }
+                    Button(k.title) { model.insertSearchFilter("kind:\(k.rawValue)") }
                 }
             }
-            Menu("Date Modified") {
+            Menu(L("Date Modified")) {
                 ForEach(SearchBox.dateChoices, id: \.1) { title, value in
                     Button(title) { model.insertSearchFilter("dm:\(value)") }
                 }
             }
-            Menu("Date Created") {
+            Menu(L("Date Created")) {
                 ForEach(SearchBox.dateChoices, id: \.1) { title, value in
                     Button(title) { model.insertSearchFilter("dc:\(value)") }
                 }
             }
-            Menu("Size") {
-                ForEach([("Empty (0 KB)", "empty"), ("Tiny (0 – 10 KB)", "tiny"), ("Small (10 – 100 KB)", "small"),
-                         ("Medium (100 KB – 1 MB)", "medium"), ("Large (1 – 16 MB)", "large"),
-                         ("Huge (16 – 128 MB)", "huge"), ("Gigantic (> 128 MB)", "gigantic"),
-                         ("Over 1 GB", ">1gb")], id: \.1) { title, value in
+            Menu(L("Size")) {
+                ForEach([(L("Empty (0 KB)"), "empty"), (L("Tiny (0 – 10 KB)"), "tiny"), (L("Small (10 – 100 KB)"), "small"),
+                         (L("Medium (100 KB – 1 MB)"), "medium"), (L("Large (1 – 16 MB)"), "large"),
+                         (L("Huge (16 – 128 MB)"), "huge"), (L("Gigantic (> 128 MB)"), "gigantic"),
+                         (L("Over 1 GB"), ">1gb")], id: \.1) { title, value in
                     Button(title) { model.insertSearchFilter("size:\(value)") }
                 }
             }
             Divider()
-            Menu("Recent Searches") {
+            Menu(L("Recent Searches")) {
                 ForEach(AppModel.shared.recentSearches, id: \.self) { q in
                     Button(q) { model.useSearch(q) }
                 }
                 Divider()
-                Button("Clear Recent Searches") { AppModel.shared.clearRecentSearches() }
+                Button(L("Clear Recent Searches")) { AppModel.shared.clearRecentSearches() }
             }
             .disabled(AppModel.shared.recentSearches.isEmpty)
-            Button("Save Search…") { model.promptSaveSearch() }
+            Button(L("Save Search…")) { model.promptSaveSearch() }
                 .disabled(!model.isSearching)
             Divider()
-            Button("Search Tips…") { showSearchTips = true }
+            Button(L("Search Tips…")) { showSearchTips = true }
         } label: {
             Image(systemName: "line.3.horizontal.decrease.circle")
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Search options and filters")
+        .help(L("Search options and filters"))
     }
 }
 
@@ -449,32 +451,32 @@ struct CommandBar: View {
         let canEdit = count > 0
         HStack(spacing: 2) {
             Menu {
-                Button("Folder") { FileActions.newFolder(in: model) }
-                Button("Text Document") { FileActions.newTextDocument(in: model) }
+                Button(L("Folder")) { FileActions.newFolder(in: model) }
+                Button(L("Text Document")) { FileActions.newTextDocument(in: model) }
             } label: {
-                Label("New", systemImage: "plus.circle.fill")
+                Label(L("New"), systemImage: "plus.circle.fill")
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
             .disabled(model.targetFolder == nil)
-            .help("New folder (⇧⌘N) or text document")
+            .help(L("New folder (⇧⌘N) or text document"))
 
             Divider().frame(height: 18).padding(.horizontal, 4)
 
-            BarButton(symbol: "scissors", help: "Cut (⌘X)", disabled: !canEdit) { FileActions.cut(model) }
-            BarButton(symbol: "doc.on.doc", help: "Copy (⌘C)", disabled: !canEdit) { FileActions.copy(model) }
-            BarButton(symbol: "doc.on.clipboard", help: "Paste (⌘V)", disabled: model.targetFolder == nil) { FileActions.paste(model: model) }
-            BarButton(symbol: "character.cursor.ibeam", help: "Rename (F2)", disabled: count != 1) { model.list?.beginRenameSelection() }
+            BarButton(symbol: "scissors", help: L("Cut (⌘X)"), disabled: !canEdit) { FileActions.cut(model) }
+            BarButton(symbol: "doc.on.doc", help: L("Copy (⌘C)"), disabled: !canEdit) { FileActions.copy(model) }
+            BarButton(symbol: "doc.on.clipboard", help: L("Paste (⌘V)"), disabled: model.targetFolder == nil) { FileActions.paste(model: model) }
+            BarButton(symbol: "character.cursor.ibeam", help: L("Rename (F2)"), disabled: count != 1) { model.list?.beginRenameSelection() }
             if canEdit && count <= 500 {
                 ShareLink(items: model.selectedURLs) {
                     Image(systemName: "square.and.arrow.up").frame(width: 26, height: 24)
                 }
                 .buttonStyle(.borderless)
-                .help("Share")
+                .help(L("Share"))
             } else {
-                BarButton(symbol: "square.and.arrow.up", help: "Share", disabled: true) {}
+                BarButton(symbol: "square.and.arrow.up", help: L("Share"), disabled: true) {}
             }
-            BarButton(symbol: "trash", help: "Move to Trash (Delete)", disabled: !canEdit) {
+            BarButton(symbol: "trash", help: L("Move to Trash (Delete)"), disabled: !canEdit) {
                 FileActions.trash(model.selectedURLs, model: model)
             }
 
@@ -492,18 +494,18 @@ struct CommandBar: View {
                 }
                 Divider()
                 Button { model.setSort(model.activeSortKey, ascending: true) } label: {
-                    if model.activeSortAscending { Label("Ascending", systemImage: "checkmark") } else { Text("Ascending") }
+                    if model.activeSortAscending { Label(L("Ascending"), systemImage: "checkmark") } else { Text(L("Ascending")) }
                 }
                 Button { model.setSort(model.activeSortKey, ascending: false) } label: {
-                    if !model.activeSortAscending { Label("Descending", systemImage: "checkmark") } else { Text("Descending") }
+                    if !model.activeSortAscending { Label(L("Descending"), systemImage: "checkmark") } else { Text(L("Descending")) }
                 }
                 if model.isSearching {
                     Divider()
-                    Toggle("Group by Folder", isOn: Binding(get: { model.groupResultsByFolder },
+                    Toggle(L("Group by Folder"), isOn: Binding(get: { model.groupResultsByFolder },
                                                             set: { model.groupResultsByFolder = $0 }))
                 } else {
                     Divider()
-                    Menu("Group By") {
+                    Menu(L("Group By")) {
                         ForEach(GroupBy.allCases) { g in
                             Button { model.setGroupBy(g) } label: {
                                 if model.groupBy == g { Label(g.title, systemImage: "checkmark") } else { Text(g.title) }
@@ -512,7 +514,7 @@ struct CommandBar: View {
                     }
                 }
             } label: {
-                Label("Sort", systemImage: "arrow.up.arrow.down")
+                Label(L("Sort"), systemImage: "arrow.up.arrow.down")
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
@@ -525,53 +527,53 @@ struct CommandBar: View {
                     .keyboardShortcut(KeyEquivalent(v.shortcut), modifiers: .command)
                 }
                 Divider()
-                Toggle("Preview Pane", isOn: Binding(get: { model.pane == .preview }, set: { _ in model.togglePane(.preview) }))
-                Toggle("Details Pane", isOn: Binding(get: { model.pane == .details }, set: { _ in model.togglePane(.details) }))
+                Toggle(L("Preview Pane"), isOn: Binding(get: { model.pane == .preview }, set: { _ in model.togglePane(.preview) }))
+                Toggle(L("Details Pane"), isOn: Binding(get: { model.pane == .details }, set: { _ in model.togglePane(.details) }))
                 Divider()
-                Toggle("File Name Extensions", isOn: Binding(get: { model.showExtensions }, set: { _ in model.toggleExtensions() }))
-                Toggle("Hidden Items", isOn: Binding(get: { model.showHidden }, set: { _ in model.toggleHidden() }))
+                Toggle(L("File Name Extensions"), isOn: Binding(get: { model.showExtensions }, set: { _ in model.toggleExtensions() }))
+                Toggle(L("Hidden Items"), isOn: Binding(get: { model.showHidden }, set: { _ in model.toggleHidden() }))
             } label: {
-                Label("View", systemImage: model.viewMode.symbol)
+                Label(L("View"), systemImage: model.viewMode.symbol)
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
 
             Menu {
-                Button("Undo") { model.undoManager?.undo() }.disabled(!(model.undoManager?.canUndo ?? false))
+                Button(L("Undo")) { model.undoManager?.undo() }.disabled(!(model.undoManager?.canUndo ?? false))
                 Divider()
-                Button("Select All") { model.list?.selectAll() }
-                Button("Select None") { model.list?.select(items: []) }
-                Button("Invert Selection") { model.list?.invertSelection() }
+                Button(L("Select All")) { model.list?.selectAll() }
+                Button(L("Select None")) { model.list?.select(items: []) }
+                Button(L("Invert Selection")) { model.list?.invertSelection() }
                 Divider()
-                Button("Copy as Path") { FileActions.copyPaths(model.selectedURLs) }.disabled(!canEdit)
-                Button("Compress to ZIP File") { FileActions.compress(model.selectedURLs, model: model) }.disabled(!canEdit)
-                Button("Create Shortcut (Alias)") { FileActions.makeAlias(model.selectedURLs, model: model) }.disabled(!canEdit)
+                Button(L("Copy as Path")) { FileActions.copyPaths(model.selectedURLs) }.disabled(!canEdit)
+                Button(L("Compress to ZIP File")) { FileActions.compress(model.selectedURLs, model: model) }.disabled(!canEdit)
+                Button(L("Create Shortcut (Alias)")) { FileActions.makeAlias(model.selectedURLs, model: model) }.disabled(!canEdit)
                 if let folder = model.targetFolder {
-                    Button("Open in Terminal") { FileActions.openInTerminal(folder) }
-                    Button(app.isPinned(folder) ? "Unpin Folder from Quick Access" : "Pin Folder to Quick Access") {
+                    Button(L("Open in Terminal")) { FileActions.openInTerminal(folder) }
+                    Button(app.isPinned(folder) ? L("Unpin Folder from Quick Access") : L("Pin Folder to Quick Access")) {
                         if app.isPinned(folder) { app.unpin(folder) } else { app.pin(folder) }
                     }
                 }
                 Divider()
-                Button("Properties") {
+                Button(L("Properties")) {
                     let urls = model.selectedURLs.isEmpty ? (model.currentFolder.map { [$0] } ?? []) : model.selectedURLs
                     if !urls.isEmpty { model.propertiesTarget = .init(urls: urls) }
                 }
-                SettingsLink { Text("Options…") }
+                SettingsLink { Text(L("Options…")) }
             } label: {
                 Image(systemName: "ellipsis.circle")
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("More")
+            .help(L("More"))
 
             Spacer()
 
-            BarButton(symbol: "info.circle", help: "Details pane (⌥⇧P)", disabled: false, on: model.pane == .details) {
+            BarButton(symbol: "info.circle", help: L("Details pane (⌥⇧P)"), disabled: false, on: model.pane == .details) {
                 model.togglePane(.details)
             }
-            BarButton(symbol: "eye", help: "Preview pane (⌥P)", disabled: false, on: model.pane == .preview) {
+            BarButton(symbol: "eye", help: L("Preview pane (⌥P)"), disabled: false, on: model.pane == .preview) {
                 model.togglePane(.preview)
             }
         }
@@ -609,14 +611,15 @@ struct StatusBar: View {
     var body: some View {
         HStack(spacing: 14) {
             if model.location == .thisMac && !model.isSearching {
-                Text(app.volumes.count == 1 ? "1 drive" : "\(app.volumes.count) drives")
+                Text(Lp("%@ drive", "%@ drives", app.volumes.count, Format.count(app.volumes.count)))
             } else {
-                Text(model.isSearching ? "\(Format.count(model.listData.count)) results" : Format.items(model.listData.count))
+                Text(model.isSearching ? Lp("%@ result", "%@ results", model.listData.count, Format.count(model.listData.count))
+                     : Format.items(model.listData.count))
             }
             let n = model.selectedRows.count
             if n > 0 {
                 let size = model.listData.totalSize(model.selectedRows)
-                Text("\(Format.items(n)) selected" + (size > 0 ? "  \(Format.size(size))" : ""))
+                Text(Lp("%@ item selected", "%@ items selected", n, Format.count(n)) + (size > 0 ? "  \(Format.size(size))" : ""))
             }
             if model.isSearching {
                 Text(model.searchSummary).foregroundStyle(.secondary)
@@ -633,16 +636,16 @@ struct StatusBar: View {
                         .help(job.detail.isEmpty ? job.title : "\(job.title)\n\(job.detail)")
                     Button { app.operations.cancel(job) } label: { Image(systemName: "xmark.circle.fill") }
                         .buttonStyle(.plain)
-                        .help("Stop")
+                        .help(L("Stop"))
                 }
                 .id("\(job.id)-\(app.operations.tick)")
             }
             IndexStatusView()
             HStack(spacing: 0) {
-                BarButton(symbol: "list.bullet", help: "Details (⌘6)", disabled: false, on: model.viewMode == .details) {
+                BarButton(symbol: "list.bullet", help: L("Details (⌘6)"), disabled: false, on: model.viewMode == .details) {
                     model.setViewMode(.details)
                 }
-                BarButton(symbol: "square.grid.2x2", help: "Large icons (⌘2)", disabled: false, on: model.viewMode == .large) {
+                BarButton(symbol: "square.grid.2x2", help: L("Large icons (⌘2)"), disabled: false, on: model.viewMode == .large) {
                     model.setViewMode(.large)
                 }
             }
@@ -664,24 +667,24 @@ struct IndexStatusView: View {
                 switch s.phase {
                 case .starting, .loading:
                     ProgressView().controlSize(.mini)
-                    Text("Loading index…")
+                    Text(L("Loading index…"))
                 case let .scanning(n):
                     ProgressView().controlSize(.mini)
-                    Text("Indexing… \(Format.count(n)) items")
+                    Text(Lp("Indexing… %@ item", "Indexing… %@ items", n, Format.count(n)))
                 case .ready where s.isAddingProtectedFolders:
                     ProgressView().controlSize(.mini)
-                    Text("Adding Desktop, Documents and Downloads…")
+                    Text(L("Adding Desktop, Documents and Downloads…"))
                 case .ready:
                     Image(systemName: s.isRebuildingInBackground ? "arrow.triangle.2.circlepath" : "magnifyingglass.circle.fill")
                         .foregroundStyle(s.isRebuildingInBackground ? Color.orange : Color.green)
-                    Text("\(Format.count(s.fileCount)) items indexed")
+                    Text(Lp("%@ item indexed", "%@ items indexed", s.fileCount, Format.count(s.fileCount)))
                 case .failed:
                     Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
-                    Text("Index error")
+                    Text(L("Index error"))
                 }
                 if !app.hasFullDiskAccess {
                     Image(systemName: "lock.fill").foregroundStyle(.orange)
-                        .help("Without Full Disk Access, some protected folders aren't searched.")
+                        .help(L("Without Full Disk Access, some protected folders aren't searched."))
                 }
             }
             .foregroundStyle(.secondary)
@@ -691,10 +694,10 @@ struct IndexStatusView: View {
     }
 
     private func helpText(_ s: IndexService.Status) -> String {
-        var t = "Search index. Click to open settings."
-        if s.isAddingProtectedFolders { t += "\nmacOS may be asking whether this app can see some folders." }
-        if let b = s.builtAt { t += "\nBuilt \(Format.date(b))." }
-        if let c = s.lastChange { t += "\nLast change seen \(Format.date(c))." }
+        var t = L("Search index. Click to open settings.")
+        if s.isAddingProtectedFolders { t += "\n" + L("macOS may be asking whether this app can see some folders.") }
+        if let b = s.builtAt { t += "\n" + L("Built %@.", Format.date(b)) }
+        if let c = s.lastChange { t += "\n" + L("Last change seen %@.", Format.date(c)) }
         return t
     }
 }
@@ -714,22 +717,22 @@ struct AccessReminder: View {
                 HStack(spacing: 10) {
                     Image(systemName: "lock.fill").foregroundStyle(.orange)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Search can't see some of your files yet.").fontWeight(.semibold)
-                        Text("Allow Full Disk Access, then come back here, so every file can be found.")
+                        Text(L("Search can't see some of your files yet.")).fontWeight(.semibold)
+                        Text(L("Allow Full Disk Access, then come back here, so every file can be found."))
                             .font(.callout).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Allow Full Disk Access…") { AppModel.openFullDiskAccessSettings() }
+                    Button(L("Allow Full Disk Access…")) { AppModel.openFullDiskAccessSettings() }
                         .buttonStyle(.borderedProminent)
-                    Button("Not Now") { app.accessReminderSnoozed = true }
+                    Button(L("Not Now")) { app.accessReminderSnoozed = true }
                     Menu {
-                        Button("Don't Remind Me Again") { hidden = true }
+                        Button(L("Don't Remind Me Again")) { hidden = true }
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
                     .menuStyle(.borderlessButton)
                     .fixedSize()
-                    .help("More options")
+                    .help(L("More options"))
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
@@ -752,7 +755,7 @@ struct PaneView: View {
             } else if model.pane == .preview, model.selectedRows.isEmpty {
                 VStack {
                     Spacer()
-                    Text("Select a file to preview.").foregroundStyle(.secondary)
+                    Text(L("Select a file to preview.")).foregroundStyle(.secondary)
                     Spacer()
                 }
                 .frame(maxWidth: .infinity)
@@ -797,16 +800,16 @@ struct DetailsPane: View {
                     let n = model.selectedRows.count
                     Image(systemName: "doc.on.doc").font(.system(size: 56)).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
-                    Text("\(Format.items(n)) selected").font(.title3.bold())
-                    row("Total size", Format.size(model.listData.totalSize(model.selectedRows)))
+                    Text(Lp("%@ item selected", "%@ items selected", n, Format.count(n))).font(.title3.bold())
+                    row(L("Total size"), Format.size(model.listData.totalSize(model.selectedRows)))
                 } else if let folder = model.currentFolder {
                     Image(nsImage: IconCache.pathIcon(folder.path)).resizable().frame(width: 96, height: 96)
                         .frame(maxWidth: .infinity)
                     Text(FileItem.displayName(folder)).font(.title3.bold())
-                    row("Items", Format.count(model.listData.count))
-                    row("Location", (folder.path as NSString).abbreviatingWithTildeInPath)
+                    row(L("Items"), Format.count(model.listData.count))
+                    row(L("Location"), (folder.path as NSString).abbreviatingWithTildeInPath)
                 } else {
-                    Text("Select an item to see its details.").foregroundStyle(.secondary)
+                    Text(L("Select an item to see its details.")).foregroundStyle(.secondary)
                 }
             }
             .padding(14)
@@ -827,11 +830,11 @@ struct DetailsPane: View {
         Text(item.name).font(.title3.bold()).textSelection(.enabled)
         Text(item.kind).foregroundStyle(.secondary)
         Divider()
-        if let s = item.size { row("Size", s < 1024 ? Format.size(s) : "\(Format.size(s)) (\(Format.count(Int(s))) bytes)") }
-        row("Date modified", Format.date(item.modified))
-        row("Date created", Format.date(item.created))
+        if let s = item.size { row(L("Size"), s < 1024 ? Format.size(s) : L("%@ (%@ bytes)", Format.size(s), Format.count(Int(s)))) }
+        row(L("Date modified"), Format.date(item.modified))
+        row(L("Date created"), Format.date(item.created))
         VStack(alignment: .leading, spacing: 2) {
-            Text("Location").font(.caption).foregroundStyle(.secondary)
+            Text(L("Location")).font(.caption).foregroundStyle(.secondary)
             Button {
                 model.navigate(to: item.parent, select: [item.url])
             } label: {
@@ -840,10 +843,10 @@ struct DetailsPane: View {
                     .foregroundStyle(Color.accentColor)
             }
             .buttonStyle(.plain)
-            .help("Open the folder that holds this item")
+            .help(L("Open the folder that holds this item"))
         }
         if item.isMissing {
-            Label("This item no longer exists.", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+            Label(L("This item no longer exists."), systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
         }
     }
 

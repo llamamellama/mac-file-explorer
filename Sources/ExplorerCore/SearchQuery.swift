@@ -40,6 +40,32 @@ public enum KindFilter: String, CaseIterable, Sendable {
     }
 }
 
+/// Something the parser couldn't use. The app words it in its language.
+public enum SearchWarning: Sendable, Hashable {
+    case extNeedsValue
+    case unknownKind(String)
+    case badSize(String)
+    case badDate(String)
+    case regexNeedsPattern
+    case badPattern(String, reason: String)
+    case tooComplex
+    case folderNotIndexed(String)
+
+    /// In English, for the command-line tool and tests.
+    public var english: String {
+        switch self {
+        case .extNeedsValue: return "ext: needs a value"
+        case let .unknownKind(v): return "Unknown kind \"\(v)\""
+        case let .badSize(v): return "Can't read size \"\(v)\""
+        case let .badDate(v): return "Can't read date \"\(v)\""
+        case .regexNeedsPattern: return "regex: needs a pattern"
+        case let .badPattern(v, reason): return "Can't read pattern \"\(v)\": \(reason)"
+        case .tooComplex: return "This search is too complex, so part of it was left out."
+        case let .folderNotIndexed(path): return "The folder \(path) is not in the index."
+        }
+    }
+}
+
 /// A parsed search query: AND of groups, each group an OR of atoms.
 public struct SearchQuery: Sendable {
     public enum Field: Sendable { case name, path }
@@ -65,7 +91,7 @@ public struct SearchQuery: Sendable {
     /// From `in:` — limit to this folder.
     public var scopePath: String?
     /// Things the parser didn't understand, for the status bar.
-    public var warnings: [String] = []
+    public var warnings: [SearchWarning] = []
 
     public var isEmpty: Bool { groups.isEmpty && scopePath == nil }
 
@@ -231,7 +257,7 @@ public struct SearchQuery: Sendable {
         }
         var truncated = false
         q.groups = flatten(.all(tree), truncated: &truncated).filter { !$0.isEmpty }
-        if truncated { q.warnings.append("This search is too complex, so part of it was left out.") }
+        if truncated { q.warnings.append(.tooComplex) }
         return q
     }
 
@@ -301,32 +327,32 @@ public struct SearchQuery: Sendable {
                 if e.hasPrefix("*.") { e.removeFirst(2) } else if e.hasPrefix(".") { e.removeFirst() }
                 return NameFolding.fold(e)
             }.filter { !$0.isEmpty }
-            if exts.isEmpty { q.warnings.append("ext: needs a value"); return nil }
+            if exts.isEmpty { q.warnings.append(.extNeedsValue); return nil }
             return [[Atom(test: .ext(exts), negated: negated)]]
         case "kind", "type":
             let kinds = value.split(whereSeparator: { ";,|".contains($0) }).compactMap { KindFilter.from(String($0)) }
-            if kinds.isEmpty { q.warnings.append("Unknown kind \"\(value)\""); return nil }
+            if kinds.isEmpty { q.warnings.append(.unknownKind(value)); return nil }
             // Several kinds in one filter mean any of them; leaving them out
             // means none of them.
             let atoms = kinds.map { Atom(test: .kind($0), negated: negated) }
             return negated ? atoms.map { [$0] } : [atoms]
         case "size":
-            guard let r = parseSize(value) else { q.warnings.append("Can't read size \"\(value)\""); return nil }
+            guard let r = parseSize(value) else { q.warnings.append(.badSize(value)); return nil }
             return [[Atom(test: .size(r), negated: negated)]]
         case "dm", "datemodified", "modified", "date":
             guard let r = parseDate(value, now: now, calendar: calendar) else {
-                q.warnings.append("Can't read date \"\(value)\""); return nil
+                q.warnings.append(.badDate(value)); return nil
             }
             return [[Atom(test: .modified(r), negated: negated)]]
         case "dc", "datecreated", "created":
             guard let r = parseDate(value, now: now, calendar: calendar) else {
-                q.warnings.append("Can't read date \"\(value)\""); return nil
+                q.warnings.append(.badDate(value)); return nil
             }
             return [[Atom(test: .created(r), negated: negated)]]
         case "regex", "re":
-            guard !value.isEmpty else { q.warnings.append("regex: needs a pattern"); return nil }
+            guard !value.isEmpty else { q.warnings.append(.regexNeedsPattern); return nil }
             if let problem = RegexCheck.problem(value) {
-                q.warnings.append("Can't read pattern \"\(value)\": \(problem)")
+                q.warnings.append(.badPattern(value, reason: problem))
                 return nil
             }
             return [[Atom(test: .regex(value), negated: negated)]]
