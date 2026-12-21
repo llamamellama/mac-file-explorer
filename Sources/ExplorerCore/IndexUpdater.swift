@@ -13,6 +13,7 @@ extension FileIndex {
         let rules = ScanRules(configuration)
         struct Job { var dir: Int32?; var path: String; var recursive: Bool; var isNew: Bool }
 
+        let cache = ChildNameCache()
         var jobs = directories.map { Job(dir: nil, path: FileIndex.normalize(path: $0.path), recursive: $0.recursive, isNew: false) }
         var visited = Set<String>()
         var changes = 0
@@ -36,7 +37,9 @@ extension FileIndex {
             if let d = job.dir {
                 dirIndex = d
             } else {
-                let found = lock.read { lookupUnlocked(path: job.path) }
+                // Exact names only: a look-alike name (another case or width)
+                // is a different folder on disk.
+                let found = lock.read { lookupUnlocked(path: job.path, exact: true, cache: cache) }
                 if let d = found.found {
                     dirIndex = d
                 } else if let deepest = found.deepest {
@@ -83,9 +86,12 @@ extension FileIndex {
 
             var follow: [Job] = []
             lock.write {
+                cache.invalidate(dirIndex)
                 let existing = childrenUnlocked(Int(dirIndex))
                 if existing.isEmpty && extraChildren[dirIndex] == nil && childRange(entries[Int(dirIndex)]).isEmpty {
                     // First listing of this folder: add everything as one block.
+                    guard hasRoom(entries: block.entries.count, names: block.names.count, folded: block.folded.count)
+                    else { return }
                     let base = block.append(to: self)
                     setChildRange(Int(dirIndex), start: base, count: block.entries.count)
                     for (k, name) in block.subdirectories {
@@ -126,6 +132,7 @@ extension FileIndex {
                         localChanges += 1
                     }
                     // A new entry.
+                    guard hasRoom(entries: 1, names: nb.count + 1, folded: Int(ne.foldLen) + 1) else { continue }
                     ne.parent = dirIndex
                     let fold = Array(block.folded[Int(ne.foldOff)..<(Int(ne.foldOff) + Int(ne.foldLen))])
                     let newIndex = nb.withUnsafeBufferPointer { buf in
@@ -142,6 +149,12 @@ extension FileIndex {
                 for (_, gone) in byName {
                     markDeletedSubtree(Int(gone))
                     localChanges += 1
+                }
+                // Drop deleted entries from the added-children list, so lookups
+                // in folders with heavy churn don't keep scanning them.
+                if var extra = extraChildren[dirIndex] {
+                    extra.removeAll { entries[Int($0)].has(.deleted) }
+                    extraChildren[dirIndex] = extra.isEmpty ? nil : extra
                 }
                 if localChanges > 0 { generation += 1 }
                 changes += localChanges

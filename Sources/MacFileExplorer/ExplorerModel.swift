@@ -333,19 +333,57 @@ final class ExplorerModel {
         var isDir: ObjCBool = false
         let exists = FileManager.default.fileExists(atPath: target.path, isDirectory: &isDir)
         if !exists {
-            showAlert("“\(item.name)” can't be found. It may have been moved or deleted.")
+            showAlert("“\(FileItem.visible(item.name))” can't be found. It may have been moved or deleted.")
             return
         }
         if isDir.boolValue && !NSWorkspace.shared.isFilePackage(atPath: target.path) {
             if inNewTab { TabCoordinator.openTab(path: target.path, from: window) } else { navigate(to: target) }
         } else {
+            guard confirmRunning(target) else { return }
             NSWorkspace.shared.open(target)
         }
+    }
+
+    /// Before opening an app, program or installer that Gatekeeper won't
+    /// check (it wasn't downloaded, so it has no quarantine mark) and that
+    /// isn't in an Applications folder, say what it really is and ask.
+    /// Files from USB drives, network shares and archives often look like
+    /// documents but aren't.
+    func confirmRunning(_ url: URL) -> Bool {
+        guard FileItem.runsCode(url) else { return true }
+        let path = url.resolvingSymlinksInPath().path
+        let trusted = ["/Applications/", "/System/Applications/", "/System/Library/CoreServices/",
+                       AppModel.home.path + "/Applications/"]
+        if trusted.contains(where: { path.hasPrefix($0) }) { return true }
+        let quarantined = (try? url.resourceValues(forKeys: [.quarantinePropertiesKey]))?.quarantineProperties != nil
+        if quarantined { return true }  // Gatekeeper will check it
+        let kind = (try? url.resourceValues(forKeys: [.localizedTypeDescriptionKey]))?.localizedTypeDescription ?? "program"
+        let a = NSAlert()
+        a.alertStyle = .warning
+        a.messageText = "“\(FileItem.visible(url.lastPathComponent))” is a program, not a document."
+        a.informativeText = """
+            It's a \(kind), in \((url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath).
+            Opening it runs it. macOS won't check it first, because it wasn't downloaded.
+            Open it only if you trust where it came from.
+            """
+        let open = a.addButton(withTitle: "Open")
+        let cancel = a.addButton(withTitle: "Cancel")
+        open.keyEquivalent = ""
+        cancel.keyEquivalent = "\r"
+        return a.runModal() == .alertFirstButtonReturn
     }
 
     func openSelection() {
         let items = selectedItems
         guard !items.isEmpty else { return }
+        if items.count > 15 {
+            let a = NSAlert()
+            a.messageText = "Open \(Format.items(items.count)) at once?"
+            a.informativeText = "Each file opens in its app, and each folder in a new tab."
+            a.addButton(withTitle: "Open All")
+            a.addButton(withTitle: "Cancel")
+            guard a.runModal() == .alertFirstButtonReturn else { return }
+        }
         let folders = items.filter(\.isFolder)
         let files = items.filter { !$0.isFolder }
         for f in files { open(f) }

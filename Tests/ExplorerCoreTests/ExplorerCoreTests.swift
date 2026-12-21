@@ -1,16 +1,26 @@
+import CFileScan
 import CryptoKit
 import Foundation
 import Testing
 @testable import ExplorerCore
+
+/// The temporary folder by its real path. The scanner refuses paths that go
+/// through a symlink, and /var is one; `resolvingSymlinksInPath()` would turn
+/// /private/var back into /var, so ask the system instead.
+let realTemporaryDirectory: URL = {
+    guard let p = realpath(NSTemporaryDirectory(), nil) else { return FileManager.default.temporaryDirectory }
+    defer { free(p) }
+    return URL(fileURLWithPath: String(cString: p), isDirectory: true)
+}()
 
 /// Builds a small folder tree in a temporary directory.
 final class TempTree {
     let root: URL
 
     init() throws {
-        root = FileManager.default.temporaryDirectory
+        root = realTemporaryDirectory
             .appendingPathComponent("mfe-tests-\(UUID().uuidString)")
-            .resolvingSymlinksInPath()
+            
         let files = [
             "Documents/Quarterly Report.pdf",
             "Documents/report-draft.docx",
@@ -172,8 +182,8 @@ func names(_ r: SearchResult?) -> [String] {
 
     /// Relevance puts real word matches first and matches inside a word last.
     @Test func relevanceRanksWordMatchesFirst() throws {
-        let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("mfe-rank-\(UUID().uuidString)").resolvingSymlinksInPath()
+        let root = realTemporaryDirectory
+            .appendingPathComponent("mfe-rank-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         let files = ["latest.txt", "contest-results.csv", "Test plan.docx", "test", "test.md",
                      "unit-tests.log", "MyTestCase.swift", "report2024test.txt", "latest test notes.txt"]
@@ -208,6 +218,94 @@ func names(_ r: SearchResult?) -> [String] {
 }
 
 @Suite struct UpdateTests {
+    /// Many changes in a folder with hundreds of entries are applied
+    /// correctly through the per-folder name map.
+    @Test func bigFolderRefresh() throws {
+        let root = realTemporaryDirectory.appendingPathComponent("mfe-big-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let big = root.appendingPathComponent("big")
+        for i in 0..<400 {
+            try FileManager.default.createDirectory(at: big.appendingPathComponent("d\(i)"), withIntermediateDirectories: true)
+        }
+        let config = IndexConfiguration(roots: [root.path], hasFullDiskAccess: true)
+        let idx = IndexBuilder.build(configuration: config)!
+        var changed: [(path: String, recursive: Bool)] = []
+        for i in stride(from: 0, to: 400, by: 7) {
+            let d = big.appendingPathComponent("d\(i)")
+            try Data().write(to: d.appendingPathComponent("added-\(i).txt"))
+            changed.append((d.path, false))
+        }
+        try FileManager.default.removeItem(at: big.appendingPathComponent("d1"))
+        try FileManager.default.createDirectory(at: big.appendingPathComponent("fresh/inner"), withIntermediateDirectories: true)
+        try Data().write(to: big.appendingPathComponent("fresh/inner/deep.txt"))
+        changed.append((big.path, false))
+        idx.refresh(directories: changed, configuration: config)
+        #expect(names(SearchEngine.search("added", options: SearchOptions(), in: idx)).count == changed.count - 1)
+        #expect(names(SearchEngine.search("deep", options: SearchOptions(), in: idx)) == ["deep.txt"])
+        #expect(idx.lookup(path: big.appendingPathComponent("d1").path).map { idx.info($0).isDeleted } ?? true)
+    }
+
+    /// Two folders whose names differ only in width are kept apart.
+    @Test func lookAlikeFoldersStaySeparate() throws {
+        let t = try TempTree()
+        let a = t.root.appendingPathComponent("doc"), b = t.root.appendingPathComponent("ＤＯＣ")
+        try FileManager.default.createDirectory(at: a, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: b, withIntermediateDirectories: true)
+        guard (try? FileManager.default.contentsOfDirectory(atPath: t.path))?.contains("ＤＯＣ") == true else { return }
+        let config = IndexConfiguration(roots: [t.path], hasFullDiskAccess: true)
+        let idx = IndexBuilder.build(configuration: config)!
+        try Data().write(to: a.appendingPathComponent("x.txt"))
+        try Data().write(to: b.appendingPathComponent("y.txt"))
+        for order in [[b.path, a.path], [a.path, b.path]] {
+            idx.refresh(directories: order.map { ($0, false) }, configuration: config)
+        }
+        let x = SearchEngine.search("x.txt", options: SearchOptions(), in: idx)!
+        let y = SearchEngine.search("y.txt", options: SearchOptions(), in: idx)!
+        #expect(x.paths(limit: 5) == [a.appendingPathComponent("x.txt").path])
+        #expect(y.paths(limit: 5) == [b.appendingPathComponent("y.txt").path])
+    }
+
+    /// Listing never follows a symlink inside the path, and very deep
+    /// folders (past the 1 KB path limit) can still be listed.
+    @Test func listingPaths() throws {
+        let root = realTemporaryDirectory.appendingPathComponent("mfe-paths-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("real/inner"), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: root.appendingPathComponent("link"), withDestinationURL: root.appendingPathComponent("real"))
+        var listing = cfs_listing()
+        cfs_listing_init(&listing)
+        defer { cfs_listing_free(&listing) }
+        #expect(root.appendingPathComponent("real/inner").path.withCString { cfs_list_dir($0, &listing) } == 0)
+        #expect(root.appendingPathComponent("link/inner").path.withCString { cfs_list_dir($0, &listing) } != 0)
+
+        // Build a folder chain longer than PATH_MAX one level at a time.
+        let part = String(repeating: "x", count: 200)
+        var fd = open(root.path, O_RDONLY | O_DIRECTORY)
+        var path = root.path
+        for _ in 0..<7 {
+            #expect(mkdirat(fd, part, 0o755) == 0)
+            let next = openat(fd, part, O_RDONLY | O_DIRECTORY)
+            close(fd)
+            fd = next
+            path += "/" + part
+        }
+        #expect(openat(fd, "leaf.txt", O_CREAT | O_WRONLY, 0o644) >= 0)
+        close(fd)
+        #expect(path.utf8.count > 1024)
+        #expect(path.withCString { cfs_list_dir($0, &listing) } == 0)
+        #expect(listing.count == 1)
+        // Clean up from the inside out (paths are too long for removeItem).
+        var dfd = open(root.path, O_RDONLY | O_DIRECTORY)
+        var fds = [dfd]
+        for _ in 0..<7 {
+            dfd = openat(dfd, part, O_RDONLY | O_DIRECTORY)
+            fds.append(dfd)
+        }
+        unlinkat(fds[7], "leaf.txt", 0)
+        for k in stride(from: 6, through: 0, by: -1) { unlinkat(fds[k], part, AT_REMOVEDIR) }
+        for f in fds { close(f) }
+    }
+
     /// Without Full Disk Access, folders that may show a permission prompt are
     /// left out of the first scan and added by a refresh afterwards.
     @Test func protectedFoldersAreScannedLater() throws {
@@ -273,18 +371,20 @@ func names(_ r: SearchResult?) -> [String] {
         let t = try TempTree()
         let idx = t.build()
         idx.lastEventId = 42
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("mfe-index-\(UUID().uuidString).bin")
-        defer { try? FileManager.default.removeItem(at: file) }
+        let dir = realTemporaryDirectory.appendingPathComponent("mfe-store-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("index.bin")
         let key = SymmetricKey(size: .bits256)
         try IndexStore.save(idx, to: file, key: key)
-        // The file must not contain names in the clear.
+        // The file must not contain names in the clear, and only you can open it.
         let raw = try Data(contentsOf: file)
         #expect(raw.range(of: Data("beach.png".utf8)) == nil)
-        let perms = try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int
-        #expect(perms == 0o600)
-        // A different key, or no key, can't read it.
+        #expect(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int == 0o600)
+        #expect(try FileManager.default.attributesOfItem(atPath: dir.path)[.posixPermissions] as? Int == 0o700)
+        // No temporary file is left behind.
+        #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path) == ["index.bin"])
+        // A different key can't read it.
         #expect(throws: (any Error).self) { try IndexStore.load(from: file, key: SymmetricKey(size: .bits256)) }
-        #expect(throws: (any Error).self) { try IndexStore.load(from: file, key: nil) }
         // Tampering is detected.
         var tampered = raw
         tampered[tampered.count / 2] ^= 0xFF
@@ -295,6 +395,79 @@ func names(_ r: SearchResult?) -> [String] {
         #expect(loaded.lastEventId == 42)
         #expect(loaded.liveCount == idx.liveCount)
         #expect(names(SearchEngine.search("beach", options: SearchOptions(), in: loaded)) == ["beach.png"])
+    }
+
+    /// Crafted files fail to load instead of crashing the app.
+    @Test func craftedFilesAreRejected() throws {
+        let dir = realTemporaryDirectory.appendingPathComponent("mfe-store-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let file = dir.appendingPathComponent("index.bin")
+        let key = SymmetricKey(size: .bits256)
+        // A tiny file whose header claims an enormous size.
+        for total in [UInt64.max, 1 << 62, 1 << 46, 0] {
+            var d = Data("MFEENC02".utf8) + Data(count: 16)
+            withUnsafeBytes(of: UInt32(1)) { d.append(contentsOf: $0) }
+            withUnsafeBytes(of: total) { d.append(contentsOf: $0) }
+            try d.write(to: file)
+            #expect(throws: (any Error).self) { try IndexStore.load(from: file, key: key) }
+        }
+        // The old plaintext format is refused.
+        try Data("MFEIDX03".utf8 + [UInt8](repeating: 0, count: 200)).write(to: file)
+        #expect(throws: (any Error).self) { try IndexStore.load(from: file, key: key) }
+
+        // A chunk from another saved file can't be swapped in, even with the
+        // same key and the same length.
+        let t = try TempTree()
+        let idx = t.build()
+        let a = dir.appendingPathComponent("a.bin"), b = dir.appendingPathComponent("b.bin")
+        try IndexStore.save(idx, to: a, key: key)
+        try IndexStore.save(idx, to: b, key: key)
+        let da = try Data(contentsOf: a), db = try Data(contentsOf: b)
+        #expect(da.count == db.count)
+        let headerSize = 8 + 16 + 4 + 8
+        let spliced = da.prefix(headerSize) + db.dropFirst(headerSize)
+        try spliced.write(to: file)
+        #expect(throws: (any Error).self) { try IndexStore.load(from: file, key: key) }
+
+        // A decrypted index with a bad offset or a parent cycle is refused.
+        var plain = IndexStore.makeHeader(idx)
+        let entryStart = plain.count
+        idx.lock.read {
+            plain.append(UnsafeBufferPointer(start: UnsafeRawPointer(idx.entries.base).assumingMemoryBound(to: UInt8.self),
+                                             count: idx.entries.byteCount))
+            plain.append(UnsafeBufferPointer(start: idx.names.base, count: idx.names.byteCount))
+            plain.append(UnsafeBufferPointer(start: idx.folded.base, count: idx.folded.byteCount))
+        }
+        #expect((try? IndexStore.parse(plain)) != nil)
+        let stride = MemoryLayout<IndexEntry>.stride
+        var badOffset = plain
+        badOffset.withUnsafeMutableBytes { p in
+            var e = p.loadUnaligned(fromByteOffset: entryStart + 5 * stride, as: IndexEntry.self)
+            e.nameOff = UInt32.max - 10
+            p.storeBytes(of: e, toByteOffset: entryStart + 5 * stride, as: IndexEntry.self)
+        }
+        #expect(throws: (any Error).self) { try IndexStore.parse(badOffset) }
+        var cycle = plain
+        cycle.withUnsafeMutableBytes { p in
+            var e = p.loadUnaligned(fromByteOffset: entryStart + 3 * stride, as: IndexEntry.self)
+            e.parent = 7
+            p.storeBytes(of: e, toByteOffset: entryStart + 3 * stride, as: IndexEntry.self)
+        }
+        #expect(throws: (any Error).self) { try IndexStore.parse(cycle) }
+    }
+
+    /// A deleted file's name isn't kept in the index.
+    @Test func deletedNamesAreCleared() throws {
+        let t = try TempTree()
+        let config = IndexConfiguration(roots: [t.path], hasFullDiskAccess: true)
+        let idx = IndexBuilder.build(configuration: config)!
+        try FileManager.default.removeItem(at: t.root.appendingPathComponent("Pictures/vacation"))
+        idx.refresh(directories: [(t.path + "/Pictures", false)], configuration: config)
+        #expect(names(SearchEngine.search("beach", options: SearchOptions(), in: idx)).isEmpty)
+        let stored = idx.lock.read { Data(UnsafeBufferPointer(start: idx.names.base, count: idx.names.count)) }
+        #expect(stored.range(of: Data("beach.png".utf8)) == nil)
+        #expect(stored.range(of: Data("vacation".utf8)) == nil)
     }
 }
 
@@ -314,5 +487,24 @@ func names(_ r: SearchResult?) -> [String] {
         #expect(SearchQuery.parseDate("today", now: now, calendar: cal)!.contains(SearchQuery.secs(now)))
         #expect(!SearchQuery.parseDate("yesterday", now: now, calendar: cal)!.contains(SearchQuery.secs(now)))
         #expect(SearchQuery.parseDate("7d", now: now, calendar: cal)!.contains(SearchQuery.secs(now) - 86400))
+    }
+
+    /// Inputs that used to crash the app as they were typed.
+    @Test func oddInputsDontCrash() {
+        let cal = Calendar(identifier: .gregorian)
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 12))!
+        let forward = SearchQuery.parseDate("2024..2025", now: now, calendar: cal)
+        #expect(forward != nil)
+        #expect(SearchQuery.parseDate("2025..2024", now: now, calendar: cal) == forward)
+        #expect(SearchQuery.parseDate("2024..2", now: now, calendar: cal) != nil)
+        #expect(SearchQuery.parseDate("today..yesterday", now: now, calendar: cal) != nil)
+        _ = SearchQuery.parseDate("300000000000y", now: now, calendar: cal)
+        #expect(SearchQuery.parseBytes("99999999999999999999") == UInt64.max)
+        #expect(SearchQuery.parseBytes("16777216t") == UInt64.max)
+        #expect(SearchQuery.parseSize(">99999999999999999999") == UInt64.max...UInt64.max)
+        for text in ["dm:2024..2", "dm:2025..2024", "dm:300000000000y", "size:99999999999999999999",
+                     "size:16777216t", "dm:<0001", String(repeating: "a|", count: 5000)] {
+            _ = SearchQuery.parse(text, now: now, calendar: cal)
+        }
     }
 }

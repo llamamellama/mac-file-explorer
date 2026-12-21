@@ -42,6 +42,39 @@ static int cfs_reserve(cfs_listing *l, size_t name_bytes) {
     return 0;
 }
 
+/* Opens a folder by absolute path without following a symlink in any part of
+   the path, so swapping a folder for a link can't redirect a listing. A path
+   longer than PATH_MAX is opened one folder at a time. */
+static int open_dir_nofollow(const char *path) {
+    /* O_NOFOLLOW_ANY also refuses a link as the last part; it can't be combined with O_NOFOLLOW. */
+    int fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC);
+    if (fd >= 0 || errno != ENAMETOOLONG || path[0] != '/') return fd;
+    fd = open("/", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    const char *p = path;
+    char comp[1024];
+    while (fd >= 0) {
+        while (*p == '/') p++;
+        if (!*p) return fd;
+        const char *end = strchr(p, '/');
+        size_t n = end ? (size_t)(end - p) : strlen(p);
+        if (n >= sizeof comp) { close(fd); errno = ENAMETOOLONG; return -1; }
+        memcpy(comp, p, n);
+        comp[n] = 0;
+        if ((n == 1 && comp[0] == '.') || (n == 2 && comp[0] == '.' && comp[1] == '.')) {
+            close(fd);
+            errno = EINVAL;
+            return -1;
+        }
+        int next = openat(fd, comp, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        int err = errno;
+        close(fd);
+        if (next < 0) { errno = err; return -1; }
+        fd = next;
+        p += n;
+    }
+    return fd;
+}
+
 int cfs_list_dir(const char *path, cfs_listing *l) {
     l->count = 0;
     l->names_len = 0;
@@ -51,7 +84,7 @@ int cfs_list_dir(const char *path, cfs_listing *l) {
         l->attr_buf_size = CFS_ATTR_BUF_SIZE;
     }
 
-    int fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    int fd = open_dir_nofollow(path);
     if (fd < 0) return errno;
 
     struct attrlist al;

@@ -260,6 +260,17 @@ public enum IndexBuilder {
                         let block = ListedBlock(listing: &listing, parent: item.dir, parentPath: item.path,
                                                 parentFlags: item.flags, rules: rules)
                         appendLock.lock()
+                        guard index.hasRoom(entries: block.entries.count, names: block.names.count,
+                                            folded: block.folded.count) else {
+                            // Full: stop adding rather than overflow 32-bit offsets.
+                            index.entries[Int(item.dir)].flags |= EntryFlags.unreadable.rawValue
+                            appendLock.unlock()
+                            cond.lock()
+                            active -= 1
+                            cond.broadcast()
+                            cond.unlock()
+                            continue
+                        }
                         let base = block.append(to: index)
                         index.setChildRange(Int(item.dir), start: base, count: block.entries.count)
                         total = index.entries.count

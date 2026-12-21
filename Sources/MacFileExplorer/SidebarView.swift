@@ -185,26 +185,43 @@ struct SidebarMenu: View {
         }
     }
 
-    /// Asks Finder to empty the Trash, which shows its own confirmation.
+    /// Erases the Trash on this Mac's disk and on other drives, after asking.
+    /// Cancel is the default button, so Return never erases anything.
     private func emptyTrash() {
         let a = NSAlert()
+        a.alertStyle = .critical
         a.messageText = "Permanently erase the items in the Trash?"
         a.informativeText = "You can't undo this."
-        a.addButton(withTitle: "Empty Trash")
-        a.addButton(withTitle: "Cancel")
-        a.buttons.first?.hasDestructiveAction = true
+        let erase = a.addButton(withTitle: "Empty Trash")
+        erase.hasDestructiveAction = true
+        let cancel = a.addButton(withTitle: "Cancel")
+        erase.keyEquivalent = ""
+        cancel.keyEquivalent = "\r"
         guard a.runModal() == .alertFirstButtonReturn else { return }
-        guard let items = try? FileManager.default.contentsOfDirectory(at: AppModel.trash, includingPropertiesForKeys: nil) else {
+
+        // Each drive keeps its own Trash, in .Trashes/<user ID>.
+        var trashes = [AppModel.trash]
+        for v in AppModel.shared.volumes where v.path != "/" {
+            trashes.append(v.appendingPathComponent(".Trashes/\(getuid())"))
+        }
+        var unreadable = false
+        var failed = 0
+        for (i, trash) in trashes.enumerated() {
+            guard let items = try? FileManager.default.contentsOfDirectory(at: trash, includingPropertiesForKeys: nil) else {
+                if i == 0 { unreadable = true }
+                continue
+            }
+            for item in items {
+                do { try FileManager.default.removeItem(at: item) } catch { failed += 1 }
+            }
+        }
+        // "Undo Move to Trash" can't work once the Trash is empty.
+        model.undoManager?.removeAllActions()
+        if unreadable {
             FileActions.alert("The Trash couldn't be read.",
                               info: "macOS protects the Trash. Allow Full Disk Access in Settings, or empty the Trash in Finder.",
                               window: model.window)
-            return
-        }
-        var failed = 0
-        for item in items {
-            do { try FileManager.default.removeItem(at: item) } catch { failed += 1 }
-        }
-        if failed > 0 {
+        } else if failed > 0 {
             FileActions.alert("\(Format.items(failed)) couldn't be erased.",
                               info: "Some items may be in use or protected. Try emptying the Trash in Finder.", window: model.window)
         }

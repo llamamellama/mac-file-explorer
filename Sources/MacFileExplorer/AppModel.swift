@@ -19,7 +19,6 @@ enum Pref {
     static let searchInsideWords = "searchMatchInsideWords"
     static let hiddenColumns = "hiddenColumns"
     static let didOnboard = "didOnboard"
-    static let keyAccount = "indexKeyAccount"
 
     static func register() {
         UserDefaults.standard.register(defaults: [
@@ -125,26 +124,23 @@ final class AppModel {
     }
 
     /// The Keychain key that encrypts the saved index. If this build of the
-    /// app may not read the old key (for example after a rebuild changed its
-    /// signature), a new key is made and the index is rebuilt once.
+    /// app may not read the existing key (a rebuild changed its signature),
+    /// that key is replaced and the index is rebuilt once. With no key, the
+    /// index stays in memory and nothing is written.
     nonisolated static func indexKey() -> SymmetricKey? {
         #if DEBUG
         // Test runs with their own folder use a throwaway key, not the Keychain.
         if ProcessInfo.processInfo.environment["MFE_SUPPORT_DIR"] != nil { return SymmetricKey(size: .bits256) }
         #endif
-        let defaults = UserDefaults.standard
-        let account = defaults.string(forKey: Pref.keyAccount) ?? "index-key-1"
         do {
-            // A key made by an earlier build can't be read; replace it.
-            let key = try IndexKeychain.key(account: account, replaceIfDenied: true)
-            defaults.set(account, forKey: Pref.keyAccount)
+            let key = try IndexKeychain.key(replaceIfDenied: true)
+            IndexKeychain.removeOtherKeys()  // keys left by earlier builds
             return key
-        } catch IndexKeychain.Failure.accessDenied {
-            let fresh = "index-key-\(UUID().uuidString.prefix(8))"
-            defaults.set(fresh, forKey: Pref.keyAccount)
-            return try? IndexKeychain.key(account: fresh)
+        } catch IndexKeychain.Failure.locked {
+            NSLog("MacFileExplorer: the login keychain is locked; the index won't be saved this time.")
+            return nil
         } catch {
-            NSLog("MacFileExplorer: Keychain unavailable; the index will not be saved to disk.")
+            NSLog("MacFileExplorer: no usable Keychain key; the index won't be saved to disk.")
             return nil
         }
     }

@@ -3,6 +3,11 @@
 import AppKit
 
 let out = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "AppIcon.iconset")
+// The folder is replaced, so refuse anything that isn't an .iconset folder.
+guard out.pathExtension == "iconset" else {
+    FileHandle.standardError.write("The output must be a folder ending in .iconset\n".data(using: .utf8)!)
+    exit(2)
+}
 try? FileManager.default.removeItem(at: out)
 try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 

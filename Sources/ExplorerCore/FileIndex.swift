@@ -207,7 +207,11 @@ public final class FileIndex: @unchecked Sendable {
 
     /// Finds the entry for an absolute path. When it is missing, also returns
     /// the deepest folder that exists and the components that don't.
-    func lookupUnlocked(path rawPath: String) -> (found: Int32?, deepest: Int32?, deepestPath: String, missing: [String]) {
+    /// `exact` matches names byte for byte only (for updates from disk);
+    /// otherwise a folded match is accepted too (for paths people type).
+    /// `cache` speeds up repeated lookups in big folders within one refresh.
+    func lookupUnlocked(path rawPath: String, exact: Bool = false, cache: ChildNameCache? = nil)
+        -> (found: Int32?, deepest: Int32?, deepestPath: String, missing: [String]) {
         let path = FileIndex.normalize(path: rawPath)
         // Pick the root with the longest matching prefix.
         var best: (root: Int32, name: String)?
@@ -222,7 +226,7 @@ public final class FileIndex: @unchecked Sendable {
         var cur = root
         var curPath = rootName
         for (k, comp) in comps.enumerated() {
-            guard let child = findChild(Int(cur), named: comp) else {
+            guard let child = findChild(Int(cur), named: comp, exact: exact, cache: cache) else {
                 return (nil, cur, curPath, Array(comps[k...]))
             }
             cur = child
@@ -231,8 +235,21 @@ public final class FileIndex: @unchecked Sendable {
         return (cur, cur, curPath, [])
     }
 
-    func findChild(_ d: Int, named name: String) -> Int32? {
+    func findChild(_ d: Int, named name: String, exact: Bool = false, cache: ChildNameCache? = nil) -> Int32? {
         let target = Array(name.utf8)
+        // Big folders: look the name up in a map built once, not one by one.
+        if let cache, childRange(entries[d]).count + (extraChildren[Int32(d)]?.count ?? 0) > 256 {
+            let map = cache.map(for: Int32(d)) {
+                var m: [Data: Int32] = [:]
+                for c in childrenUnlocked(d) {
+                    let nb = nameBytes(Int(c))
+                    m[Data(nb)] = c
+                }
+                return m
+            }
+            if let hit = map[Data(target)] { return hit }
+            if exact { return nil }
+        }
         let children = childrenUnlocked(d)
         for c in children {
             let nb = nameBytes(Int(c))
@@ -240,6 +257,7 @@ public final class FileIndex: @unchecked Sendable {
                 return c
             }
         }
+        if exact { return nil }
         // Fall back to a folded comparison (Unicode form or case differs).
         let foldedTarget = NameFolding.fold(name)
         for c in children {
@@ -260,10 +278,23 @@ public final class FileIndex: @unchecked Sendable {
             e.flags |= EntryFlags.deleted.rawValue
             entries[x] = e
             deletedCount += 1
+            // Forget the name too, so a deleted file's name isn't kept in the
+            // saved index. Offsets stay put; only the bytes are cleared.
+            memset(names.base + Int(e.nameOff), 0, Int(e.nameLen))
+            memset(folded.base + Int(e.foldOff), 0, Int(e.foldLen))
             if e.isDirectory {
                 stack.append(contentsOf: childrenUnlocked(x).map { Int($0) })
             }
         }
+    }
+
+    /// Whether more entries and names still fit. Offsets are 32-bit and entry
+    /// numbers are Int32, so the index stops growing (it doesn't crash) when
+    /// a huge or hostile set of names would pass those limits.
+    func hasRoom(entries extra: Int, names nameBytes: Int, folded foldBytes: Int) -> Bool {
+        let limit = Int(UInt32.max) - (1 << 20)
+        return entries.count + extra < Int(Int32.max) - 1024
+            && names.count + nameBytes < limit && folded.count + foldBytes < limit
     }
 
     /// Appends one entry. Caller holds the write lock (or owns the index).
@@ -304,4 +335,19 @@ public final class FileIndex: @unchecked Sendable {
         while p.count > 1 && p.hasSuffix("/") { p.removeLast() }
         return p.isEmpty ? "/" : p
     }
+}
+
+/// Name-to-child maps for big folders, built on first use during one refresh
+/// and dropped when that folder changes.
+final class ChildNameCache {
+    private var maps: [Int32: [Data: Int32]] = [:]
+
+    func map(for folder: Int32, build: () -> [Data: Int32]) -> [Data: Int32] {
+        if let m = maps[folder] { return m }
+        let m = build()
+        maps[folder] = m
+        return m
+    }
+
+    func invalidate(_ folder: Int32) { maps[folder] = nil }
 }

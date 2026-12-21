@@ -154,15 +154,15 @@ the place of Ctrl, and Option takes the place of Alt.
 | New folder | Cmd+Shift+N, then rename in place | Built |
 | New text document | New menu | Built |
 | Cut / Copy / Paste | Cmd+X / Cmd+C / Cmd+V. Real Cut for files (Finder has none). Works with Finder's clipboard | Built |
-| Copy as path | Cmd+Option+C | Built |
+| Copy as path | Cmd+Option+C. Paths that aren't plain are quoted for Terminal | Built |
 | Rename | F2, Cmd+Shift+Return or the menu. Selects the name without the extension | Built |
-| Delete | Delete key or Cmd+Delete moves to Trash. Shift+Delete or Shift+Cmd+Delete deletes forever after a prompt | Built |
+| Delete | Delete key or Cmd+Delete moves to Trash (asks for 20+ items or several search results). Shift+Delete or Shift+Cmd+Delete deletes forever after a prompt | Built |
 | Undo / Redo | Cmd+Z / Shift+Cmd+Z for rename, move, copy, trash, new folder | Built |
 | Drag and drop | Move on the same disk, copy across disks; hold Option to copy | Built |
 | Progress for copy and move | Progress strip with cancel | Built |
-| Conflict dialog | Replace, Skip, Keep Both, "Apply to all" | Built |
-| Compress / Extract | ZIP (via `ditto`), Extract All | Built |
-| Open, Open with, Open in Terminal | Context menu | Built |
+| Conflict dialog | Keep Both (default), Replace, Skip, Stop, "Apply to all", with both items' size and date. Replace trashes the old item only after the new one is in place | Built |
+| Compress / Extract | ZIP (via `ditto` or `zip`), including items from several folders; Extract All. Stop cancels | Built |
+| Open, Open with, Open in Terminal | Context menu. Opening a program macOS won't check, or more than 15 items, asks first | Built |
 | Open file location | For search results | Built |
 | Pin to Quick access | Context menu and sidebar | Built |
 | Create shortcut | Makes a Finder alias | Built |

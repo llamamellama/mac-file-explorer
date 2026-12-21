@@ -197,7 +197,7 @@ struct Breadcrumbs: View {
             for (k, c) in comps.enumerated() where k >= start {
                 path = (path as NSString).appendingPathComponent(c)
                 let u = URL(fileURLWithPath: path)
-                list.append(Crumb(id: list.count, title: FileManager.default.displayName(atPath: u.path), location: .folder(u), symbol: nil))
+                list.append(Crumb(id: list.count, title: FileItem.visible(FileManager.default.displayName(atPath: u.path)), location: .folder(u), symbol: nil))
             }
         }
         if model.isSearching {

@@ -24,6 +24,8 @@ final class FileListController: NSObject {
     private var showExtensions = true
 
     private(set) var isRenaming = false
+    /// When a letter was last typed to jump to a file by name.
+    var lastTypeSelect = Date.distantPast
     private var renameField: NSTextField?
     private var renameURL: URL?
     private var renameCancelled = false
@@ -391,6 +393,15 @@ final class FileListController: NSObject {
     }
 
     /// Keys shared by the table and the icon views. Returns true if handled.
+    /// Remembers typing that jumps to a file by name (letters, digits, space).
+    func noteTypeSelect(_ event: NSEvent) {
+        let flags = event.modifierFlags.intersection([.command, .control, .option])
+        if flags.isEmpty, let c = event.charactersIgnoringModifiers?.unicodeScalars.first,
+           CharacterSet.alphanumerics.contains(c) || c == " " || CharacterSet.punctuationCharacters.contains(c) {
+            lastTypeSelect = Date()
+        }
+    }
+
     func handleKey(_ event: NSEvent) -> Bool {
         guard let m = model else { return false }
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
@@ -408,6 +419,12 @@ final class FileListController: NSObject {
         case 51, 117:  // Delete / Forward Delete
             let urls = m.selectedURLs
             guard !urls.isEmpty else { return true }
+            // Backspace while typing a name to jump to a file fixes the typing;
+            // it doesn't trash the file.
+            if flags.isEmpty && Date().timeIntervalSince(lastTypeSelect) < 1.5 {
+                NSSound.beep()
+                return true
+            }
             if flags.contains(.shift) { FileActions.deletePermanently(urls, model: m) } else { FileActions.trash(urls, model: m) }
             return true
         case 125 where flags.contains(.command):  // Cmd+Down: open
@@ -520,7 +537,7 @@ final class FileListController: NSObject {
     func dragOperation(for info: NSDraggingInfo, into dest: URL) -> NSDragOperation {
         let urls = fileURLs(from: info)
         guard !urls.isEmpty else { return [] }
-        if urls.contains(where: { $0.standardizedFileURL == dest.standardizedFileURL || dest.path.hasPrefix($0.path + "/") }) { return [] }
+        if urls.contains(where: { FileIdentity.isInside(dest, $0, followInner: true) }) { return [] }
         let mask = info.draggingSourceOperationMask
         if mask == .copy { return .copy }  // Option held
         let sameVolume = urls.allSatisfy { FileListController.volumeID($0) == FileListController.volumeID(dest) }
@@ -834,6 +851,7 @@ final class FileTableView: NSTableView {
 
     override func keyDown(with event: NSEvent) {
         if controller?.handleKey(event) == true { return }
+        controller?.noteTypeSelect(event)
         super.keyDown(with: event)
     }
 
@@ -877,6 +895,7 @@ final class FileCollectionView: NSCollectionView {
 
     override func keyDown(with event: NSEvent) {
         if controller?.handleKey(event) == true { return }
+        controller?.noteTypeSelect(event)
         super.keyDown(with: event)
     }
 

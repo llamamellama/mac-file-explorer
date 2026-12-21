@@ -116,7 +116,12 @@ public struct SearchQuery: Sendable {
         return tokens.filter { !$0.text.isEmpty }
     }
 
-    public static func parse(_ text: String, now: Date = Date(), calendar: Calendar = .current) -> SearchQuery {
+    /// Longer searches are cut to this many characters, so a huge paste
+    /// can't make parsing or matching slow.
+    public static let maxLength = 2000
+
+    public static func parse(_ rawText: String, now: Date = Date(), calendar: Calendar = .current) -> SearchQuery {
+        let text = rawText.count > maxLength ? String(rawText.prefix(maxLength)) : rawText
         var q = SearchQuery()
         var pendingOr = false
         var negateNext = false
@@ -246,7 +251,7 @@ public struct SearchQuery: Sendable {
         for ch in lower {
             if unitPart.isEmpty && (ch.isNumber || ch == ".") { numberPart.append(ch) } else { unitPart.append(ch) }
         }
-        guard let n = Double(numberPart) else { return nil }
+        guard let n = Double(numberPart), n.isFinite, n >= 0 else { return nil }
         let mult: Double
         switch unitPart {
         case "", "b", "byte", "bytes": mult = 1
@@ -256,7 +261,9 @@ public struct SearchQuery: Sendable {
         case "t", "tb", "tib": mult = 1024 * 1024 * 1024 * 1024
         default: return nil
         }
-        return UInt64(n * mult)
+        // Clamp instead of trapping on sizes past what 64 bits can hold.
+        let bytes = n * mult
+        return bytes >= 18_446_744_073_709_551_616.0 ? UInt64.max : UInt64(bytes)
     }
 
     static func parseSize(_ value: String) -> ClosedRange<UInt64>? {
@@ -289,7 +296,10 @@ public struct SearchQuery: Sendable {
         if let range = v.range(of: "..") {
             guard let a = dateInterval(String(v[..<range.lowerBound]), now: now, calendar: calendar),
                   let b = dateInterval(String(v[range.upperBound...]), now: now, calendar: calendar) else { return nil }
-            return secs(a.start)...secs(b.end) - 1
+            // Either order works ("dm:2025..2024"), and so does a half-typed
+            // range such as "dm:2024..2".
+            let lo = min(secs(a.start), secs(b.start)), hi = max(secs(a.end), secs(b.end)) - 1
+            return lo <= hi ? lo...hi : nil
         }
         for op in [">=", "<=", ">", "<"] where v.hasPrefix(op) {
             guard let d = dateInterval(String(v.dropFirst(op.count)), now: now, calendar: calendar) else { return nil }
@@ -304,7 +314,12 @@ public struct SearchQuery: Sendable {
         return secs(d.start)...(secs(d.end) - 1)
     }
 
-    static func secs(_ d: Date) -> Int64 { Int64(d.timeIntervalSince1970.rounded(.down)) }
+    /// Seconds since 1970, clamped well inside Int64 so later ±1 can't overflow.
+    static func secs(_ d: Date) -> Int64 {
+        let t = d.timeIntervalSince1970.rounded(.down)
+        guard t.isFinite else { return 0 }
+        return Int64(max(-4.0e18, min(4.0e18, t)))
+    }
 
     static func dateInterval(_ v: String, now: Date, calendar cal: Calendar) -> DateInterval? {
         func interval(_ unit: Calendar.Component, offset: Int) -> DateInterval? {

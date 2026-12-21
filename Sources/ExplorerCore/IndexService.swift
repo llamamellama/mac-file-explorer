@@ -27,7 +27,9 @@ public final class IndexService: @unchecked Sendable {
     public var onChange: (@Sendable () -> Void)?
 
     public let cacheURL: URL
-    public private(set) var configuration: IndexConfiguration
+    /// What's indexed. Written on the work queue, read from any thread.
+    public var configuration: IndexConfiguration { lock.withLock { _configuration } }
+    private var _configuration: IndexConfiguration
 
     private let lock = NSLock()
     private var _index: FileIndex?
@@ -59,7 +61,7 @@ public final class IndexService: @unchecked Sendable {
 
     public init(configuration: IndexConfiguration, cacheURL: URL,
                 keyProvider: @escaping @Sendable () -> SymmetricKey?) {
-        self.configuration = configuration
+        _configuration = configuration
         self.cacheURL = cacheURL
         self.keyProvider = keyProvider
     }
@@ -97,9 +99,10 @@ public final class IndexService: @unchecked Sendable {
                 startWatcher(since: loaded.lastEventId)
                 scanProtectedIfNeeded()
             } else {
-                // A file this build can't read (an older format, or one made
-                // with a key it may not use) is removed now, not at next save.
-                if loaded == nil { try? FileManager.default.removeItem(at: cacheURL) }
+                // With a key, a file it can't read (an older format, damage, or
+                // another key) is removed now, not at the next save. Without a
+                // key the file is left alone: a later launch may read it.
+                if key != nil && loaded == nil { try? FileManager.default.removeItem(at: cacheURL) }
                 startRebuild()
             }
             scheduleAutosave()
@@ -109,14 +112,21 @@ public final class IndexService: @unchecked Sendable {
     /// Rebuilds from scratch in the background. The old index stays usable.
     public func rebuild(with newConfiguration: IndexConfiguration? = nil) {
         work.async { [self] in
-            if let c = newConfiguration { configuration = c }
+            if let c = newConfiguration { lock.withLock { _configuration = c } }
             startRebuild()
         }
     }
 
-    /// Saves now if anything changed. Safe to call at quit.
-    public func saveNow() {
-        work.sync { saveIfDirty(force: false) }
+    /// Saves now if anything changed, waiting at most `timeout` seconds, so
+    /// quitting can't hang behind a long refresh. A save cut off by quitting
+    /// leaves the previous file in place.
+    public func saveNow(timeout: TimeInterval = 5) {
+        let done = DispatchSemaphore(value: 0)
+        work.async { [self] in
+            saveIfDirty(force: false)
+            done.signal()
+        }
+        _ = done.wait(timeout: .now() + timeout)
     }
 
     // MARK: - Search
@@ -129,7 +139,34 @@ public final class IndexService: @unchecked Sendable {
 
     // MARK: - Building
 
+    private var lastRebuildStart = Date.distantPast
+    private var rebuildWaiting = false
+    private var rebuildAfterCurrent = false
+
+    /// A rebuild because the index drifted (many deletions, or macOS lost
+    /// events). It never cancels a running build and runs at most once every
+    /// ten minutes, so churn on disk can't keep the Mac busy rebuilding.
+    private func requestRebuild() {
+        if building != nil {
+            rebuildAfterCurrent = true
+            return
+        }
+        if rebuildWaiting { return }
+        let wait = 600 - Date().timeIntervalSince(lastRebuildStart)
+        if wait <= 0 {
+            startRebuild()
+            return
+        }
+        rebuildWaiting = true
+        work.asyncAfter(deadline: .now() + wait) { [weak self] in
+            guard let self else { return }
+            self.rebuildWaiting = false
+            self.requestRebuild()
+        }
+    }
+
     private func startRebuild() {
+        lastRebuildStart = Date()
         building?.cancel()
         let flag = CancellationFlag()
         building = flag
@@ -165,6 +202,10 @@ public final class IndexService: @unchecked Sendable {
                 startWatcher(since: startId)
                 saveIfDirty(force: true)
                 scanProtectedIfNeeded()
+                if rebuildAfterCurrent {
+                    rebuildAfterCurrent = false
+                    requestRebuild()
+                }
             }
         }
     }
@@ -188,7 +229,7 @@ public final class IndexService: @unchecked Sendable {
                 continue
             }
             let path = FileIndex.normalize(path: c.path)
-            if path.hasPrefix(cacheDir) { continue }
+            if path == cacheDir || path.hasPrefix(cacheDir + "/") { continue }
             if c.mustScanSubdirectories && path == "/" {
                 needsRebuild = true
                 continue
@@ -214,7 +255,7 @@ public final class IndexService: @unchecked Sendable {
         pendingLock.unlock()
 
         if rebuildNeeded {
-            startRebuild()
+            requestRebuild()
             return
         }
         guard let idx = index else { return }
@@ -226,14 +267,16 @@ public final class IndexService: @unchecked Sendable {
         }
         let changes = dirs.isEmpty ? 0 : idx.refresh(directories: dirs, configuration: configuration, skipping: deferred)
         idx.lock.write { idx.lastEventId = max(idx.lastEventId, maxId) }
-        dirty = true
+        // An event that changed nothing doesn't need a 180 MB rewrite; the
+        // saved event ID just replays a few more events next launch.
+        if changes > 0 { dirty = true }
         if changes > 0 {
             update {
                 $0.fileCount = idx.liveCount
                 $0.lastChange = Date()
             }
             notifyChange()
-            if idx.tombstoneRatio > 0.25 && building == nil { startRebuild() }
+            if idx.tombstoneRatio > 0.25 { requestRebuild() }
         }
     }
 
@@ -301,11 +344,8 @@ public final class IndexService: @unchecked Sendable {
 
     private func saveIfDirty(force: Bool) {
         guard force || dirty, let idx = index else { return }
-        guard let key else {
-            // No key: never write the file names to disk unencrypted.
-            try? FileManager.default.removeItem(at: cacheURL)
-            return
-        }
+        // No key: never write the file names to disk unencrypted.
+        guard let key else { return }
         do {
             try IndexStore.save(idx, to: cacheURL, key: key)
             dirty = false

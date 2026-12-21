@@ -38,6 +38,8 @@ struct FileItem: Identifiable, Hashable {
     let kind: String
     /// For search results: the file is gone from disk.
     var isMissing = false
+    /// An app, program or installer: opening it runs something.
+    let runsCode: Bool
 
     var id: URL { url }
     var ext: String { url.pathExtension }
@@ -46,9 +48,12 @@ struct FileItem: Identifiable, Hashable {
     static func == (a: FileItem, b: FileItem) -> Bool { a.url == b.url }
     func hash(into h: inout Hasher) { h.combine(url) }
 
+    /// The name as shown. Reordering characters and line breaks are made
+    /// visible, and the extension of anything that runs code is always shown,
+    /// so "invoice.pdf.app" can't pass for "invoice.pdf".
     func displayName(showExtensions: Bool) -> String {
-        if showExtensions || isFolder || ext.isEmpty || isPackage { return name }
-        return (name as NSString).deletingPathExtension
+        if showExtensions || isFolder || ext.isEmpty || isPackage || runsCode { return FileItem.visible(name) }
+        return FileItem.visible((name as NSString).deletingPathExtension)
     }
 
     static let resourceKeys: [URLResourceKey] = [
@@ -73,8 +78,10 @@ struct FileItem: Identifiable, Hashable {
         size = isFolder ? nil : Int64(v?.fileSize ?? 0)
         modified = v?.contentModificationDate
         created = v?.creationDate
-        kind = isFolder ? "Folder" : (v?.localizedTypeDescription ?? TypeCache.describe(ext: url.pathExtension, isPackage: isPackage))
+        let baseKind = isFolder ? "Folder" : (v?.localizedTypeDescription ?? TypeCache.describe(ext: url.pathExtension, isPackage: isPackage))
+        kind = isSymlink ? "\(baseKind) (symbolic link)" : baseKind
         isMissing = v == nil
+        runsCode = !isFolder && FileItem.runsCode(url)
     }
 
     /// Builds an item from the search index, refreshing it from disk with lstat.
@@ -99,12 +106,14 @@ struct FileItem: Identifiable, Hashable {
             modified = entry.modified
             created = nil
         }
-        kind = isFolder ? "Folder" : TypeCache.describe(ext: (entry.name as NSString).pathExtension, isPackage: isPackage)
+        let baseKind = isFolder ? "Folder" : TypeCache.describe(ext: (entry.name as NSString).pathExtension, isPackage: isPackage)
+        kind = isSymlink ? "Symbolic link" : baseKind
+        runsCode = !isFolder && !isMissing && FileItem.runsCode(url)
     }
 
     static func displayName(_ url: URL) -> String {
         if url.path == "/" { return volumeName(url) ?? "Macintosh HD" }
-        return FileManager.default.displayName(atPath: url.path)
+        return visible(FileManager.default.displayName(atPath: url.path))
     }
 
     static func volumeName(_ url: URL) -> String? {
@@ -309,6 +318,9 @@ enum IconCache {
     }()
 
     static func icon(for item: FileItem) -> NSImage {
+        // A symlinked folder must not look like a plain folder: what you do
+        // inside it happens to the folder it points to.
+        if item.isSymlink && item.isFolder { return linkBadged(folder) }
         if item.isFolder {
             if specialPaths.contains(item.url.path) || item.url.path.hasPrefix("/Volumes/") && item.url.pathComponents.count == 3 {
                 return pathIcon(item.url.path)
@@ -321,6 +333,26 @@ enum IconCache {
         let icon = UTType(filenameExtension: ext).map { NSWorkspace.shared.icon(for: $0) } ?? document
         byExtension[ext] = icon
         return icon
+    }
+
+    private static var badgedFolder: NSImage?
+
+    /// The image with a link arrow in its lower left corner.
+    static func linkBadged(_ base: NSImage) -> NSImage {
+        if base === folder, let b = badgedFolder { return b }
+        let size = NSSize(width: 256, height: 256)
+        let image = NSImage(size: size, flipped: false) { rect in
+            base.draw(in: rect)
+            if let arrow = NSImage(systemSymbolName: "arrow.up.right.square.fill", accessibilityDescription: "Link") {
+                let config = NSImage.SymbolConfiguration(pointSize: 90, weight: .bold)
+                    .applying(.init(paletteColors: [.white, .black]))
+                let badge = arrow.withSymbolConfiguration(config) ?? arrow
+                badge.draw(in: NSRect(x: 8, y: 8, width: 100, height: 100))
+            }
+            return true
+        }
+        if base === folder { badgedFolder = image }
+        return image
     }
 
     static func pathIcon(_ path: String) -> NSImage {

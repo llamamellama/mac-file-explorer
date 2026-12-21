@@ -160,7 +160,8 @@ struct PropertiesView: View {
             let task = Task.detached(priority: .userInitiated) {
                 var t = FolderTotals()
                 var lastReport = Date()
-                let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey, .totalFileAllocatedSizeKey]
+                let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey, .totalFileAllocatedSizeKey,
+                                              .isVolumeKey]
                 for root in roots {
                     let rv = try? root.resourceValues(forKeys: Set(keys))
                     if rv?.isDirectory == true && rv?.isSymbolicLink != true {
@@ -170,6 +171,11 @@ struct PropertiesView: View {
                         while let u = e?.nextObject() as? URL {
                             if Task.isCancelled { cont.finish(); return }
                             let v = try? u.resourceValues(forKeys: Set(keys))
+                            // Another drive mounted inside this folder isn't part of it.
+                            if v?.isVolume == true {
+                                e?.skipDescendants()
+                                continue
+                            }
                             if v?.isDirectory == true && v?.isSymbolicLink != true { t.folders += 1 } else {
                                 t.files += 1
                                 t.bytes += Int64(v?.fileSize ?? 0)

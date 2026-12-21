@@ -195,8 +195,10 @@ case "write":
         "showIconPreview": true, "showItemInfo": false, "textSize": 13.0, "viewOptionsVersion": 1,
     ]
     records.append(Record(name: ".", code: "icvp", type: "blob", payload: blob(try plist(iconView))))
-    // The background picture, as a bookmark Finder resolves when the image is opened.
-    let bookmark = try background.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
+    // The background picture, as a bookmark Finder resolves when the image is
+    // opened. No security scope, so no sandbox tokens go into the file.
+    let bookmark = try background.bookmarkData(options: [.withoutImplicitSecurityScope],
+                                               includingResourceValuesForKeys: nil, relativeTo: nil)
     records.append(Record(name: ".", code: "pBBk", type: "blob", payload: blob(bookmark)))
     records.append(Record(name: ".", code: "vSrn", type: "long", payload: be32(1)))
     records.append(Record(name: ".", code: "vstl", type: "type", payload: ascii4("icnv")))

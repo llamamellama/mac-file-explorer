@@ -101,7 +101,7 @@ enum MenuBuilder {
 
         menu.addItem(.separator())
         menu.addItem(ActionMenuItem("Open in Terminal", symbol: "terminal") { FileActions.openInTerminal(folder) })
-        menu.addItem(ActionMenuItem("Show in Finder", symbol: "magnifyingglass") { NSWorkspace.shared.open(folder) })
+        menu.addItem(ActionMenuItem("Show in Finder", symbol: "magnifyingglass") { FileActions.revealInFinder([folder]) })
         if !AppModel.shared.isPinned(folder) {
             menu.addItem(ActionMenuItem("Pin to Quick Access", symbol: "pin") { AppModel.shared.pin(folder) })
         }

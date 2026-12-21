@@ -2,19 +2,22 @@ import CryptoKit
 import ExplorerCore
 import Foundation
 
-// mfe — command-line access to the Mac File Explorer index.
+// mfe — a developer tool for the Mac File Explorer search engine. It isn't
+// shipped in the app.
 //
-//   mfe build                 Scan the whole disk and save the index.
-//   mfe search <query...>     Search the saved index (builds it first if missing).
+// It builds its index in memory each time and never saves it or touches the
+// Keychain, so it leaves no list of file names on disk for other programs.
+//
+//   mfe build                 Scan the whole disk and report the time and size.
+//   mfe search <query...>     Scan, then search.
 //       --in <folder>         Only this folder and below.
 //       --case                Match case.
 //       --limit <n>           Number of results to print (default 30).
-//   mfe bench                 Build, then time a set of sample queries.
+//   mfe check [words...]      Scan, then check every result contains its word.
+//   mfe bench                 Scan, then time saving, loading and sample searches.
 
 let args = Array(CommandLine.arguments.dropFirst())
-let cacheURL = IndexLocations.cliCacheURL
 let config = IndexConfiguration()
-let key: SymmetricKey? = try? IndexKeychain.key(account: "mfe-cli", replaceIfDenied: true)
 
 func fmtBytes(_ n: Int) -> String { ByteCountFormatter.string(fromByteCount: Int64(n), countStyle: .memory) }
 
@@ -33,13 +36,6 @@ func build() -> FileIndex {
     return idx
 }
 
-func loadOrBuild() -> FileIndex {
-    if let idx = try? IndexStore.load(from: cacheURL, key: key) { return idx }
-    let idx = build()
-    if let key { try? IndexStore.save(idx, to: cacheURL, key: key) }
-    return idx
-}
-
 func timeSearch(_ q: String, _ opts: SearchOptions, in idx: FileIndex) -> (SearchResult, Double) {
     let t0 = CFAbsoluteTimeGetCurrent()
     let r = SearchEngine.search(q, options: opts, in: idx)!
@@ -48,11 +44,7 @@ func timeSearch(_ q: String, _ opts: SearchOptions, in idx: FileIndex) -> (Searc
 
 switch args.first {
 case "build":
-    let idx = build()
-    let t0 = Date()
-    guard let key else { print("No Keychain key; not saving."); exit(1) }
-    try IndexStore.save(idx, to: cacheURL, key: key)
-    print("Saved (encrypted) to \(cacheURL.path) in \(String(format: "%.2f", Date().timeIntervalSince(t0))) s")
+    _ = build()
 
 case "search":
     var opts = SearchOptions()
@@ -68,7 +60,7 @@ case "search":
         }
         i += 1
     }
-    let idx = loadOrBuild()
+    let idx = build()
     let (r, ms) = timeSearch(words.joined(separator: " "), opts, in: idx)
     for w in r.warnings { print("warning: \(w)") }
     for p in r.paths(limit: limit) { print(p) }
@@ -115,8 +107,9 @@ case "scan":
 case "bench":
     let idx = build()
     let benchKey = SymmetricKey(size: .bits256)
-    let benchFile = FileManager.default.temporaryDirectory.appendingPathComponent("mfe-bench-\(UUID().uuidString).bin")
-    defer { try? FileManager.default.removeItem(at: benchFile) }
+    let benchDir = FileManager.default.temporaryDirectory.appendingPathComponent("mfe-bench-\(UUID().uuidString)")
+    let benchFile = benchDir.appendingPathComponent("index.bin")
+    defer { try? FileManager.default.removeItem(at: benchDir) }
     let t0 = Date()
     try IndexStore.save(idx, to: benchFile, key: benchKey)
     print("Save (encrypted): \(String(format: "%.2f", Date().timeIntervalSince(t0))) s")
@@ -141,6 +134,7 @@ default:
     print("""
     usage: mfe build
            mfe search <query...> [--in <folder>] [--case] [--limit <n>]
+           mfe check [words...]
            mfe bench
     """)
 }

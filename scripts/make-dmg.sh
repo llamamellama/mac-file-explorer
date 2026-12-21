@@ -1,13 +1,14 @@
 #!/bin/bash
 # Builds the installer: dist/Mac-File-Explorer-<version>.dmg. Opening it shows
 # the app and the Applications folder with an arrow between them; dragging
-# the app onto Applications installs it.
+# the app onto Applications installs it. A .sha256 file with the installer's
+# checksum is written next to it, for people to check their copy.
 #
 #   scripts/make-dmg.sh               build the app, then the installer
 #   scripts/make-dmg.sh --skip-build  use the app already in dist/
 #
 # For an installer that opens on other Macs without a security warning, you
-# need an Apple Developer ID (not tested here):
+# need your own Apple Developer ID (not tested here):
 #   SIGN_IDENTITY="Developer ID Application: Name (TEAMID)"  signs the app and the image
 #   NOTARY_PROFILE=<name>  also notarizes and staples it, using credentials saved with
 #                          `xcrun notarytool store-credentials <name>`
@@ -19,13 +20,21 @@ cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 APP_NAME="Mac File Explorer"
 APP="$ROOT/dist/$APP_NAME.app"
-WORK="$ROOT/.build-release/dmg"
 VOLUME="/Volumes/$APP_NAME"
 
 if [[ "${1:-}" != "--skip-build" ]]; then
     scripts/build-app.sh
 fi
+
+echo "==> Checking the app"
 [[ -d "$APP" ]] || { echo "No app at $APP. Run without --skip-build."; exit 1; }
+/usr/bin/codesign --verify --strict --deep "$APP"
+DETAILS="$(/usr/bin/codesign -dv "$APP" 2>&1)"
+grep -q 'flags=.*runtime' <<<"$DETAILS" || { echo "The app isn't signed with the Hardened Runtime."; exit 1; }
+if [[ -n "${SIGN_IDENTITY:-}" ]] && ! grep -qF "Authority=$SIGN_IDENTITY" <<<"$DETAILS"; then
+    echo "The app in dist/ isn't signed by $SIGN_IDENTITY. Build it again with SIGN_IDENTITY set."
+    exit 1
+fi
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")"
 OUT="$ROOT/dist/Mac-File-Explorer-$VERSION.dmg"
 
@@ -34,28 +43,36 @@ if [[ -e "$VOLUME" ]]; then
     exit 1
 fi
 
+# Work in a neutral folder: the window layout records where the image was
+# built, and that shouldn't include your user name or project path.
+WORK="$(mktemp -d /private/tmp/mfe-dmg.XXXXXX)"
+DEV=""
+cleanup() {
+    [[ -n "$DEV" ]] && /usr/bin/hdiutil detach -quiet "$DEV" 2>/dev/null || true
+    rm -rf "$WORK"
+}
+trap cleanup EXIT
+
 echo "==> Preparing the installer contents"
-rm -rf "$WORK"
 mkdir -p "$WORK/stage/.background"
 cp -R "$APP" "$WORK/stage/"
 ln -s /Applications "$WORK/stage/Applications"
 cp "$APP/Contents/Resources/AppIcon.icns" "$WORK/stage/.VolumeIcon.icns"
 swift scripts/make-dmg-background.swift "$WORK/background.png" "$WORK/background@2x.png"
 # One TIFF holding both sizes, so the picture is sharp on Retina screens.
-tiffutil -cathidpicheck "$WORK/background.png" "$WORK/background@2x.png" \
+/usr/bin/tiffutil -cathidpicheck "$WORK/background.png" "$WORK/background@2x.png" \
     -out "$WORK/stage/.background/background.tiff" >/dev/null
+/usr/bin/xattr -cr "$WORK/stage" 2>/dev/null || true
 
 echo "==> Making the disk image"
 SIZE_MB=$(( $(du -sm "$WORK/stage" | cut -f1) + 20 ))
-hdiutil create -quiet -volname "$APP_NAME" -srcfolder "$WORK/stage" -fs HFS+ \
+/usr/bin/hdiutil create -quiet -volname "$APP_NAME" -srcfolder "$WORK/stage" -fs HFS+ \
     -format UDRW -size "${SIZE_MB}m" -ov "$WORK/writable.dmg"
-hdiutil attach -readwrite -noverify -noautoopen -nobrowse -plist "$WORK/writable.dmg" > "$WORK/attach.plist"
-MOUNT="$(python3 -I -c 'import plistlib, sys
-d = plistlib.load(open(sys.argv[1], "rb"))
-print(next(e["mount-point"] for e in d["system-entities"] if "mount-point" in e))' "$WORK/attach.plist")"
-trap 'hdiutil detach -quiet "$MOUNT" 2>/dev/null || true' EXIT
+ATTACH="$(/usr/bin/hdiutil attach -readwrite -noverify -noautoopen -nobrowse "$WORK/writable.dmg" 2>/dev/null)"
+DEV="$(head -1 <<<"$ATTACH" | cut -f1 | tr -d ' ')"   # the whole disk, for cleanup
+MOUNT="$(grep -F "/Volumes/" <<<"$ATTACH" | tail -1 | awk -F '\t' '{print $NF}')"
 if [[ "$MOUNT" != "$VOLUME" ]]; then
-    echo "The image mounted at $MOUNT, not $VOLUME, so its background wouldn't be found."
+    echo "The image mounted at “$MOUNT”, not $VOLUME, so its background wouldn't be found."
     exit 1
 fi
 
@@ -64,25 +81,42 @@ fi
 # hidden helper files sit far outside the window.
 swift scripts/make-dsstore.swift write "$MOUNT" "$MOUNT/.background/background.tiff" 640 428 128 \
     "$APP_NAME.app" 170 180 Applications 470 180 .background 900 900 .VolumeIcon.icns 1000 900
-SetFile -a C "$MOUNT"                                   # use .VolumeIcon.icns for the disk
-SetFile -a V "$MOUNT/.background" "$MOUNT/.VolumeIcon.icns"
+if strings -a "$MOUNT/.DS_Store" | grep -qE "/Users/|$(id -un)"; then
+    echo "The window layout file contains a personal path; not shipping it."
+    exit 1
+fi
+/usr/bin/SetFile -a C "$MOUNT"                                  # use .VolumeIcon.icns for the disk
+/usr/bin/SetFile -a V "$MOUNT/.background" "$MOUNT/.VolumeIcon.icns"
 sync
-hdiutil detach -quiet "$MOUNT"
-trap - EXIT
+/usr/bin/hdiutil detach -quiet "$DEV"
+DEV=""
 
 echo "==> Compressing"
-rm -f "$OUT"
-hdiutil convert -quiet "$WORK/writable.dmg" -format UDZO -imagekey zlib-level=9 -o "$OUT"
-rm -f "$WORK/writable.dmg"
+rm -f "$OUT" "$OUT.sha256"
+/usr/bin/hdiutil convert -quiet "$WORK/writable.dmg" -format UDZO -imagekey zlib-level=9 -o "$OUT"
 
 if [[ -n "${SIGN_IDENTITY:-}" ]]; then
     echo "==> Signing the disk image"
-    codesign --force --timestamp -s "$SIGN_IDENTITY" "$OUT"
+    /usr/bin/codesign --force --timestamp -s "$SIGN_IDENTITY" "$OUT"
     if [[ -n "${NOTARY_PROFILE:-}" ]]; then
         echo "==> Notarizing (this uploads the image to Apple and waits)"
-        xcrun notarytool submit "$OUT" --keychain-profile "$NOTARY_PROFILE" --wait
-        xcrun stapler staple "$OUT"
+        /usr/bin/xcrun notarytool submit "$OUT" --keychain-profile "$NOTARY_PROFILE" --wait \
+            --output-format json > "$WORK/notary.json"
+        STATUS="$(/usr/bin/plutil -extract status raw -o - "$WORK/notary.json" 2>/dev/null || echo unknown)"
+        if [[ "$STATUS" != "Accepted" ]]; then
+            ID="$(/usr/bin/plutil -extract id raw -o - "$WORK/notary.json" 2>/dev/null || true)"
+            echo "Notarization result: $STATUS."
+            [[ -n "$ID" ]] && /usr/bin/xcrun notarytool log "$ID" --keychain-profile "$NOTARY_PROFILE" || true
+            exit 1
+        fi
+        /usr/bin/xcrun stapler staple "$OUT"
+        /usr/bin/xcrun stapler validate "$OUT"
+        /usr/sbin/spctl -a -t open --context context:primary-signature -vv "$OUT"
     fi
 fi
 
+# A checksum people can compare against, sent to them separately.
+SUM="$(/usr/bin/shasum -a 256 "$OUT" | cut -d' ' -f1)"
+echo "$SUM  $(basename "$OUT")" > "$OUT.sha256"
 echo "==> Done: $OUT ($(du -h "$OUT" | cut -f1 | tr -d ' '))"
+echo "    SHA-256: $SUM"

@@ -11,19 +11,32 @@ and hides where files are.
 
 ## Install
 
-1. Open `Mac-File-Explorer-1.0.dmg`. A window shows the app, the
-   Applications folder and an arrow between them.
-2. Drag **Mac File Explorer** onto **Applications**.
-3. Eject the "Mac File Explorer" disk in the Finder sidebar, and delete the
-   `.dmg` if you like.
-4. Open Mac File Explorer from Applications or Launchpad.
+It needs a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or newer.
 
-**On another Mac**, the first open shows a warning that Apple can't check
-the app, because this build isn't signed with an Apple Developer ID. Click
-**Done**, then go to System Settings › Privacy & Security, scroll down, and
-click **Open Anyway** next to Mac File Explorer. That's needed only once.
-A build signed with a Developer ID and notarized by Apple opens without the
-warning (see "Building" below).
+1. Check your copy. Its checksum should match the one you were sent:
+
+   ```bash
+   shasum -a 256 Mac-File-Explorer-1.0.dmg
+   ```
+
+2. Open `Mac-File-Explorer-1.0.dmg`. A window shows the app, the
+   Applications folder and an arrow between them.
+3. Drag **Mac File Explorer** onto **Applications**.
+4. Eject the "Mac File Explorer" disk in the Finder sidebar, and delete the
+   `.dmg` if you like.
+5. Open Mac File Explorer from the Applications folder, or with Spotlight.
+
+**The first open, if you downloaded it:** this build isn't signed with an
+Apple Developer ID, so macOS warns that it can't check the app. Approve it
+only for a copy whose checksum matched.
+- **macOS 15 or later:** click **Done**, then go to System Settings ›
+  Privacy & Security, scroll down, and click **Open Anyway** next to Mac
+  File Explorer. You may need to enter your password.
+- **macOS 14:** Control-click the app in Applications, choose **Open**, then
+  click **Open**.
+
+Each new version needs this again. A build signed with a Developer ID and
+notarized by Apple opens without the warning (see "Building" below).
 
 ### The first launch
 
@@ -40,9 +53,8 @@ Full Disk Access and turn on Mac File Explorer. Then quit and reopen the app.
 Search will then also cover app data that macOS keeps private, with no
 folder questions. Settings › Search & Index shows whether it's on.
 
-Each run of `build-app.sh` gives the app a new ad hoc signature. macOS then
-treats it as a new app, so you need to allow Full Disk Access and the
-folders again.
+Each new build signed ad hoc is a new app to macOS. So Full Disk Access
+and the folder answers have to be given again after an update.
 
 ## Building
 
@@ -70,10 +82,15 @@ scripts/build-app.sh
 open "dist/Mac File Explorer.app"
 ```
 
-**For other Macs:** with an Apple Developer ID, set `SIGN_IDENTITY` to sign
-the app and the installer. Also set `NOTARY_PROFILE` to have Apple notarize
-it. Save the profile first with `xcrun notarytool store-credentials`. These
-two settings haven't been tested yet.
+`make-dmg.sh` also writes `Mac-File-Explorer-1.0.dmg.sha256`. Send that
+checksum to people separately from the installer, so they can check their
+copy.
+
+**For other Macs:** with your own Apple Developer ID (from the Apple
+Developer Program), set `SIGN_IDENTITY` to sign the app and the installer.
+Also set `NOTARY_PROFILE` to have Apple notarize it. Save the profile first
+with `xcrun notarytool store-credentials`. These two settings haven't been
+tested yet.
 
 ```bash
 SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=notary scripts/make-dmg.sh
@@ -149,22 +166,32 @@ of shortcuts.
   Keychain.
 - **Private:** the index folder is readable only by your account, and it's
   left out of backups.
-- **No network:** the app makes no network connections.
-- **Signed:** the app is signed with the Hardened Runtime.
+- **No network:** the app's code makes no network connections.
+- **Hardened Runtime:** the app is protected against code injection. It's
+  signed ad hoc for now, which doesn't prove who made it; see "Install".
 - **No shell:** file names are never passed through a shell.
+- **Honest names:** names that try to pass an app off as a document are
+  shown as they really are. Opening a program macOS won't check asks first.
 
 [docs/SECURITY.md](docs/SECURITY.md) has the details, and how to remove
-everything the app stored.
+everything the app stored. [docs/SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md)
+is the audit and what was fixed.
 
 ## Command-line search: `mfe`
 
-The build also makes `mfe`. It keeps its own index and Keychain key.
+`mfe` is a developer tool for the search engine. It isn't part of the app.
+It builds its index in memory each time and never saves it or uses the
+Keychain, so it leaves no list of file names behind.
+
+```bash
+swift build -c release --build-path .build-release --product mfe
+```
 
 ```bash
 .build-release/release/mfe search "ext:pdf invoice" --limit 20
 ```
 
-- `mfe build`: builds the index again.
+- `mfe build`: scans the disk and reports the time and size.
 - `mfe search <query> [--in <folder>] [--case] [--limit N]`: searches.
 - `mfe bench`: times a fresh build and some sample searches.
 - `mfe check [words…]`: builds the index, runs each search, and confirms

@@ -16,6 +16,4 @@ public enum IndexLocations {
 
     public static var cacheURL: URL { supportDirectory.appendingPathComponent("index-v3.bin") }
 
-    /// The command-line tool keeps its own index and Keychain key.
-    public static var cliCacheURL: URL { supportDirectory.appendingPathComponent("index-cli-v3.bin") }
 }
