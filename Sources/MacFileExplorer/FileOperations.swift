@@ -57,7 +57,10 @@ final class FileOperationCenter {
     /// the same drive is a rename. Nothing is ever overwritten. `names` gives
     /// items another name there, by their path.
     func transfer(_ urls: [URL], to folder: URL, move: Bool, undo: UndoManager?, names: [String: String] = [:], done: (([URL]) -> Void)? = nil) {
-        let sources = urls.map(\.standardizedFileURL)
+        // "._" files last: on FAT and exFAT one could be taken for the
+        // attributes of the file it's named after.
+        let all = urls.map(\.standardizedFileURL), isDotUnderscore = { (u: URL) in u.lastPathComponent.hasPrefix("._") }
+        let sources = all.filter { !isDotUnderscore($0) } + all.filter(isDotUnderscore)
         guard !sources.isEmpty else { return }
         let n = sources.count, to = FileItem.displayName(folder)
         let job = Job(title: move
@@ -71,6 +74,9 @@ final class FileOperationCenter {
             var results: [Placed] = []
             var errors: [String] = []
             var replaced: [Replaced] = []
+            // Copied to another drive, with the whole original kept: Undo
+            // takes the copy away again.
+            var copiedOnly: [Placed] = []
             var applyToAll: ConflictChoice?
             // Items this job has put in place. Search results can hold several
             // files with the same name; the second must never replace the first.
@@ -81,6 +87,8 @@ final class FileOperationCenter {
                 var x = stat(), y = stat()
                 return lstat(a.path, &x) == 0 && stat(b.path, &y) == 0 && x.st_dev == y.st_dev
             }
+            // The items as they were when this was asked for.
+            let chosen = sources.map { SafeFile.identity($0.path) }
             let needsCopy = sources.map { !move || !sameDrive($0, dest) }
             Self.progress(job, 0, L("Getting ready…"))
             // Copying a file that's only in the cloud downloads it: ask first.
@@ -105,8 +113,8 @@ final class FileOperationCenter {
             /// replacing, the old item goes to the Trash only once the new
             /// one is ready, and comes back if the new one can't take its
             /// place.
-            func place(_ src: URL, at target: URL, copySuffix: Bool, replacing: SafeFile.Identity?, copy: Bool) throws -> Placement {
-                func settle(_ ready: String, partial: Bool = false) throws -> URL {
+            func place(_ src: URL, at target: URL, copySuffix: Bool, replacing: SafeFile.Identity?, chosen: SafeFile.Identity?, copy: Bool) throws -> Placement {
+                func settle(_ ready: SafeFile.Held, partial: Bool = false) throws -> URL {
                     func put(_ suffix: Bool) throws -> URL {
                         let name = { (n: Int) in n == 0 ? target.path : FileActions.uniqueURL(for: target, copySuffix: suffix).path }
                         return URL(fileURLWithPath: copy ? try SafeFile.placeCopy(ready, name: name) : try SafeFile.place(ready, name: name))
@@ -124,9 +132,9 @@ final class FileOperationCenter {
                     replaced.append(Replaced(original: target, trashed: trashed, id: SafeFile.identity(trashed.path)))
                     return final
                 }
-                if !copy { return .renamed(try settle(src.path)) }
+                if !copy { return .renamed(try settle(SafeFile.Held(src.path, expected: chosen))) }
                 var final = target
-                switch try copier.copy(src.path, into: dest.path, place: { final = try settle($0, partial: $1) }) {
+                switch try copier.copy(src.path, expected: chosen, into: dest.path, place: { final = try settle($0, partial: $1) }) {
                 case .complete: return .copied(final, partial: false)
                 case .partial: return .copied(final, partial: true)
                 case .stopped: return .stopped
@@ -188,7 +196,7 @@ final class FileOperationCenter {
                     }
                     let final: URL
                     var partial = false
-                    switch try place(src, at: target, copySuffix: sameFolder, replacing: replacing, copy: needsCopy[k]) {
+                    switch try place(src, at: target, copySuffix: sameFolder, replacing: replacing, chosen: chosen[k], copy: needsCopy[k]) {
                     case .stopped: break outer
                     case let .renamed(u): final = u
                     case let .copied(u, p): (final, partial) = (u, p)
@@ -199,16 +207,20 @@ final class FileOperationCenter {
                         // A move to another drive: remove the original only
                         // if all of it arrived and none of it changed.
                         if partial {
-                            results.removeLast()
+                            copiedOnly.append(results.removeLast())
                             errors.append(L("“%@”: some files inside couldn't be moved, so the original was kept.", shown))
                             continue
+                        }
+                        func kept() {
+                            let copy = results.removeLast()
+                            if manifest?.isAllThere == true { copiedOnly.append(copy) }
                         }
                         do {
                             guard let manifest else { throw unchecked ?? CocoaError(.fileReadUnknown) }
                             try SafeFile.removeOriginal(manifest, copiedTo: final.path)
-                        } catch let kept as SafeFile.KeptOriginal {
-                            results.removeLast()
-                            switch kept {
+                        } catch let why as SafeFile.KeptOriginal {
+                            kept()
+                            switch why {
                             case let .changed(path), let .notCopied(path):
                                 errors.append(L("“%@” was copied, but “%@” in the original changed meanwhile, so what's left of the original was kept.",
                                                 shown, FileItem.visible((path as NSString).lastPathComponent)))
@@ -216,7 +228,7 @@ final class FileOperationCenter {
                                 errors.append(L("“%@” was copied, but the original couldn't be removed: %@", shown, String(cString: strerror(code))))
                             }
                         } catch {
-                            results.removeLast()
+                            kept()
                             errors.append(L("“%@” was copied, but the original couldn't be removed: %@", shown, FileActions.explain(error)))
                         }
                     } else if partial {
@@ -232,10 +244,10 @@ final class FileOperationCenter {
                 MainActor.assumeIsolated {
                     let center = AppModel.shared.operations
                     center.jobs.removeAll { $0 === job }
-                    if !results.isEmpty {
+                    if !results.isEmpty || !copiedOnly.isEmpty {
                         if move {
-                            FileActions.registerMoveUndo(results, restoring: replaced, undo: undo)
-                            AppModel.shared.clearCut()
+                            FileActions.registerMoveUndo(results, copiedOnly: copiedOnly, restoring: replaced, undo: undo)
+                            if !results.isEmpty { AppModel.shared.clearCut() }
                         } else {
                             FileActions.registerCopyUndo(results, restoring: replaced, undo: undo)
                         }
@@ -361,6 +373,9 @@ final class FileOperationCenter {
     /// The Windows "Replace or Skip Files" dialog. Keep Both is the default,
     /// so pressing Return never sends anything to the Trash.
     static func askConflict(source: URL, existing: URL, folder: URL) -> (ConflictChoice, Bool) {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["MFE_TEST_CONFLICT_REPLACE"] != nil { return (.replace, false) }
+        #endif
         func describe(_ url: URL) -> String {
             let v = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey, .isDirectoryKey])
             let date = Format.date(v?.contentModificationDate)
@@ -401,7 +416,7 @@ enum FileActions {
     /// Only a suggestion: the name can be taken by the time it's used, so
     /// whatever uses it must fail, not replace, if it is.
     nonisolated static func uniqueURL(for url: URL, copySuffix: Bool) -> URL {
-        if !SafeFile.exists(url.path) && !copySuffix { return url }
+        if !SafeFile.isTaken(url.path) && !copySuffix { return url }
         let dir = url.deletingLastPathComponent()
         let ext = url.pathExtension
         let base = ext.isEmpty ? url.lastPathComponent : (url.lastPathComponent as NSString).deletingPathExtension
@@ -409,7 +424,7 @@ enum FileActions {
         if copySuffix {
             var candidate = make(L("%@ - Copy", base))
             var n = 2
-            while SafeFile.exists(candidate.path) {
+            while SafeFile.isTaken(candidate.path) {
                 candidate = make(L("%@ - Copy (%@)", base, "\(n)"))
                 n += 1
             }
@@ -417,7 +432,7 @@ enum FileActions {
         }
         var n = 2
         var candidate = make("\(base) (\(n))")
-        while SafeFile.exists(candidate.path) {
+        while SafeFile.isTaken(candidate.path) {
             n += 1
             candidate = make("\(base) (\(n))")
         }
@@ -674,8 +689,8 @@ enum FileActions {
         var left: [String] = []
         for p in items.reversed() {
             do {
-                guard let id = p.id, SafeFile.identity(p.to.path) == id else { throw SafeFile.Refusal.changed }
-                try SafeFile.move(p.to.path, to: p.from.path)
+                guard let id = p.id else { throw SafeFile.Refusal.changed }
+                try SafeFile.move(SafeFile.Held(p.to.path, expected: id), to: p.from.path)
                 back.append(.init(from: p.to, to: p.from, id: SafeFile.identity(p.from.path)))
             } catch {
                 left.append(L("“%@”: %@", FileItem.visible(p.to.lastPathComponent), explain(error)))
@@ -702,12 +717,14 @@ enum FileActions {
 
     /// `restoring` lists items that Replace sent to the Trash; undo puts
     /// them back once the new items are out of the way.
-    static func registerMoveUndo(_ items: [FileOperationCenter.Placed], restoring: [FileOperationCenter.Replaced] = [], undo: UndoManager?) {
+    /// `copiedOnly` lists copies whose originals stayed; undo moves those to
+    /// the Trash.
+    static func registerMoveUndo(_ items: [FileOperationCenter.Placed], copiedOnly: [FileOperationCenter.Placed] = [], restoring: [FileOperationCenter.Replaced] = [], undo: UndoManager?) {
         func onOneDrive(_ p: FileOperationCenter.Placed) -> Bool {
             var a = stat(), b = stat()
             return lstat(p.to.path, &a) == 0 && stat(p.from.deletingLastPathComponent().path, &b) == 0 && a.st_dev == b.st_dev
         }
-        if restoring.isEmpty && items.allSatisfy(onOneDrive) {
+        if restoring.isEmpty && copiedOnly.isEmpty && items.allSatisfy(onOneDrive) {
             registerPutBack(items, name: L("Move|undo"), undo: undo)
             return
         }
@@ -715,6 +732,7 @@ enum FileActions {
             MainActor.assumeIsolated {
                 let near = items.filter(onOneDrive), far = items.filter { !onOneDrive($0) }
                 putBack(near)
+                trashCopies(copiedOnly)
                 let restore = { @MainActor in _ = putBack(restoring.map { .init(from: $0.original, to: $0.trashed, id: $0.id) }) }
                 // Back to another drive: the same careful move as any other,
                 // which never replaces anything and removes a copy only
@@ -742,19 +760,22 @@ enum FileActions {
     static func registerCopyUndo(_ made: [FileOperationCenter.Placed], restoring: [FileOperationCenter.Replaced] = [], undo: UndoManager?) {
         undo?.registerUndo(withTarget: AppModel.shared) { _ in
             MainActor.assumeIsolated {
-                var left: [String] = []
-                for m in made {
-                    do {
-                        guard let id = m.id else { throw SafeFile.Refusal.changed }
-                        guard SafeFile.identity(m.to.path) == id else { throw SafeFile.Refusal.changed }
-                        try SafeFile.trash(m.to, expected: id)
-                    } catch { left.append(L("“%@”: %@", FileItem.visible(m.to.lastPathComponent), explain(error))) }
-                }
+                trashCopies(made)
                 putBack(restoring.map { .init(from: $0.original, to: $0.trashed, id: $0.id) })
-                if !left.isEmpty { alert(L("Some items couldn't be undone, so they were left where they are."), info: listed(left)) }
             }
         }
         undo?.setActionName(L("Copy|undo"))
+    }
+
+    private static func trashCopies(_ made: [FileOperationCenter.Placed]) {
+        var left: [String] = []
+        for m in made {
+            do {
+                guard let id = m.id else { throw SafeFile.Refusal.changed }
+                try SafeFile.trash(m.to, expected: id)
+            } catch { left.append(L("“%@”: %@", FileItem.visible(m.to.lastPathComponent), explain(error))) }
+        }
+        if !left.isEmpty { alert(L("Some items couldn't be undone, so they were left where they are."), info: listed(left)) }
     }
 
     /// Undo of New Folder and New Text Document: to the Trash, but only
@@ -777,9 +798,8 @@ enum FileActions {
 
     // MARK: Archives
 
-    /// Compress to ZIP, with /usr/bin/ditto or /usr/bin/zip run directly (no
-    /// shell). Items from several folders, as search results can be, are
-    /// gathered first, so the archive holds exactly what was selected.
+    /// Compress to ZIP. Items from several folders, as search results can be,
+    /// are gathered first, so the archive holds exactly what was selected.
     static func compress(_ urls: [URL], model: ExplorerModel) {
         let items = urls.map(\.standardizedFileURL)
         guard let first = items.first else { return }
@@ -789,54 +809,12 @@ enum FileActions {
             return
         }
         let dir = first.deletingLastPathComponent()
-        let oneFolder = Set(items.map { $0.deletingLastPathComponent().path }).count == 1
         let name = items.count == 1 ? "\(first.lastPathComponent).zip" : L("Archive|file name") + ".zip"
-        // Made in a private folder, then moved to a free name: an archive
-        // that's there already is never added to or replaced.
-        let stage: SafeFile.Stage
-        do { stage = try SafeFile.Stage(in: dir.path) } catch {
-            alert(L("Couldn't compress."), info: explain(error))
-            return
-        }
-        let archive = stage.item("archive.zip")
-        let made = OSAllocatedUnfairLock<URL?>(initialState: nil)
-        let settle: @Sendable () throws -> Void = {
-            let path = try SafeFile.place(archive) { _ in uniqueURL(for: dir.appendingPathComponent(name), copySuffix: false).path }
-            made.withLock { $0 = URL(fileURLWithPath: path) }
-        }
-        let cleanup: @Sendable () -> Void = { stage.remove() }
-        let finish: @MainActor (Bool, String) -> Void = { ok, output in
-            if ok { model.reload(select: made.withLock { $0 }.map { [$0] }) } else if !output.isEmpty { alert(L("Couldn't compress."), info: output) }
-        }
-
-        if items.count == 1 {
-            // A folder keeps its name inside the archive. A single file is stored
-            // on its own, without the name of the folder it was in.
-            let keepParent = FileItem.isDirectory(first) ? ["--keepParent"] : []
-            run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc"] + keepParent + [first.path, archive],
-                in: dir, title: L("Compressing…"), settle: settle, cleanup: cleanup, done: finish)
-        } else if oneFolder {
-            // "./" keeps a file name that starts with "-" from being read as an option.
-            run("/usr/bin/zip", ["-r", "-y", "-q", archive] + items.map { "./" + $0.lastPathComponent },
-                in: dir, title: L("Compressing…"), settle: settle, cleanup: cleanup, done: finish)
-        } else {
-            // Copies in the same private folder (clones on APFS, so they take
-            // no extra space), then archive that folder's contents.
-            let together = stage.item("contents")
-            let gather: @Sendable () throws -> Void = {
-                try FileManager.default.createDirectory(atPath: together, withIntermediateDirectories: false)
-                let copier = FileCopier()
-                for u in items {
-                    let outcome = try copier.copy(u.path, into: together) { ready, _ in
-                        _ = try SafeFile.placeCopy(ready) { _ in
-                            uniqueURL(for: URL(fileURLWithPath: together).appendingPathComponent(u.lastPathComponent), copySuffix: false).path
-                        }
-                    }
-                    if outcome == .partial, let s = copier.skipped.first { throw CocoaError(.fileReadUnknown, userInfo: [NSLocalizedDescriptionKey: L("%@: %@", FileItem.visible(s.path), s.reason)]) }
-                }
-            }
-            run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", together, archive], in: dir,
-                title: L("Compressing…"), prepare: gather, settle: settle, cleanup: cleanup, done: finish)
+        let chosen = items.map { Archive.Item($0.path) }
+        run(title: L("Compressing…")) { cancel in
+            try Archive.compress(chosen, into: dir.path, cancel: cancel) { _ in uniqueURL(for: dir.appendingPathComponent(name), copySuffix: false).path }
+        } done: { made, problem in
+            if let made { model.reload(select: [made]) } else if let problem { alert(L("Couldn't compress."), info: problem) }
         }
     }
 
@@ -850,30 +828,12 @@ enum FileActions {
             break
         }
         if base.isEmpty || base == "." || base == ".." { base = L("Archive|file name") }
-        // Unpacked in a private folder, then moved to a free name, so it
-        // can't add to or replace anything that's there, and one that fails
-        // half-way leaves nothing behind.
-        let stage: SafeFile.Stage
-        do { stage = try SafeFile.Stage(in: dir.path) } catch {
-            alert(L("Couldn't extract “%@”.", FileItem.visible(url.lastPathComponent)), info: explain(error))
-            return
-        }
-        let inside = stage.item("contents")
-        let name = base
-        let made = OSAllocatedUnfairLock<URL?>(initialState: nil)
-        let prepare: @Sendable () throws -> Void = {
-            try FileManager.default.createDirectory(atPath: inside, withIntermediateDirectories: false)
-        }
-        let settle: @Sendable () throws -> Void = {
-            let path = try SafeFile.place(inside) { _ in uniqueURL(for: dir.appendingPathComponent(name), copySuffix: false).path }
-            made.withLock { $0 = URL(fileURLWithPath: path) }
-        }
-        let isZip = url.pathExtension.lowercased() == "zip"
-        let tool = isZip ? "/usr/bin/ditto" : "/usr/bin/tar"
-        let args = isZip ? ["-x", "-k", url.path, inside] : ["-x", "-f", url.path, "-C", inside]
-        run(tool, args, in: dir, title: L("Extracting…"), prepare: prepare, settle: settle, cleanup: { stage.remove() }) { ok, output in
-            if ok, let u = made.withLock({ $0 }) { model.navigate(to: u) } else if !output.isEmpty {
-                alert(L("Couldn't extract “%@”.", FileItem.visible(url.lastPathComponent)), info: output)
+        let name = base, archive = Archive.Item(url.path)
+        run(title: L("Extracting…")) { cancel in
+            try Archive.extract(archive, into: dir.path, cancel: cancel) { _ in uniqueURL(for: dir.appendingPathComponent(name), copySuffix: false).path }
+        } done: { made, problem in
+            if let made { model.navigate(to: made) } else if let problem {
+                alert(L("Couldn't extract “%@”.", FileItem.visible(url.lastPathComponent)), info: problem)
             }
         }
     }
@@ -883,66 +843,29 @@ enum FileActions {
         return [".zip", ".tar", ".tgz", ".tar.gz", ".tar.bz2", ".tar.xz"].contains { n.hasSuffix($0) }
     }
 
-    /// Runs a tool in the background with a progress strip. Its error output
-    /// is read while it runs (so a full pipe can't stall it), and Stop ends it.
-    /// `settle` runs only if it worked, to move the result into place;
-    /// `cleanup` always runs.
-    /// When stopped, `done` gets an empty message and shows no alert.
-    private static func run(_ tool: String, _ args: [String], in dir: URL, title: String,
-                            prepare: (@Sendable () throws -> Void)? = nil,
-                            settle: (@Sendable () throws -> Void)? = nil,
-                            cleanup: (@Sendable () -> Void)? = nil,
-                            done: @escaping @MainActor (Bool, String) -> Void) {
+    /// Runs archive work in the background with a progress strip, where Stop
+    /// ends it. `done` gets what was made, or what went wrong; neither if it
+    /// was stopped.
+    private static func run(title: String, _ work: @escaping @Sendable (CancellationFlag) throws -> String?,
+                            done: @escaping @MainActor (URL?, String?) -> Void) {
         let center = AppModel.shared.operations
         let job = FileOperationCenter.Job(title: title)
         center.addJob(job)
+        let flag = job.flag
         DispatchQueue.global(qos: .userInitiated).async {
-            var ok = false
-            var stopped = false
-            var message = ""
-            let errors = OutputCollector()
-            do {
-                try prepare?()
-                let p = Process()
-                p.executableURL = URL(fileURLWithPath: tool)
-                p.arguments = args
-                p.currentDirectoryURL = dir
-                // Nothing from this app's own environment: ZIPOPT, PATH and the
-                // like could make a tool run another program, which would then
-                // have this app's access to files.
-                p.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": NSHomeDirectory(),
-                                 "TMPDIR": NSTemporaryDirectory(), "LANG": "en_US.UTF-8"]
-                p.standardInput = FileHandle.nullDevice
-                p.standardOutput = FileHandle.nullDevice
-                let pipe = Pipe()
-                p.standardError = pipe
-                pipe.fileHandleForReading.readabilityHandler = { h in
-                    let d = h.availableData
-                    if d.isEmpty { h.readabilityHandler = nil } else { errors.add(d) }
+            var made: URL?, problem: String?
+            do { made = try work(flag).map { URL(fileURLWithPath: $0) } } catch {
+                switch error {
+                case let Archive.Failure.skipped(s): problem = L("%@: %@", FileItem.visible(s.path), s.reason)
+                case let Archive.Failure.tool(said): problem = said
+                default: problem = FileActions.explain(error)
                 }
-                try p.run()
-                while p.isRunning {
-                    if FileOperationCenter.isCancelled(job) {
-                        p.terminate()
-                        stopped = true
-                        break
-                    }
-                    usleep(100_000)
-                }
-                p.waitUntilExit()
-                pipe.fileHandleForReading.readabilityHandler = nil
-                ok = !stopped && p.terminationStatus == 0
-                message = stopped ? "" : errors.text
-                if ok { try settle?() }
-            } catch {
-                ok = false
-                message = FileActions.explain(error)
             }
-            cleanup?()
+            let result = (made, problem)
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     center.removeJob(job)
-                    done(ok, message)
+                    done(result.0, result.1)
                 }
             }
         }
@@ -1009,18 +932,6 @@ enum FileActions {
         }
         NSWorkspace.shared.open(url)
     }
-}
-
-/// Collects a tool's error output from another thread, keeping the first 16 KB.
-final class OutputCollector: @unchecked Sendable {
-    private let lock = NSLock()
-    private var data = Data()
-
-    func add(_ d: Data) {
-        lock.withLock { if data.count < 16_384 { data.append(d.prefix(16_384 - data.count)) } }
-    }
-
-    var text: String { lock.withLock { String(decoding: data, as: UTF8.self) } }
 }
 
 extension FileOperationCenter {

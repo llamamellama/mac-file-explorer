@@ -362,6 +362,21 @@ enum DebugSnapshot {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
         say("work folders left behind: \(names.filter { $0.hasPrefix(".mfe") })")
 
+        // Replacing something on another drive (MFE_TEST_OTHER_DRIVE, with
+        // MFE_TEST_CONFLICT_REPLACE) with an item that can't be removed
+        // here: Undo takes the copy away and brings the old one back.
+        if let other = ProcessInfo.processInfo.environment["MFE_TEST_OTHER_DRIVE"].map({ URL(fileURLWithPath: $0) }) {
+            func there(_ n: String) -> Bool { SafeFile.exists(other.appendingPathComponent(n).path) }
+            FileOperationCenter.logToConsole = true
+            ended = false
+            ops.transfer([p("held")], to: other, move: true, undo: model.undoManager) { _ in ended = true }
+            _ = await wait(5) { ended }
+            await pause(0.3)
+            say("replaced on another drive: \(there("held/new.txt") && !there("held/old.txt")), original kept whole: \(has("held/new.txt") && has("held/locked.txt"))")
+            model.undoManager?.undo(); await pause()
+            say("undone: \(there("held/old.txt") && !there("held/new.txt")), original still whole: \(has("held/new.txt") && has("held/locked.txt"))")
+        }
+
         // Watching for changes doesn't keep the app busy.
         func cpu() -> Double { var u = rusage(); getrusage(RUSAGE_SELF, &u); return Double(u.ru_utime.tv_sec) + Double(u.ru_utime.tv_usec) / 1e6 }
         let c = cpu(); await pause(3)

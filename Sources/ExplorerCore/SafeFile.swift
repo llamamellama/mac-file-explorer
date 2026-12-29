@@ -41,6 +41,65 @@ public enum SafeFile {
     /// Opens a folder to reach what's in it, even if it can't be listed.
     static let search = O_DIRECTORY | O_EXEC | O_CLOEXEC
 
+    /// The most levels of folders copied or deleted. Each takes an open file
+    /// or two, and nothing in ordinary use comes near it.
+    #if DEBUG
+    nonisolated(unsafe) static var deepest = 2000  // tests lower it
+    #else
+    static let deepest = 2000
+    #endif
+
+    /// Opens one of the app's own folders, refusing it if it isn't the
+    /// user's or if anything below the home folder on the way is a link: a
+    /// program could put one there to have the app clean up somewhere else.
+    static func openOwnFolder(_ url: URL) -> Int32 {
+        var path = url.path
+        let home = NSHomeDirectory()
+        if path.hasPrefix(home + "/"), let real = realpath(home, nil) {
+            path = String(cString: real) + path.dropFirst(home.count)
+            free(real)
+        }
+        let fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
+        guard fd >= 0 else { return -1 }
+        var st = stat()
+        guard fstat(fd, &st) == 0, st.st_uid == getuid() else { close(fd); return -1 }
+        return fd
+    }
+
+    /// The same, made first if it isn't there. Only in the user's own folder:
+    /// not through a link either.
+    static func makeOwnFolder(_ url: URL) -> Int32 {
+        let parent = url.deletingLastPathComponent()
+        if !exists(parent.path) {
+            try? FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        }
+        let dir = openOwnFolder(parent)
+        guard dir >= 0 else { return -1 }
+        defer { close(dir) }
+        mkdirat(dir, url.lastPathComponent, 0o700)
+        return openOwnFolder(url)
+    }
+
+    /// The names in an open folder, which stays open.
+    static func names(inFolder fd: Int32) -> [String] {
+        let again = openat(fd, ".", O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+        guard again >= 0 else { return [] }
+        guard let d = fdopendir(again) else { close(again); return [] }
+        defer { closedir(d) }
+        return names(in: d)
+    }
+
+    /// Reads a small file of the app's own from its open folder. Nil if it
+    /// isn't an ordinary file of the user's, or is over `limit` bytes.
+    static func read(_ name: String, in dir: Int32, limit: Int) -> Data? {
+        let fd = openat(dir, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard fd >= 0 else { return nil }
+        let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        var st = stat()
+        guard fstat(fd, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG, st.st_uid == getuid(), st.st_size <= limit else { return nil }
+        return try? file.read(upToCount: limit) ?? Data()
+    }
+
     // MARK: - Identity
 
     /// Which item a path leads to right now: its drive, file number and
@@ -52,6 +111,12 @@ public enum SafeFile {
         let type: mode_t
         let bornSec: Int
         let bornNsec: Int
+
+        /// The same but for the drive's number, which can be another one each
+        /// time the drive is connected.
+        func isSameFile(as o: Identity) -> Bool {
+            ino == o.ino && type == o.type && bornSec == o.bornSec && bornNsec == o.bornNsec
+        }
 
         init(_ st: stat) {
             dev = st.st_dev
@@ -97,26 +162,87 @@ public enum SafeFile {
     /// in capitals or accent form, on a drive that ignores them, is changed
     /// in place.
     public static func move(_ from: String, to: String) throws {
+        try move(from, in: AT_FDCWD, to: to)
+    }
+
+    /// An item reached from an open folder, so it can't become another one
+    /// if a folder on the way is swapped for a link.
+    public final class Held: @unchecked Sendable {
+        let dir: Int32
+        let name: String
+        /// Where it was when this was made; for messages.
+        public let path: String
+        /// What keeps `dir` open, if it isn't this.
+        private let owner: AnyObject?
+
+        /// Throws if it isn't `expected` any more.
+        public init(_ path: String, expected: Identity?) throws {
+            guard SafeFile.isWhole(path) else { throw SafeFile.error(EINVAL, path) }
+            let real = SafeFile.realLocation(path) as NSString
+            let fd = open(real.deletingLastPathComponent, SafeFile.search)
+            guard fd >= 0 else { throw SafeFile.error(errno, path) }
+            dir = fd
+            name = real.lastPathComponent
+            self.path = path
+            owner = nil
+            var st = stat()
+            guard fstatat(fd, name, &st, AT_SYMLINK_NOFOLLOW) == 0 else { throw SafeFile.error(errno, path) }
+            guard Identity(st) == expected else { throw Refusal.changed }
+        }
+
+        fileprivate init(_ name: String, in stage: Stage) {
+            dir = stage.folder
+            self.name = name
+            path = stage.item(name)
+            owner = stage
+        }
+
+        init(_ name: String, in folder: Stage.Folder) {
+            dir = folder.fd
+            self.name = name
+            path = folder.path + "/" + name
+            owner = folder
+        }
+
+        /// Whether it's a folder, and not a link to one.
+        public var isFolder: Bool {
+            var st = stat()
+            return fstatat(dir, name, &st, AT_SYMLINK_NOFOLLOW) == 0 && (st.st_mode & S_IFMT) == S_IFDIR
+        }
+
+        deinit { if owner == nil { close(dir) } }
+    }
+
+    public static func move(_ item: Held, to: String) throws {
+        guard isWhole(item.name) else { throw error(EINVAL, item.path) }
+        try move(item.name, in: item.dir, to: to)
+    }
+
+    /// `from` is a path, or a name in the open folder `dir`.
+    private static func move(_ from: String, in dir: Int32, to: String) throws {
         guard isWhole(from), isWhole(to) else { throw error(EINVAL, from) }
-        if renamex_np(from, to, UInt32(RENAME_EXCL)) == 0 { return }
+        if hidesFile(to), !isRespelling(from, in: dir, to) { throw error(EEXIST, to) }
+        if renameatx_np(dir, from, AT_FDCWD, to, UInt32(RENAME_EXCL)) == 0 { return }
         let code = errno
-        if code == ENOENT, exists(from) {
-            let ns = from as NSString
-            for name in otherSpellings(ns.lastPathComponent) {
-                if renamex_np(ns.deletingLastPathComponent + "/" + name, to, UInt32(RENAME_EXCL)) == 0 { return }
-            }
+        if code == ENOENT, isThere(from, in: dir) {
+            for other in otherSpellings(ofPath: from) where renameatx_np(dir, other, AT_FDCWD, to, UInt32(RENAME_EXCL)) == 0 { return }
         }
         switch code {
         case EEXIST:
-            guard isRespelling(from, to) else { throw error(code, to) }
-            guard renameAnySpelling(from, to) else { throw error(errno, to) }
+            guard isRespelling(from, in: dir, to) else { throw error(code, to) }
+            guard renameAnySpelling(from, in: dir, to) else { throw error(errno, to) }
         case ENOTSUP, EINVAL:
             // Drives such as FAT, exFAT and some network shares can't do an
             // exclusive rename.
-            try moveOntoPlaceholder(from, to: to)
+            try moveOntoPlaceholder(from, in: dir, to: to)
         default:
             throw error(code, code == ENOENT ? from : to)
         }
+    }
+
+    private static func isThere(_ name: String, in dir: Int32) -> Bool {
+        var st = stat()
+        return fstatat(dir, name, &st, AT_SYMLINK_NOFOLLOW) == 0
     }
 
     /// A name with accents written the other ways: FAT and exFAT may list
@@ -126,13 +252,19 @@ public enum SafeFile {
             .filter { Array($0.utf8) != Array(name.utf8) }
     }
 
+    /// The same for the last part of a path.
+    private static func otherSpellings(ofPath path: String) -> [String] {
+        guard path.contains("/") else { return otherSpellings(path) }
+        let ns = path as NSString
+        return otherSpellings(ns.lastPathComponent).map { ns.deletingLastPathComponent + "/" + $0 }
+    }
+
     /// `rename`, for an item that's there but may need its name spelled
     /// another way.
-    private static func renameAnySpelling(_ from: String, _ to: String) -> Bool {
-        if rename(from, to) == 0 { return true }
-        guard errno == ENOENT, exists(from) else { return false }
-        let ns = from as NSString
-        for name in otherSpellings(ns.lastPathComponent) where rename(ns.deletingLastPathComponent + "/" + name, to) == 0 { return true }
+    private static func renameAnySpelling(_ from: String, in dir: Int32, _ to: String) -> Bool {
+        if renameat(dir, from, AT_FDCWD, to) == 0 { return true }
+        guard errno == ENOENT, isThere(from, in: dir) else { return false }
+        for other in otherSpellings(ofPath: from) where renameat(dir, other, AT_FDCWD, to) == 0 { return true }
         return false
     }
 
@@ -142,8 +274,7 @@ public enum SafeFile {
         if unlinkat(dir, name, flags) == 0 { return true }
         guard errno == ENOENT else { return false }
         for other in otherSpellings(name) where unlinkat(dir, other, flags) == 0 { return true }
-        var st = stat()
-        if fstatat(dir, name, &st, AT_SYMLINK_NOFOLLOW) == 0 { errno = EIO; return false }
+        if isThere(name, in: dir) { errno = EIO; return false }
         return true
     }
 
@@ -151,10 +282,12 @@ public enum SafeFile {
     /// and the names are the same but for capitals or accent form. (Two hard
     /// links to one file are the same item with different names; those must
     /// not count.)
-    private static func isRespelling(_ from: String, _ to: String) -> Bool {
-        guard let a = identity(from), a == identity(to) else { return false }
+    private static func isRespelling(_ from: String, in dir: Int32, _ to: String) -> Bool {
+        var a = stat(), aFolder = stat(), bFolder = stat()
         let f = from as NSString, t = to as NSString
-        guard identity(f.deletingLastPathComponent) == identity(t.deletingLastPathComponent) else { return false }
+        guard fstatat(dir, from, &a, AT_SYMLINK_NOFOLLOW) == 0, Identity(a) == identity(to) else { return false }
+        guard dir == AT_FDCWD ? stat(f.deletingLastPathComponent, &aFolder) == 0 : fstat(dir, &aFolder) == 0,
+              stat(t.deletingLastPathComponent, &bFolder) == 0, Identity(aFolder) == Identity(bFolder) else { return false }
         func plain(_ s: String) -> String { s.precomposedStringWithCanonicalMapping.lowercased() }
         return plain(f.lastPathComponent) == plain(t.lastPathComponent)
     }
@@ -164,17 +297,17 @@ public enum SafeFile {
     /// A folder can only be renamed onto an empty folder, so nothing in it
     /// can be lost; for a file, the placeholder is checked to be still ours
     /// and still empty.
-    static func moveOntoPlaceholder(_ from: String, to: String) throws {
+    static func moveOntoPlaceholder(_ from: String, in dir: Int32 = AT_FDCWD, to: String) throws {
         var st = stat()
-        guard lstat(from, &st) == 0 else { throw error(errno, from) }
+        guard fstatat(dir, from, &st, AT_SYMLINK_NOFOLLOW) == 0 else { throw error(errno, from) }
         if exists(to) {
-            guard isRespelling(from, to) else { throw error(EEXIST, to) }
-            guard renameAnySpelling(from, to) else { throw error(errno, to) }
+            guard isRespelling(from, in: dir, to) else { throw error(EEXIST, to) }
+            guard renameAnySpelling(from, in: dir, to) else { throw error(errno, to) }
             return
         }
         if (st.st_mode & S_IFMT) == S_IFDIR {
             guard mkdir(to, 0o700) == 0 else { throw error(errno, to) }
-            guard renameAnySpelling(from, to) else {
+            guard renameAnySpelling(from, in: dir, to) else {
                 let code = errno
                 rmdir(to)  // fails, and leaves it, unless it's empty
                 throw error(code, to)
@@ -190,7 +323,7 @@ public enum SafeFile {
         guard lstat(to, &now) == 0, now.st_ino == mine.st_ino, now.st_dev == mine.st_dev, now.st_size == 0 else {
             throw error(EEXIST, to)
         }
-        guard renameAnySpelling(from, to) else {
+        guard renameAnySpelling(from, in: dir, to) else {
             let code = errno
             if lstat(to, &now) == 0, now.st_ino == mine.st_ino, now.st_size == 0 { unlink(to) }
             throw error(code, to)
@@ -199,9 +332,24 @@ public enum SafeFile {
 
     // MARK: - Creating
 
+    /// Whether a new item can't have this name.
+    public static func isTaken(_ path: String) -> Bool { exists(path) || hidesFile(path) }
+
+    /// Whether an item put at `path` would make macOS replace another file:
+    /// on FAT and exFAT it keeps the attributes of "name" in "._name", even
+    /// if there's some other file called that already.
+    private static func hidesFile(_ path: String) -> Bool {
+        let ns = path as NSString, name = "._" + ns.lastPathComponent
+        let dir = open(ns.deletingLastPathComponent, search)
+        guard dir >= 0 else { return false }
+        defer { close(dir) }
+        return !keepsAttributesWithFiles(dir) && isThere(name, in: dir) && !isAttributeFile(name, in: dir)
+    }
+
     /// Makes an empty file. Fails if anything has the name, a broken link
     /// included, so it can't empty or write through an existing item.
     public static func createEmptyFile(_ path: String) throws {
+        if hidesFile(path) { throw error(EEXIST, path) }
         let fd = open(path, O_CREAT | O_EXCL | O_WRONLY | O_NOFOLLOW | O_CLOEXEC, 0o644)
         guard fd >= 0 else { throw error(errno, path) }
         close(fd)
@@ -224,7 +372,7 @@ public enum SafeFile {
         defer { stage.remove() }
         let made = stage.item("alias")
         try URL.writeBookmarkData(bookmark, to: URL(fileURLWithPath: made))
-        return try place(made) { $0 == 0 ? url.path : url.path + " \($0 + 1)" }
+        return try place(stage.held("alias")) { $0 == 0 ? url.path : url.path + " \($0 + 1)" }
     }
 
     /// A private folder for unfinished work, on the same drive as `folder`,
@@ -234,14 +382,133 @@ public enum SafeFile {
     public final class Stage: @unchecked Sendable {
         public let path: String
         private let made: Identity
+        /// The folder itself, kept open: items are made in it and moved out
+        /// of it from here, not by its path, which another program could
+        /// point somewhere else. Locked while in use, so another copy of the
+        /// app leaves it alone.
+        let folder: Int32
+        private let notesFolder: Int32
+        private let id: String
 
-        public init(in folder: String) throws {
-            path = (folder as NSString).appendingPathComponent(".mfe-work-\(UUID().uuidString)")
-            guard mkdir(path, 0o700) == 0 else { throw SafeFile.error(errno, folder) }
-            guard let id = SafeFile.identity(path) else { throw SafeFile.error(errno, path) }
-            made = id
+        /// Where the app notes the stages in use, so one left by a crash can
+        /// be removed later. Nil: not noted.
+        nonisolated(unsafe) public static var notes: URL?
+
+        public init(in parent: String) throws {
+            let id = UUID().uuidString
+            self.id = id
+            let name = Stage.prefix + id
+            path = (parent as NSString).appendingPathComponent(name)
+            let dir = open(parent, SafeFile.search)
+            guard dir >= 0 else { throw SafeFile.error(errno, parent) }
+            defer { close(dir) }
+            // Noted first, so there's no moment when it's there but unknown.
+            let notesFolder = Stage.openNotes(make: true)
+            self.notesFolder = notesFolder
+            Stage.write(path, as: id, in: notesFolder)
+            func fail(_ code: Int32) -> POSIXError {
+                if notesFolder >= 0 { unlinkat(notesFolder, id, 0); close(notesFolder) }
+                return SafeFile.error(code, parent)
+            }
+            guard mkdirat(dir, name, 0o700) == 0 else { throw fail(errno) }
+            let fd = openat(dir, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            guard fd >= 0 else {
+                let code = errno
+                unlinkat(dir, name, AT_REMOVEDIR)
+                throw fail(code)
+            }
+            // The one just made: this user's, and with nothing in it.
+            var st = stat()
+            guard fstat(fd, &st) == 0, st.st_uid == getuid(), SafeFile.names(inFolder: fd).isEmpty else {
+                close(fd)
+                throw fail(ESTALE)
+            }
+            made = Identity(st)
+            folder = fd
+            flock(fd, LOCK_EX | LOCK_NB)
         }
 
+        deinit {
+            close(folder)
+            if notesFolder >= 0 { close(notesFolder) }
+        }
+
+        private static let prefix = ".mfe-work-"
+
+        private static func openNotes(make: Bool) -> Int32 {
+            guard let notes else { return -1 }
+            return make ? SafeFile.makeOwnFolder(notes) : SafeFile.openOwnFolder(notes)
+        }
+
+        private static func write(_ path: String, as id: String, in dir: Int32) {
+            guard dir >= 0 else { return }
+            let fd = openat(dir, id, O_CREAT | O_EXCL | O_WRONLY | O_NOFOLLOW | O_CLOEXEC, 0o600)
+            guard fd >= 0 else { return }
+            _ = Array(path.utf8).withUnsafeBytes { Darwin.write(fd, $0.baseAddress, $0.count) }
+            close(fd)
+        }
+
+        /// Removes stages left by a crash. A note can be made by any program,
+        /// so it's trusted with nothing: only a real folder of this user's,
+        /// with exactly the stage name the note is for, not in use, is
+        /// removed. Notes for drives that aren't connected are kept, and
+        /// anything that isn't a note is left alone.
+        @discardableResult
+        public static func removeLeftovers() -> Int {
+            let dir = openNotes(make: false)
+            guard dir >= 0 else { return 0 }
+            defer { close(dir) }
+            var removed = 0
+            for id in SafeFile.names(inFolder: dir) where UUID(uuidString: id) != nil {
+                guard let data = SafeFile.read(id, in: dir, limit: 8192) else { continue }
+                let path = String(decoding: data, as: UTF8.self)
+                guard path.hasPrefix("/"), SafeFile.isWhole(path), (path as NSString).lastPathComponent == prefix + id,
+                      SafeFile.exists((path as NSString).deletingLastPathComponent) else { continue }
+                let fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+                guard fd >= 0 else {
+                    if errno == ENOENT { unlinkat(dir, id, 0) }
+                    continue
+                }
+                defer { close(fd) }
+                var st = stat()
+                guard fstat(fd, &st) == 0, st.st_uid == getuid(), flock(fd, LOCK_EX | LOCK_NB) == 0 else { continue }
+                guard (try? SafeFile.removeTree(path, expected: Identity(st), unlock: true)) != nil else { continue }
+                unlinkat(dir, id, 0)
+                removed += 1
+            }
+            return removed
+        }
+
+        /// An item in it, to be moved out.
+        public func held(_ name: String) -> Held { Held(name, in: self) }
+
+        /// A new folder in it, kept open.
+        public final class Folder: @unchecked Sendable {
+            let fd: Int32
+            let path: String
+            private let stage: Stage
+
+            fileprivate init(_ name: String, in stage: Stage) throws {
+                guard mkdirat(stage.folder, name, 0o755) == 0 else { throw SafeFile.error(errno, stage.path) }
+                fd = openat(stage.folder, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+                guard fd >= 0 else { throw SafeFile.error(errno, stage.path) }
+                path = stage.item(name)
+                self.stage = stage
+            }
+
+            deinit { close(fd) }
+        }
+
+        func makeFolder(_ name: String) throws -> Folder { try Folder(name, in: self) }
+
+        /// A new file in it, open for writing. The caller closes it.
+        func makeFile(_ name: String) throws -> Int32 {
+            let fd = openat(folder, name, O_CREAT | O_EXCL | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0o644)
+            guard fd >= 0 else { throw SafeFile.error(errno, path) }
+            return fd
+        }
+
+        /// The path of an item in it.
         public func item(_ name: String) -> String { (path as NSString).appendingPathComponent(name) }
 
         /// Removes the folder and whatever is still in it, if it's still
@@ -249,14 +516,16 @@ public enum SafeFile {
         public func remove() {
             // Copies of locked or read-only items are unlocked first; they
             // were all made by this app.
-            try? SafeFile.removeTree(path, expected: made, unlock: true)
+            if (try? SafeFile.removeTree(path, expected: made, unlock: true)) != nil || !SafeFile.exists(path), notesFolder >= 0 {
+                unlinkat(notesFolder, id, 0)
+            }
         }
     }
 
     /// Moves an item to `name(0)`, or, each time that name turns out to be
     /// taken, to `name(1)`, `name(2)` …. Returns where it went. A locked item
     /// isn't moved.
-    public static func place(_ item: String, tries: Int = 10_000, name: (Int) -> String) throws -> String {
+    public static func place(_ item: Held, tries: Int = 10_000, name: (Int) -> String) throws -> String {
         for n in 0..<tries {
             let target = name(n)
             do {
@@ -273,33 +542,44 @@ public enum SafeFile {
     /// locked file is locked, and that of a read-only folder read-only, so
     /// neither could be moved out: it's opened up for the move, then made as
     /// it was. Never for an item the user already had.
-    public static func placeCopy(_ staged: String, tries: Int = 10_000, name: (Int) -> String) throws -> String {
+    public static func placeCopy(_ staged: Held, tries: Int = 10_000, name: (Int) -> String) throws -> String {
         var st = stat()
-        guard lstat(staged, &st) == 0 else { throw error(errno, staged) }
+        guard fstatat(staged.dir, staged.name, &st, AT_SYMLINK_NOFOLLOW) == 0 else { throw error(errno, staged.path) }
+        let mode = st.st_mode & 0o7777
+        // Everything is done through the open item, wherever it is by then.
+        func open() -> Int32 { openat(staged.dir, staged.name, O_RDONLY | O_SYMLINK | O_NONBLOCK | O_CLOEXEC) }
+        var fd = open()
+        // One its owner can't read: only this app's own copy is changed.
+        let closed = fd < 0 && errno == EACCES
+        if closed {
+            fchmodat(staged.dir, staged.name, mode | S_IRUSR, AT_SYMLINK_NOFOLLOW)
+            fd = open()
+        }
+        guard fd >= 0 else { throw error(errno, staged.path) }
+        defer { close(fd) }
+        var now = stat()
+        guard fstat(fd, &now) == 0, now.st_ino == st.st_ino, now.st_dev == st.st_dev else { throw error(ESTALE, staged.path) }
+
         let locks = st.st_flags & UInt32(UF_IMMUTABLE | UF_APPEND)
-        let readOnlyFolder = (st.st_mode & S_IFMT) == S_IFDIR && st.st_mode & S_IWUSR == 0
-        if locks != 0 { lchflags(staged, st.st_flags & ~locks) }
+        let readOnlyFolder = (st.st_mode & S_IFMT) == S_IFDIR && st.st_mode & S_IRWXU != S_IRWXU
+        if locks != 0 { fchflags(fd, st.st_flags & ~locks) }
         // Documents, Desktop and the like have a "nobody may delete this" rule,
         // which their copies get too.
-        let rules = acl_get_link_np(staged, ACL_TYPE_EXTENDED)
+        let rules = acl_get_fd_np(fd, ACL_TYPE_EXTENDED)
         if rules != nil, let none = acl_init(1) {
-            acl_set_link_np(staged, ACL_TYPE_EXTENDED, none)
+            acl_set_fd_np(fd, none, ACL_TYPE_EXTENDED)
             acl_free(UnsafeMutableRawPointer(none))
         }
-        defer { if let rules { acl_free(UnsafeMutableRawPointer(rules)) } }
-        if readOnlyFolder { chmod(staged, st.st_mode & 0o7777 | S_IRWXU) }
-        func restore(_ path: String) {
-            if readOnlyFolder { chmod(path, st.st_mode & 0o7777) }
-            if let rules { acl_set_link_np(path, ACL_TYPE_EXTENDED, rules) }
-            if locks != 0 { lchflags(path, st.st_flags) }
+        if readOnlyFolder { fchmod(fd, mode | S_IRWXU) }
+        defer {
+            if readOnlyFolder || closed { fchmod(fd, mode) }
+            if let rules {
+                acl_set_fd_np(fd, rules, ACL_TYPE_EXTENDED)
+                acl_free(UnsafeMutableRawPointer(rules))
+            }
+            if locks != 0 { fchflags(fd, st.st_flags) }
         }
-        let target: String
-        do { target = try place(staged, tries: tries, name: name) } catch {
-            restore(staged)
-            throw error
-        }
-        restore(target)
-        return target
+        return try place(staged, tries: tries, name: name)
     }
 
     // MARK: - Trash
@@ -391,45 +671,94 @@ public enum SafeFile {
     }
 
     private static func removeEntry(in dir: Int32, _ name: String, dev: dev_t, unlock: Bool, path: String) throws {
+        // A list, not a function that calls itself: a background thread's
+        // stack is small, and folders can be nested very deep.
+        var levels: [OpenFolder] = []
+        func enter(_ dir: Int32, _ name: String, _ path: String) throws {
+            if let f = try removeOrOpen(in: dir, name, dev: dev, unlock: unlock, path: path) { levels.append(f) }
+            if levels.count > deepest { throw error(ENAMETOOLONG, path) }
+        }
+        try enter(dir, name, path)
+        while let f = levels.last {
+            if let n = f.names.popLast() {
+                try enter(f.fd, n, f.path + "/" + n)
+            } else {
+                levels.removeLast()
+                guard removeName(in: levels.last?.fd ?? dir, f.name, AT_REMOVEDIR, unlock: unlock) else { throw error(errno, f.path) }
+            }
+        }
+    }
+
+    /// A folder being worked through: open, with the names still to do.
+    private final class OpenFolder {
+        let stream: UnsafeMutablePointer<DIR>
+        let name: String
+        let path: String
+        var names: [String]
+        var fd: Int32 { dirfd(stream) }
+
+        /// Takes over `fd`.
+        init(_ fd: Int32, name: String, path: String) throws {
+            guard let d = fdopendir(fd) else {
+                let code = errno
+                close(fd)
+                throw SafeFile.error(code, path)
+            }
+            stream = d
+            self.name = name
+            self.path = path
+            // Taken from the end: "._" files last, after what they belong to.
+            let all = SafeFile.names(in: d)
+            names = all.filter { $0.hasPrefix("._") } + all.filter { !$0.hasPrefix("._") }
+        }
+
+        deinit { closedir(stream) }
+    }
+
+    private static func removeName(in dir: Int32, _ name: String, _ flags: Int32, unlock: Bool) -> Bool {
+        if unlinkName(dir, name, flags) { return true }
+        // Copies of items nobody may delete have that rule too.
+        guard unlock, errno == EACCES || errno == EPERM else { return false }
+        let fd = openat(dir, name, O_RDONLY | O_SYMLINK | O_NONBLOCK | O_CLOEXEC)
+        guard fd >= 0, let none = acl_init(1) else { return false }
+        acl_set_fd_np(fd, none, ACL_TYPE_EXTENDED)
+        acl_free(UnsafeMutableRawPointer(none))
+        close(fd)
+        return unlinkName(dir, name, flags)
+    }
+
+    /// Removes a file, or opens a folder so what's in it can be removed.
+    private static func removeOrOpen(in dir: Int32, _ name: String, dev: dev_t, unlock: Bool, path: String) throws -> OpenFolder? {
         var st = stat()
         guard fstatat(dir, name, &st, AT_SYMLINK_NOFOLLOW) == 0 else {
-            if errno == ENOENT { return }
+            if errno == ENOENT { return nil }
             throw error(errno, path)
         }
         guard st.st_dev == dev else { throw Refusal.holdsDrive(path) }
         if unlock, st.st_flags & UInt32(UF_IMMUTABLE | UF_APPEND) != 0 {
-            let fd = openat(dir, name, O_RDONLY | O_SYMLINK | O_CLOEXEC)
+            // O_NONBLOCK: opening a pipe would otherwise wait for ever.
+            let fd = openat(dir, name, O_RDONLY | O_SYMLINK | O_NONBLOCK | O_CLOEXEC)
             if fd >= 0 { fchflags(fd, 0); close(fd) }
         }
-        /// Copies of items nobody may delete have that rule too.
-        func remove(_ flags: Int32) -> Bool {
-            if unlinkName(dir, name, flags) { return true }
-            guard unlock, errno == EACCES || errno == EPERM else { return false }
-            let fd = openat(dir, name, O_RDONLY | O_SYMLINK | O_CLOEXEC)
-            guard fd >= 0, let none = acl_init(1) else { return false }
-            acl_set_fd_np(fd, none, ACL_TYPE_EXTENDED)
-            acl_free(UnsafeMutableRawPointer(none))
-            close(fd)
-            return unlinkName(dir, name, flags)
-        }
         guard (st.st_mode & S_IFMT) == S_IFDIR else {
-            guard remove(0) else { throw error(errno, path) }
-            return
+            guard removeName(in: dir, name, 0, unlock: unlock) else { throw error(errno, path) }
+            return nil
         }
         willOpen(name)
         if unlock { fchmodat(dir, name, 0o700, AT_SYMLINK_NOFOLLOW) }
         let fd = openat(dir, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard fd >= 0 else { throw error(errno, path) }
-        guard let d = fdopendir(fd) else {
-            let code = errno
-            close(fd)
-            throw error(code, path)
-        }
-        defer { closedir(d) }
         var opened = stat()
-        guard fstat(fd, &opened) == 0, opened.st_ino == st.st_ino, opened.st_dev == dev else { throw Refusal.changed }
-        for n in names(in: d) { try removeEntry(in: dirfd(d), n, dev: dev, unlock: unlock, path: path + "/" + n) }
-        guard remove(AT_REMOVEDIR) else { throw error(errno, path) }
+        guard fstat(fd, &opened) == 0, opened.st_ino == st.st_ino, opened.st_dev == dev else { close(fd); throw Refusal.changed }
+        // A folder can have a rule against deleting what's in it, too.
+        if unlock, let rules = acl_get_fd_np(fd, ACL_TYPE_EXTENDED) {
+            acl_free(UnsafeMutableRawPointer(rules))
+            if let none = acl_init(1) {
+                acl_set_fd_np(fd, none, ACL_TYPE_EXTENDED)
+                acl_free(UnsafeMutableRawPointer(none))
+            }
+        }
+        return try OpenFolder(fd, name: name, path: path)
     }
 
     /// Throws if the item must never be deleted, trashed or moved away.
@@ -486,6 +815,41 @@ public enum SafeFile {
         }
     }
 
+    // MARK: - "._" files
+
+    /// Whether the drive an open folder is on keeps extended attributes with
+    /// each file. FAT, exFAT and some network drives don't, so there macOS
+    /// keeps those of "name" in a file called "._name". Anywhere else a
+    /// "._name" is a file like any other. If it can't be told, yes.
+    static func keepsAttributesWithFiles(_ fd: Int32) -> Bool {
+        var want = attrlist()
+        want.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
+        want.volattr = attrgroup_t(ATTR_VOL_INFO) | attrgroup_t(ATTR_VOL_CAPABILITIES)
+        var got = [UInt32](repeating: 0, count: 9)  // length, 4 capabilities, 4 valid
+        guard fgetattrlist(fd, &want, &got, got.count * 4, 0) == 0 else { return true }
+        let i = Int(VOL_CAPABILITIES_INTERFACES), bit = UInt32(VOL_CAP_INT_EXTENDED_ATTR)
+        return got[5 + i] & bit == 0 || got[1 + i] & bit != 0
+    }
+
+    /// On such a drive: "._name" really is where macOS keeps the attributes
+    /// of the "name" next to it, not some other file. Those are copied with
+    /// "name" and go when it goes.
+    static func holdsAttributes(_ name: String, in dir: Int32) -> Bool {
+        guard name.hasPrefix("._"), name.utf8.count > 2, isThere(String(name.dropFirst(2)), in: dir) else { return false }
+        return isAttributeFile(name, in: dir)
+    }
+
+    /// Whether a file is one macOS wrote to hold attributes.
+    private static func isAttributeFile(_ name: String, in dir: Int32) -> Bool {
+        let fd = openat(dir, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard fd >= 0 else { return false }
+        defer { close(fd) }
+        var st = stat()
+        var head = [UInt8](repeating: 0, count: 16)
+        return fstat(fd, &st) == 0 && (st.st_mode & S_IFMT) == S_IFREG && pread(fd, &head, 16, 0) == 16
+            && head[0..<8].elementsEqual([0, 5, 0x16, 7, 0, 2, 0, 0]) && head[8...].elementsEqual("Mac OS X".utf8)
+    }
+
     // MARK: - Removing an original after it was copied
 
     /// What an item looked like before it was copied: every file and folder
@@ -528,6 +892,16 @@ public enum SafeFile {
         let entries: [String: Entry]
         /// Files that were only in the cloud when this was taken.
         let cloudOnly: Set<String>
+        /// "._" files that only hold another's attributes (`holdsAttributes`).
+        let attributeFiles: Set<String>
+        /// Some folder is on a drive that has such files.
+        let mayHoldAttributes: Bool
+
+        /// Whether everything is still there, changed or not.
+        public var isAllThere: Bool {
+            guard let now = try? Manifest(root) else { return false }
+            return entries.keys.allSatisfy { now.entries[$0] != nil || SafeFile.isFinderFile($0) }
+        }
 
         /// Fails if any folder can't be read, or if part of it is on
         /// another drive, since neither could be checked later.
@@ -539,7 +913,7 @@ public enum SafeFile {
             var fs = statfs()
             stableNumbers = statfs((path as NSString).deletingLastPathComponent, &fs) == 0 && fs.f_flags & UInt32(MNT_LOCAL) != 0
             var found = ["": Entry(st, stableNumbers: stableNumbers)]
-            var cloud = Set<String>()
+            var cloud = Set<String>(), attributes = Set<String>(), separate = false
             if Dataless.check(st) { cloud.insert("") }
             if (st.st_mode & S_IFMT) == S_IFDIR {
                 var folders = [""]
@@ -548,6 +922,8 @@ public enum SafeFile {
                     let dir = rel.isEmpty ? path : path + "/" + rel
                     guard let d = opendir(dir) else { throw SafeFile.error(errno, dir) }
                     defer { closedir(d) }
+                    let plain = SafeFile.keepsAttributesWithFiles(dirfd(d))
+                    if !plain { separate = true }
                     errno = 0
                     while let e = readdir(d) {
                         let name = SafeFile.name(of: e)
@@ -558,6 +934,7 @@ public enum SafeFile {
                             guard s.st_dev == dev else { throw Refusal.holdsDrive(path + "/" + sub) }
                             found[sub] = Entry(s, stableNumbers: stableNumbers)
                             if Dataless.check(s) { cloud.insert(sub) }
+                            if !plain, SafeFile.holdsAttributes(name, in: dirfd(d)) { attributes.insert(sub) }
                             if (s.st_mode & S_IFMT) == S_IFDIR { folders.append(sub) }
                         }
                         errno = 0
@@ -567,6 +944,8 @@ public enum SafeFile {
             }
             entries = found
             cloudOnly = cloud
+            attributeFiles = attributes
+            mayHoldAttributes = separate
         }
     }
 
@@ -601,15 +980,19 @@ public enum SafeFile {
         for rel in before.entries.keys where now.entries[rel] == nil && !isFinderFile(rel) {
             throw KeptOriginal.changed(full(before.root, rel))
         }
-        for (rel, entry) in now.entries where !isFinderFile(rel) && !isCompanion(rel, now) {
+        for (rel, entry) in now.entries where !isFinderFile(rel) && !now.attributeFiles.contains(rel) {
             var c = stat()
             guard lstat(full(copy, rel), &c) == 0, (c.st_mode & S_IFMT) == entry.type,
                   entry.type != S_IFREG || Int64(c.st_size) == entry.size else {
                 throw KeptOriginal.notCopied(full(before.root, rel))
             }
         }
-        // Locked items can't be removed; find out before removing anything.
+        // Locked items, and those nobody may delete, can't be removed; find
+        // out before removing anything.
         for (rel, entry) in now.entries {
+            if faccessat(AT_FDCWD, full(before.root, rel), _DELETE_OK, AT_SYMLINK_NOFOLLOW) != 0, errno == EACCES || errno == EPERM {
+                throw KeptOriginal.couldNotRemove(full(before.root, rel), errno)
+            }
             if entry.type == S_IFDIR, access(full(before.root, rel), W_OK | X_OK) != 0 {
                 throw KeptOriginal.couldNotRemove(full(before.root, rel), errno)
             }
@@ -632,15 +1015,6 @@ public enum SafeFile {
         try removeVerified(in: fd, name: (before.root as NSString).lastPathComponent, rel: "", now, &linked)
     }
 
-    /// "._name": on FAT and exFAT, where macOS keeps the extended attributes
-    /// of "name". They're copied with it, and go when it goes.
-    private static func isCompanion(_ rel: String, _ m: Manifest) -> Bool {
-        let ns = rel as NSString, name = ns.lastPathComponent
-        guard name.hasPrefix("._") else { return false }
-        let dir = ns.deletingLastPathComponent
-        return m.entries[(dir.isEmpty ? "" : dir + "/") + name.dropFirst(2)] != nil
-    }
-
     /// Finder writes these by itself as folders are looked at.
     private static func isFinderFile(_ rel: String) -> Bool { (rel as NSString).lastPathComponent == ".DS_Store" }
 
@@ -651,13 +1025,32 @@ public enum SafeFile {
         return a == b
     }
 
-    /// Removes one checked item, working from its open parent folder, so a
-    /// folder swapped for a link on the way can't lead it anywhere else.
+    /// Removes a checked item and what's in it, working from open folders, so
+    /// one swapped for a link on the way can't lead it anywhere else.
     private static func removeVerified(in dir: Int32, name: String, rel: String, _ m: Manifest, _ linked: inout Set<ino_t>) throws {
+        // `path` here is the path below the root.
+        var levels: [OpenFolder] = []
+        if let f = try removeOrOpenVerified(in: dir, name, rel: rel, m, &linked) { levels.append(f) }
+        while let f = levels.last {
+            if let n = f.names.popLast() {
+                let sub = f.path.isEmpty ? n : f.path + "/" + n
+                if let inner = try removeOrOpenVerified(in: f.fd, n, rel: sub, m, &linked) { levels.append(inner) }
+            } else {
+                levels.removeLast()
+                guard unlinkName(levels.last?.fd ?? dir, f.name, AT_REMOVEDIR) else {
+                    throw errno == ENOTEMPTY ? KeptOriginal.changed(full(m.root, f.path)) : KeptOriginal.couldNotRemove(full(m.root, f.path), errno)
+                }
+            }
+        }
+    }
+
+    private static func removeOrOpenVerified(in dir: Int32, _ name: String, rel: String, _ m: Manifest, _ linked: inout Set<ino_t>) throws -> OpenFolder? {
         let path = full(m.root, rel)
         var st = stat()
         guard fstatat(dir, name, &st, AT_SYMLINK_NOFOLLOW) == 0 else {
-            if errno == ENOENT && isCompanion(rel, m) { return }
+            // On such a drive macOS removes it along with its file. It was
+            // checked before anything was removed.
+            if errno == ENOENT && m.mayHoldAttributes && name.hasPrefix("._") { return nil }
             throw KeptOriginal.changed(path)
         }
         // Removing one name of a file with several (hard links) updates the
@@ -669,19 +1062,10 @@ public enum SafeFile {
         guard entry.type == S_IFDIR else {
             if st.st_nlink > 1 { linked.insert(st.st_ino) }
             guard unlinkName(dir, name) else { throw KeptOriginal.couldNotRemove(path, errno) }
-            return
+            return nil
         }
         let fd = openat(dir, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard fd >= 0 else { throw KeptOriginal.couldNotRemove(path, errno) }
-        guard let d = fdopendir(fd) else {
-            let code = errno
-            close(fd)
-            throw KeptOriginal.couldNotRemove(path, code)
-        }
-        defer { closedir(d) }
-        for n in names(in: d) { try removeVerified(in: dirfd(d), name: n, rel: rel.isEmpty ? n : rel + "/" + n, m, &linked) }
-        guard unlinkName(dir, name, AT_REMOVEDIR) else {
-            throw errno == ENOTEMPTY ? KeptOriginal.changed(path) : KeptOriginal.couldNotRemove(path, errno)
-        }
+        do { return try OpenFolder(fd, name: name, path: rel) } catch { throw KeptOriginal.couldNotRemove(path, EIO) }
     }
 }

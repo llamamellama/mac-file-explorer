@@ -21,4 +21,14 @@ for fs in APFS HFS+ ExFAT "MS-DOS FAT32"; do
     mounts+=("$work/$name")
     list="$list${list:+:}$(cd "$work/$name" && pwd -P)"
 done
-MFE_TEST_DRIVES="$list" swift test --scratch-path .build/tests --skip-build --filter betweenDrives
+# A drive pulled out while it's being copied to, and copied from.
+for side in target source; do
+    hdiutil create -quiet -size 64m -fs APFS -volname "mfepull$side" "$work/pull$side.dmg"
+    mkdir "$work/pull$side" "$work/here$side"
+    hdiutil attach -quiet -nobrowse -mountpoint "$work/pull$side" "$work/pull$side.dmg"
+    mounts+=("$work/pull$side")
+    MFE_TEST_PULL="$(cd "$work/here$side" && pwd -P):$work/pull$side.dmg:$(cd "$work/pull$side" && pwd -P):$side" \
+        swift test --scratch-path .build/tests --skip-build --filter aDrivePulledOut
+    rm -rf "$work/here$side"
+done
+MFE_TEST_DRIVES="$list" swift test --scratch-path .build/tests --skip-build --filter "betweenDrives|[dD]otUnderscore|aFullDrive"

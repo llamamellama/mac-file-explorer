@@ -917,6 +917,31 @@ func names(_ r: SearchResult?) -> [String] {
         #expect(b.read("s1") == "s1" && b.read("s2") == "s2" && b.read("box/in") == "box/in" && !b.all.contains { $0.contains(".mfe-rename") })
         for n in ["s1", "s2", "box/in"] { unlink(b.p(n)) }
 
+        // The drive has another number since: still the same item. Without
+        // the drive's ID, it can't be told, so the journal is kept.
+        try b.write("r1")
+        let later = BatchRename.newJournal(key: key, folder: folder)!.url
+        do {
+            let j = BatchRename.newJournal(key: key, folder: folder)!
+            unlink(later.path)
+            var json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(SafeFile.identity(b.p("r1"))!)) as? [String: Any])
+            json["dev"] = 12345
+            let id = try JSONDecoder().decode(SafeFile.Identity.self, from: JSONSerialization.data(withJSONObject: json))
+            try j.note(from: b.p("r1"), to: b.p("r2"), id: id)
+            rename(b.p("r1"), b.p("r2"))
+        }
+        let renumbered = BatchRename.interrupted(key: key, folder: folder)
+        #expect(renumbered.map(\.count) == [1] && BatchRename.putBack(renumbered[0]).restored == 1 && b.read("r1") == "r1")
+        // One of its drives isn't connected: that part is kept for later.
+        try b.write("here/a"); try b.write("there/a")
+        _ = try cutOff([("here/a", "here/b"), ("there/a", "there/b")], key: key)
+        rename(b.p("there"), b.p("unplugged"))
+        var part = BatchRename.interrupted(key: key, folder: folder)
+        #expect(BatchRename.putBack(part[0]).restored == 1 && b.read("here/a") != nil)
+        rename(b.p("unplugged"), b.p("there"))
+        part = BatchRename.interrupted(key: key, folder: folder)
+        #expect(part.map(\.count) == [1] && BatchRename.putBack(part[0]).restored == 1 && b.read("there/a") != nil)
+
         // Made by another program, changed, renamed or cut about: not used.
         _ = try cutOff([("d", "e")], key: SymmetricKey(size: .bits256))
         #expect(BatchRename.interrupted(key: key, folder: folder).isEmpty && b.read("e") == "c")
@@ -1308,7 +1333,7 @@ func names(_ r: SearchResult?) -> [String] {
     @Test func placingTriesTheNextNameInstead() throws {
         let b = try Box()
         try b.write("n0"); try b.write("n1"); try b.write("new")
-        #expect(try SafeFile.place(b.p("new")) { b.p("n\($0)") } == b.p("n2"))
+        #expect(try SafeFile.place(SafeFile.Held(b.p("new"), expected: SafeFile.identity(b.p("new")))) { b.p("n\($0)") } == b.p("n2"))
         #expect(b.read("n0") == "n0" && b.read("n1") == "n1" && b.read("n2") == "new")
     }
 
@@ -1636,6 +1661,427 @@ func names(_ r: SearchResult?) -> [String] {
                 #expect(!SafeFile.exists(dst))
                 #expect(try FileManager.default.contentsOfDirectory(atPath: to).filter { $0.hasPrefix(".mfe") }.isEmpty)
             }
+        }
+    }
+
+    @Test func workLeftByACrashIsRemovedAndNothingElse() throws {
+        let b = try Box()
+        let notes = URL(fileURLWithPath: b.p("Work"))
+        SafeFile.Stage.notes = notes
+        defer { SafeFile.Stage.notes = nil }
+        func note(_ id: String, _ path: String) throws { try b.write("Work/" + id, path) }
+        // One in use is left alone, and leaves no note when it's done.
+        let live = try SafeFile.Stage(in: b.path)
+        #expect(SafeFile.Stage.removeLeftovers() == 0 && SafeFile.isFolder(live.path))
+        live.remove()
+        #expect(try FileManager.default.contentsOfDirectory(atPath: notes.path).isEmpty)
+        // One left by a crash goes.
+        let id = UUID().uuidString
+        try b.write(".mfe-work-\(id)/half"); try note(id, b.p(".mfe-work-\(id)"))
+        #expect(SafeFile.Stage.removeLeftovers() == 1 && !SafeFile.exists(b.p(".mfe-work-\(id)")))
+        // Notes that ask for anything else get nothing.
+        try b.write("precious/f")
+        let x = UUID().uuidString, y = UUID().uuidString, z = UUID().uuidString, w = UUID().uuidString
+        try note(x, b.p("precious"))
+        symlink(b.p("precious"), b.p(".mfe-work-\(y)")); try note(y, b.p(".mfe-work-\(y)"))
+        try b.write(".mfe-work-\(z)/theirs"); try note(w, b.p(".mfe-work-\(z)"))
+        try note("not an id", b.p("precious"))
+        #expect(SafeFile.Stage.removeLeftovers() == 0)
+        #expect(b.read("precious/f") != nil && b.read(".mfe-work-\(z)/theirs") != nil && SafeFile.exists(b.p(".mfe-work-\(y)")))
+        // A drive that isn't connected: remembered for later.
+        let away = UUID().uuidString
+        try note(away, b.p("away/.mfe-work-\(away)"))
+        #expect(SafeFile.Stage.removeLeftovers() == 0 && b.read("Work/" + away) != nil)
+        // A locked pipe in one doesn't make it wait for ever.
+        let id2 = UUID().uuidString
+        try b.write(".mfe-work-\(id2)/f"); try note(id2, b.p(".mfe-work-\(id2)"))
+        mkfifo(b.p(".mfe-work-\(id2)/pipe"), 0o600)
+        lchflags(b.p(".mfe-work-\(id2)/pipe"), UInt32(UF_IMMUTABLE))
+        #expect(SafeFile.Stage.removeLeftovers() == 1 && !SafeFile.exists(b.p(".mfe-work-\(id2)")))
+    }
+
+    /// A program swaps the app's support folder for a link to somewhere it
+    /// can't reach itself.
+    @Test func cleaningUpCantBeSentElsewhere() throws {
+        let b = try Box()
+        let id = UUID().uuidString
+        try b.write("private/Work/" + id, "not a note"); try b.write("private/Renames/keep.journal/f"); try b.write("private/Renames/x.journal")
+        symlink(b.p("private"), b.p("support"))
+        SafeFile.Stage.notes = URL(fileURLWithPath: b.p("support/Work"))
+        defer { SafeFile.Stage.notes = nil }
+        // Not even an empty folder is made through it.
+        symlink(b.p("bare"), b.p("support 2")); mkdir(b.p("bare"), 0o755)
+        SafeFile.Stage.notes = URL(fileURLWithPath: b.p("support 2/Work"))
+        try SafeFile.Stage(in: b.path).remove()
+        #expect(BatchRename.newJournal(key: SymmetricKey(size: .bits256), folder: URL(fileURLWithPath: b.p("support 2/Renames"))) == nil)
+        #expect(!b.all.contains { $0.hasPrefix("bare/") })
+        SafeFile.Stage.notes = URL(fileURLWithPath: b.p("support/Work"))
+        let before = b.all, key = SymmetricKey(size: .bits256)
+        #expect(SafeFile.Stage.removeLeftovers() == 0)
+        #expect(BatchRename.interrupted(key: key, folder: URL(fileURLWithPath: b.p("support/Renames"))).isEmpty)
+        #expect(BatchRename.newJournal(key: key, folder: URL(fileURLWithPath: b.p("support/Renames"))) == nil)
+        try SafeFile.Stage(in: b.path).remove()
+        #expect(b.all == before)
+        // Nor, without the link, is anything removed that isn't the app's.
+        SafeFile.Stage.notes = URL(fileURLWithPath: b.p("private/Work"))
+        #expect(SafeFile.Stage.removeLeftovers() == 0)
+        #expect(BatchRename.interrupted(key: key, folder: URL(fileURLWithPath: b.p("private/Renames"))).isEmpty)
+        #expect(b.all == before)
+    }
+
+    /// The private folder is swapped for a link just before the finished
+    /// copy is moved out of it.
+    @Test func aSwappedStageMovesNothingElse() throws {
+        let b = try Box()
+        try b.write("Report", "public"); try b.write("precious/Report", "secret")
+        _ = try? FileCopier().copy(b.p("Report"), into: b.path) { staged, _ in
+            let stage = (staged.path as NSString).deletingLastPathComponent
+            #expect(rename(stage, b.p("aside")) == 0)
+            symlink(b.p("precious"), stage)
+            _ = try SafeFile.placeCopy(staged) { _ in b.p("copy") }
+        }
+        #expect(b.read("precious/Report") == "secret" && b.read("copy") == "public")
+        // A move on one drive: the folder it's in is swapped.
+        try b.write("shared/Report", "public")
+        let id = SafeFile.identity(b.p("shared/Report"))
+        let held = try SafeFile.Held(b.p("shared/Report"), expected: id)
+        rename(b.p("shared"), b.p("shared aside")); symlink(b.p("precious"), b.p("shared"))
+        #expect(throws: SafeFile.Refusal.changed) { try SafeFile.Held(b.p("shared/Report"), expected: id) }
+        _ = try SafeFile.place(held) { _ in b.p("moved") }
+        #expect(b.read("precious/Report") == "secret" && b.read("moved") == "public")
+    }
+
+    /// On a background thread, whose stack is small.
+    @Test func veryDeepFoldersDontCrash() throws {
+        let b = try Box()
+        SafeFile.Stage.notes = URL(fileURLWithPath: b.p("Work"))
+        defer { SafeFile.Stage.notes = nil }
+        func deep(_ name: String, _ levels: Int) {
+            _ = SafeFile.moreOpenFiles
+            mkdir(b.p(name), 0o755)
+            var fd = open(b.p(name), SafeFile.search)
+            for _ in 0..<levels {
+                mkdirat(fd, "d", 0o755)
+                let next = openat(fd, "d", SafeFile.search)
+                close(fd)
+                fd = next
+            }
+            close(fd)
+        }
+        let id = UUID().uuidString
+        SafeFile.deepest = 450
+        defer { SafeFile.deepest = 2000 }
+        deep("src", 400); deep(".mfe-work-" + id, 400); deep("too deep", 500)
+        try b.write("Work/" + id, b.p(".mfe-work-" + id))
+        let done = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) var outcome: FileCopier.Outcome?, removed = 0, deeper: FileCopier.Outcome?
+        Thread.detachNewThread {
+            outcome = try? FileCopier().copy(b.p("src"), to: b.p("copy"))
+            deeper = try? FileCopier().copy(b.p("too deep"), to: b.p("copy 2"))
+            removed = SafeFile.Stage.removeLeftovers()
+            for n in ["src", "copy", "copy 2"] { try? SafeFile.deleteForGood(b.p(n), expected: SafeFile.identity(b.p(n))!) }
+            done.signal()
+        }
+        done.wait()
+        #expect(outcome == .complete && deeper == .partial && removed == 1)
+        #expect(!SafeFile.exists(b.p("src")) && !SafeFile.exists(b.p("copy")) && !SafeFile.exists(b.p("copy 2")))
+        // Deeper than it goes: refused, then taken apart here.
+        #expect(throws: (any Error).self) { try SafeFile.deleteForGood(b.p("too deep"), expected: SafeFile.identity(b.p("too deep"))!) }
+        var fd = open(b.p("too deep"), SafeFile.search)
+        for _ in 0..<250 { let next = openat(fd, "d", SafeFile.search); close(fd); fd = next }
+        #expect(renameat(fd, "d", AT_FDCWD, b.p("rest")) == 0)
+        close(fd)
+        for n in ["too deep", "rest"] { try SafeFile.deleteForGood(b.p(n), expected: SafeFile.identity(b.p(n))!) }
+    }
+
+    /// A folder with a rule against deleting what's in it.
+    @Test func aThrownAwayCopyWithRulesLeavesNothing() throws {
+        let b = try Box()
+        try b.write("src/in/f")
+        let acl = try #require(acl_from_text("!#acl 1\ngroup:ABCDEFAB-CDEF-ABCD-EFAB-CDEF0000000C:everyone:12:deny:delete_child\n"))
+        for p in ["src", "src/in"] { #expect(acl_set_link_np(b.p(p), ACL_TYPE_EXTENDED, acl) == 0) }
+        #expect(throws: CancellationError.self) { try FileCopier().copy(b.p("src"), into: b.path) { _, _ in throw CancellationError() } }
+        #expect(b.all == ["src", "src/in", "src/in/f"])
+        for p in ["src", "src/in"] { acl_set_link_np(b.p(p), ACL_TYPE_EXTENDED, acl_init(1)!) }
+    }
+
+    @Test func puttingBackANameInOtherCapitals() throws {
+        let b = try Box()
+        try b.write("a")
+        try SafeFile.move(b.p("a"), to: b.p("A"))
+        try SafeFile.move(SafeFile.Held(b.p("A"), expected: SafeFile.identity(b.p("A"))), to: b.p("a"))
+        #expect(b.all == ["a"])
+        try b.write("b")
+        #expect(throws: POSIXError.self) { try SafeFile.move(SafeFile.Held(b.p("a"), expected: SafeFile.identity(b.p("a"))), to: b.p("b")) }
+        #expect(b.read("a") == "a" && b.read("b") == "b")
+    }
+
+    // MARK: Archives
+
+    private func free(_ b: Box, _ name: String) -> (Int) -> String { { b.p($0 == 0 ? name : name + " \($0 + 1)") } }
+
+    @Test func archivesHoldWhatWasChosen() throws {
+        let b = try Box(), go = CancellationFlag()
+        try b.write("one/-a"); try b.write("one/é/b"); try b.write("two/-a", "second"); try b.write("top"); try b.write("top 2")
+        setxattr(b.p("one/-a"), "com.example.x", "v", 1, 0, 0)
+        symlink("-a", b.p("one/link"))
+        func items(_ n: [String]) -> [Archive.Item] { n.map { Archive.Item(b.p($0)) } }
+        func unpack(_ zip: String?) throws -> [String] {
+            let archive = try #require(zip)
+            let out = try #require(try Archive.extract(Archive.Item(archive), into: b.path, cancel: go, name: free(b, "out")))
+            defer { try? FileManager.default.removeItem(atPath: out) }
+            return (FileManager.default.enumerator(atPath: out)?.allObjects as? [String] ?? []).sorted()
+        }
+        try b.write("x.zip", "mine")
+        let folder = try Archive.compress(items(["one"]), into: b.path, cancel: go, name: free(b, "x.zip"))
+        #expect(folder == b.p("x.zip 2") && b.read("x.zip") == "mine")
+        rename(b.p("x.zip 2"), b.p("f.zip"))
+        #expect(try unpack(b.p("f.zip")).map(\.precomposedStringWithCanonicalMapping) == ["one", "one/-a", "one/link", "one/é", "one/é/b"])
+        let out = try #require(try Archive.extract(Archive.Item(b.p("f.zip")), into: b.path, cancel: go, name: free(b, "kept")))
+        #expect(getxattr(out + "/one/-a", "com.example.x", nil, 0, 0, 0) == 1 && b.read("kept/one/link") == "one/-a")
+        #expect(try unpack(Archive.compress(items(["top"]), into: b.path, cancel: go, name: free(b, "s.zip"))) == ["top"])
+        #expect(try unpack(Archive.compress(items(["one/-a", "one/link"]), into: b.path, cancel: go, name: free(b, "m.zip"))) == ["-a", "link"])
+        #expect(try unpack(Archive.compress(items(["one/-a", "two/-a", "top"]), into: b.path, cancel: go, name: free(b, "d.zip"))) == ["-a", "-a (2)", "top"])
+        // tar, a broken archive, and Stop.
+        let t = Process()
+        t.executableURL = URL(fileURLWithPath: "/usr/bin/tar")
+        t.arguments = ["-czf", b.p("t.tgz"), "-C", b.path, "one"]
+        try t.run(); t.waitUntilExit()
+        #expect(try unpack(b.p("t.tgz")).count == 5)
+        try b.write("bad.zip", "not an archive"); try b.write("bad.tar", "nor this")
+        for n in ["bad.zip", "bad.tar"] {
+            #expect(throws: Archive.Failure.self) { try Archive.extract(Archive.Item(b.p(n)), into: b.path, cancel: go, name: free(b, "bad")) }
+        }
+        let stop = CancellationFlag()
+        stop.cancel()
+        #expect(try Archive.compress(items(["one", "top"]), into: b.path, cancel: stop, name: free(b, "no.zip")) == nil)
+        #expect(!b.all.contains { $0.hasPrefix(".mfe") || $0.hasPrefix("no") || $0 == "bad" })
+    }
+
+    /// The folders a tool works in are swapped for links just before it runs.
+    @Test func archivesCantBeSentElsewhere() throws {
+        let go = CancellationFlag(), me = pthread_self()
+        func when(_ name: String, _ swap: @escaping () -> Void, _ work: () -> Void) {
+            var done = false
+            SafeFile.aboutToOpen = { n in
+                guard pthread_equal(me, pthread_self()) != 0, n == name, !done else { return }
+                done = true
+                swap()
+            }
+            work()
+            SafeFile.aboutToOpen = nil
+            #expect(done)
+        }
+        func swapStage(_ b: Box) {
+            let stage = b.p(try! FileManager.default.contentsOfDirectory(atPath: b.path).first { $0.hasPrefix(".mfe-work") }!)
+            rename(stage, b.p("aside"))
+            mkdir(stage, 0o755)
+            symlink(b.p("precious"), stage + "/contents")
+        }
+        func check(_ b: Box) {
+            #expect(b.read("precious/notes") == "secret" && b.all.filter { $0.hasPrefix("precious/") } == ["precious/notes"])
+            for f in b.all where !f.hasPrefix("precious") && !SafeFile.isFolder(b.p(f)) {
+                #expect(b.read(f)?.contains("secret") != true)
+                if f.hasSuffix(".zip"), f != "a.zip" {
+                    let t = Process(), out = Pipe()
+                    t.executableURL = URL(fileURLWithPath: "/usr/bin/unzip"); t.arguments = ["-p", b.p(f)]; t.standardOutput = out; t.standardError = FileHandle.nullDevice
+                    try? t.run()
+                    #expect(!String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self).contains("secret"), "\(f)")
+                }
+            }
+        }
+        func box() throws -> Box {
+            let b = try Box()
+            try b.write("precious/notes", "secret"); try b.write("one/notes", "public"); try b.write("two/other", "public")
+            return b
+        }
+        // Several folders: the stage goes while the second is copied.
+        var b = try box()
+        when("other", { swapStage(b) }) { _ = try? Archive.compress([.init(b.p("one/notes")), .init(b.p("two/other"))], into: b.path, cancel: go, name: free(b, "z.zip")) }
+        check(b)
+        // One folder, swapped itself.
+        b = try box()
+        when("/usr/bin/ditto", { rename(b.p("one"), b.p("aside")); symlink(b.p("precious"), b.p("one")) }) {
+            _ = try? Archive.compress([.init(b.p("one"))], into: b.path, cancel: go, name: free(b, "z.zip"))
+        }
+        check(b)
+        // Several in one folder.
+        b = try box()
+        try b.write("one/more", "public")
+        when("/usr/bin/zip", { rename(b.p("one"), b.p("aside")); symlink(b.p("precious"), b.p("one")) }) {
+            _ = try? Archive.compress([.init(b.p("one/notes")), .init(b.p("one/more"))], into: b.path, cancel: go, name: free(b, "z.zip"))
+        }
+        check(b)
+        // Extracting, where the names are the same.
+        b = try box()
+        _ = try Archive.compress([.init(b.p("one/notes"))], into: b.path, cancel: go, name: free(b, "a.zip"))
+        when("/usr/bin/ditto", { swapStage(b) }) { _ = try? Archive.extract(.init(b.p("a.zip")), into: b.path, cancel: go, name: free(b, "out")) }
+        check(b)
+        // Chosen, then something else has its place.
+        b = try box()
+        let chosen = Archive.Item(b.p("one/notes"))
+        rename(b.p("one"), b.p("aside")); symlink(b.p("precious"), b.p("one"))
+        #expect(throws: SafeFile.Refusal.changed) { try Archive.compress([chosen], into: b.path, cancel: go, name: free(b, "z.zip")) }
+        #expect(throws: SafeFile.Refusal.changed) { try FileCopier().copy(chosen.path, expected: chosen.id, into: b.path) { _, _ in } }
+        check(b)
+    }
+
+    /// One folder inside that nobody may delete keeps all of the original.
+    @Test func aFolderNobodyMayDeleteKeepsTheWholeOriginal() throws {
+        for inner in ["src/Documents", "src", "src/a"] {
+            let b = try Box()
+            for n in ["src/a", "src/Documents/b", "src/z"] { try b.write(n) }
+            let rule = "!#acl 1\ngroup:ABCDEFAB-CDEF-ABCD-EFAB-CDEF0000000C:everyone:12:deny:delete\n"
+            let acl = try #require(acl_from_text(rule)), none = acl_init(1)!
+            #expect(acl_set_link_np(b.p(inner), ACL_TYPE_EXTENDED, acl) == 0)
+            let m = try SafeFile.Manifest(b.p("src"))
+            #expect(try FileCopier().copy(b.p("src"), to: b.p("copy")) == .complete)
+            #expect(throws: SafeFile.KeptOriginal.self) { try SafeFile.removeOriginal(m, copiedTo: b.p("copy")) }
+            for n in ["src/a", "src/Documents/b", "src/z"] { #expect(b.read(n) == n) }
+            #expect(m.isAllThere)
+            for p in [inner, "copy" + inner.dropFirst(3)] { acl_set_link_np(b.p(p), ACL_TYPE_EXTENDED, none) }
+        }
+    }
+
+    /// "._name" beside "name", on every pair of drives, is either in the
+    /// copy or keeps the original.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["MFE_TEST_DRIVES"] != nil)) func dotUnderscoreFilesArentLost() throws {
+        let drives = ProcessInfo.processInfo.environment["MFE_TEST_DRIVES"]!.split(separator: ":").map(String.init)
+        for from in drives {
+            for to in drives where to != from {
+                let src = from + "/pair", dst = to + "/pair"
+                mkdir(src, 0o755); mkdir(src + "/sub", 0o755)
+                for n in ["notes.txt", "._notes.txt", "._sub", "._alone"] { try Data(("real " + n).utf8).write(to: URL(fileURLWithPath: src + "/" + n), options: []) }
+                func text(_ n: String) -> String? { FileManager.default.contents(atPath: n).map { String(decoding: $0, as: UTF8.self) } }
+                let real = ["notes.txt", "._notes.txt", "._sub", "._alone"].filter { text(src + "/" + $0) == "real " + $0 }
+                #expect(real.count >= 3, "\(from): \(real)")
+                let m = try SafeFile.Manifest(src), c = FileCopier()
+                let outcome = try c.copy(src, to: dst)
+                if outcome == .complete { try? SafeFile.removeOriginal(m, copiedTo: dst) } else { #expect(m.isAllThere) }
+                for n in real { #expect(text(src + "/" + n) == "real " + n || text(dst + "/" + n) == "real " + n, "\(from) to \(to): \(n) is lost") }
+                if outcome == .complete { #expect(!SafeFile.exists(src)) }
+                for p in [src, dst] where SafeFile.exists(p) { try SafeFile.deleteForGood(p, expected: SafeFile.identity(p)!) }
+            }
+        }
+    }
+
+    /// The same two chosen by themselves, or the "._" one there already.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["MFE_TEST_DRIVES"] != nil)) func nothingTakesTheNameOfADotUnderscoreFile() throws {
+        let b = try Box()
+        for drive in ProcessInfo.processInfo.environment["MFE_TEST_DRIVES"]!.split(separator: ":").map(String.init) {
+            let real = drive + "/._notes.txt"
+            func text(_ n: String) -> String? { FileManager.default.contents(atPath: n).map { String(decoding: $0, as: UTF8.self) } }
+            try Data("real".utf8).write(to: URL(fileURLWithPath: real), options: [])
+            try b.write("notes.txt"); setxattr(b.p("notes.txt"), "com.example.x", "v", 1, 0, 0)
+            let separate = SafeFile.isTaken(drive + "/notes.txt")
+            #expect(separate == (drive.contains("ExFAT") || drive.contains("DOS")), "\(drive)")
+            var at = ""
+            _ = try FileCopier().copy(b.p("notes.txt"), into: drive) { s, _ in
+                at = try SafeFile.placeCopy(s) { drive + ($0 == 0 ? "/notes.txt" : "/notes (\($0 + 1)).txt") }
+            }
+            #expect(at.hasSuffix(separate ? "/notes (2).txt" : "/notes.txt") && text(at) == "notes.txt" && text(real) == "real", "\(drive)")
+            if separate {
+                #expect(throws: POSIXError.self) { try SafeFile.move(at, to: drive + "/notes.txt") }
+                #expect(throws: POSIXError.self) { try SafeFile.createEmptyFile(drive + "/notes.txt") }
+            }
+            #expect(text(real) == "real" && text(at) == "notes.txt", "\(drive)")
+            // The other way round, and with macOS's own "._" file there.
+            unlink(real)
+            try SafeFile.move(at, to: drive + "/other"); try SafeFile.move(drive + "/other", to: drive + "/notes.txt")
+            #expect(getxattr(drive + "/notes.txt", "com.example.x", nil, 0, 0, 0) == 1, "\(drive)")
+            try SafeFile.move(drive + "/notes.txt", to: drive + "/Notes.txt")
+            unlink(drive + "/Notes.txt")
+        }
+    }
+
+    /// Room for the files but not for a folder's own details.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["MFE_TEST_DRIVES"] != nil)) func aFullDriveKeepsTheOriginal() throws {
+        let drives = ProcessInfo.processInfo.environment["MFE_TEST_DRIVES"]!.split(separator: ":").map(String.init)
+        let b = try Box()
+        try b.write("src/sub/f")
+        let big = [UInt8](repeating: 7, count: 100_000)
+        #expect(setxattr(b.p("src/sub"), "com.example.big", big, big.count, 0, 0) == 0)
+        func fill(_ drive: String, leaving: Int) {
+            var fs = statfs()
+            statfs(drive, &fs)
+            let room = Int(fs.f_bavail) * Int(fs.f_bsize) - leaving
+            let fd = open(drive + "/filler", O_CREAT | O_WRONLY | O_APPEND, 0o600)
+            var chunk = [UInt8](repeating: 1, count: 1 << 20), left = room
+            while left > 0 { let n = write(fd, &chunk, min(left, chunk.count)); if n <= 0 { break }; left -= n }
+            fsync(fd); close(fd)
+        }
+        for drive in drives {
+            for leaving in [40_000, 60_000, 90_000, 400_000] {
+                fill(drive, leaving: leaving)
+                let m = try SafeFile.Manifest(b.p("src")), dst = drive + "/copy"
+                let outcome = try? FileCopier().copy(b.p("src"), to: dst)
+                if outcome == .complete { #expect(getxattr(dst + "/sub", "com.example.big", nil, 0, 0, 0) == big.count, "\(drive), \(leaving) left") }
+                #expect(m.isAllThere)
+                if SafeFile.exists(dst) { try SafeFile.deleteForGood(dst, expected: SafeFile.identity(dst)!) }
+                #expect(try FileManager.default.contentsOfDirectory(atPath: drive).filter { $0.hasPrefix(".mfe") }.isEmpty)
+                unlink(drive + "/filler")
+            }
+            // A rename that can't be written down doesn't happen, and those
+            // before it can still be put back.
+            let folder = URL(fileURLWithPath: drive + "/Renames"), key = SymmetricKey(size: .bits256)
+            try b.write("n0")
+            var j: BatchRename.Journal? = try #require(BatchRename.newJournal(key: key, folder: folder))
+            fill(drive, leaving: 0)
+            var n = 0
+            while n < 20_000, (try? SafeFile.move(b.p("n\(n)"), to: b.p("n\(n + 1)"), j)) != nil { n += 1 }
+            #expect(n < 20_000 && SafeFile.exists(b.p("n\(n)")), "\(drive)")
+            j = nil
+            unlink(drive + "/filler")
+            if n > 0 {
+                let cut = BatchRename.interrupted(key: key, folder: folder)
+                #expect(cut.count == 1, "\(drive), after \(n)")
+                if let c = cut.first { #expect(BatchRename.putBack(c).restored == n && b.read("n0") == "n0", "\(drive)") }
+            }
+            for f in b.all where f.hasPrefix("n") { unlink(b.p(f)) }
+            try? FileManager.default.removeItem(at: folder)
+        }
+    }
+
+    /// A drive pulled out part-way: MFE_TEST_PULL is a folder on this Mac's
+    /// drive, then a disk image's folder. scripts/test-drives.sh sets it.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["MFE_TEST_PULL"] != nil)) func aDrivePulledOutMidMove() throws {
+        let parts = ProcessInfo.processInfo.environment["MFE_TEST_PULL"]!.split(separator: ":").map(String.init)
+        let here = parts[0], image = parts[1], drive = parts[2], removing = parts[3] == "source"
+        let src = (removing ? drive : here) + "/thing", dst = (removing ? here : drive) + "/thing"
+        for i in 0..<60 {
+            let u = URL(fileURLWithPath: src + "/d\(i % 6)/f\(i)")
+            try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(repeating: UInt8(i), count: 40_000).write(to: u)
+        }
+        let m = try SafeFile.Manifest(src)
+        func pull() {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
+            p.arguments = ["detach", "-quiet", "-force", drive]
+            try? p.run(); p.waitUntilExit()
+        }
+        let me = pthread_self()
+        var opened = 0
+        SafeFile.aboutToOpen = { _ in
+            guard pthread_equal(me, pthread_self()) != 0 else { return }
+            opened += 1
+            if opened == 30 { pull() }
+        }
+        defer { SafeFile.aboutToOpen = nil }
+        let outcome = try? FileCopier().copy(src, to: dst)
+        if outcome == .complete { try? SafeFile.removeOriginal(m, copiedTo: dst) }
+        #expect(outcome != .complete, "a copy cut short never counts as complete")
+        SafeFile.aboutToOpen = nil
+        if removing {
+            #expect(throws: Never.self) {
+                let p = Process()
+                p.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
+                p.arguments = ["attach", "-quiet", "-nobrowse", "-mountpoint", drive, image]
+                try p.run(); p.waitUntilExit()
+            }
+        }
+        for i in 0..<60 {
+            #expect(FileManager.default.contents(atPath: src + "/d\(i % 6)/f\(i)") == Data(repeating: UInt8(i), count: 40_000), "original \(i)")
         }
     }
 }

@@ -287,17 +287,46 @@ public struct BatchRename: Sendable, Equatable {
     /// give an item its old name, in the folder it's in, if it's still the
     /// very same item, after the user has agreed.
     public final class Journal: @unchecked Sendable {
-        struct Line: Codable { let from: String; let to: String; let id: SafeFile.Identity }
+        struct Line: Codable {
+            let from: String
+            let to: String
+            let id: SafeFile.Identity
+            /// The drive's own ID. Its number in `id` can be another one
+            /// after a restart or once it's connected again.
+            var drive: String?
+
+            /// Whether the item this is about is at `path`.
+            func isAt(_ path: String) -> Bool {
+                guard let now = SafeFile.identity(path) else { return false }
+                return now == id || drive != nil && now.isSameFile(as: id) && Journal.driveID(path) == drive
+            }
+        }
+
+        static func driveID(_ path: String) -> String? {
+            let folder = URL(fileURLWithPath: (path as NSString).deletingLastPathComponent, isDirectory: true)
+            return try? folder.resourceValues(forKeys: [.volumeUUIDStringKey]).volumeUUIDString
+        }
+
+        private var drives: [String: String?] = [:]
+        private func drive(of path: String) -> String? {
+            let folder = (path as NSString).deletingLastPathComponent
+            if let known = drives[folder] { return known }
+            let id = Journal.driveID(path)
+            drives[folder] = .some(id)
+            return id
+        }
 
         public let url: URL
         private let key: SymmetricKey
         private let fd: Int32
         private var count = 0
+        private var length: off_t = 0
 
         init?(url: URL, key: SymmetricKey) {
-            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
-                                                     attributes: [.posixPermissions: 0o700])
-            fd = open(url.path, O_CREAT | O_EXCL | O_WRONLY | O_APPEND | O_NOFOLLOW | O_CLOEXEC, 0o600)
+            let folder = SafeFile.makeOwnFolder(url.deletingLastPathComponent())
+            guard folder >= 0 else { return nil }
+            defer { close(folder) }
+            fd = openat(folder, url.lastPathComponent, O_CREAT | O_EXCL | O_WRONLY | O_APPEND | O_NOFOLLOW | O_CLOEXEC, 0o600)
             guard fd >= 0 else { return nil }
             flock(fd, LOCK_EX | LOCK_NB)  // in use: another copy of the app leaves it alone
             self.url = url
@@ -314,11 +343,19 @@ public struct BatchRename: Sendable, Equatable {
 
         /// Written down before the rename, so there's no moment when one is
         /// done but not recorded; one that then didn't happen is ignored.
-        func note(from: String, to: String, id: SafeFile.Identity?) {
-            guard let id, let data = try? JSONEncoder().encode(Line(from: from, to: to, id: id)),
+        /// Throws if it can't be written, as when the disk is full: then the
+        /// rename mustn't go ahead.
+        func note(from: String, to: String, id: SafeFile.Identity?) throws {
+            guard let id, let data = try? JSONEncoder().encode(Line(from: from, to: to, id: id, drive: drive(of: from))),
                   let sealed = try? AES.GCM.seal(data, using: key, authenticating: Journal.context(url, count)).combined else { return }
             let line = Array(sealed.base64EncodedData()) + [UInt8(ascii: "\n")]
-            _ = line.withUnsafeBytes { Darwin.write(fd, $0.baseAddress, $0.count) }
+            let written = line.withUnsafeBytes { Darwin.write(fd, $0.baseAddress, $0.count) }
+            guard written == line.count else {
+                let code = written < 0 ? errno : ENOSPC
+                ftruncate(fd, length)  // half a line would spoil the rest
+                throw SafeFile.error(code, from)
+            }
+            length += off_t(written)
             count += 1
             if count == 1 || count % 200 == 0 { fsync(fd) }
         }
@@ -326,19 +363,25 @@ public struct BatchRename: Sendable, Equatable {
         /// The batch is done, put back, or dealt with: nothing to recover.
         func finish() { Journal.remove(url) }
 
-        static func remove(_ url: URL) { try? FileManager.default.removeItem(at: url) }
+        /// Removes one journal, from its open folder, so a link put there
+        /// can't lead to anything else.
+        static func remove(_ url: URL) {
+            let folder = SafeFile.openOwnFolder(url.deletingLastPathComponent())
+            guard folder >= 0 else { return }
+            unlinkat(folder, url.lastPathComponent, 0)
+            close(folder)
+        }
 
         /// The renames in a journal, or nil if any of it isn't ours. A last
         /// line without its line break was cut off while being written, and
         /// is left out.
-        static func read(_ url: URL, key: SymmetricKey) -> [Line]? {
-            var st = stat()
-            guard lstat(url.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG, st.st_uid == getuid(), st.st_size < 256 << 20,
-                  let data = try? Data(contentsOf: url) else { return nil }
+        static func read(_ url: URL, in folder: Int32, key: SymmetricKey) -> [Line]? {
+            guard let data = SafeFile.read(url.lastPathComponent, in: folder, limit: 256 << 20) else { return nil }
             let key = lineKey(key)
             var out: [Line] = []
             var lines = data.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: false)
             lines.removeLast()
+            if lines.isEmpty && !data.isEmpty { return nil }
             for (n, raw) in lines.enumerated() {
                 guard let sealed = Data(base64Encoded: Data(raw)), let box = try? AES.GCM.SealedBox(combined: sealed),
                       let plain = try? AES.GCM.open(box, using: key, authenticating: context(url, n)),
@@ -358,31 +401,36 @@ public struct BatchRename: Sendable, Equatable {
         /// The new names, to show.
         public var names: [String] {
             var seen = Set<String>()
-            return lines.filter { SafeFile.identity($0.to) == $0.id && seen.insert($0.to).inserted }
+            return lines.filter { $0.isAt($0.to) && seen.insert($0.to).inserted }
                 .map { ($0.to as NSString).lastPathComponent }
         }
     }
 
     /// Batch renames that were cut off and can be put back. Changes nothing
-    /// but this folder: journals that aren't this app's are removed.
+    /// but this folder, and only this app's journals in it; anything else
+    /// there isn't used and is left alone.
     public static func interrupted(key: SymmetricKey, folder: URL = journalFolder) -> [Interrupted] {
-        guard SafeFile.isFolder(folder.path) else { return [] }  // not a link
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        return files.filter { $0.pathExtension == "journal" }.compactMap { url in
-            let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
-            defer { if fd >= 0 { close(fd) } }
-            if fd >= 0 && flock(fd, LOCK_EX | LOCK_NB) != 0 { return nil }  // still running
-            guard let lines = Journal.read(url, key: key), lines.allSatisfy(staysInFolder) else {
-                Journal.remove(url)
-                return nil
-            }
+        let dir = SafeFile.openOwnFolder(folder)
+        guard dir >= 0 else { return [] }
+        defer { close(dir) }
+        return SafeFile.names(inFolder: dir).filter { $0.hasSuffix(".journal") }.compactMap { name in
+            let url = folder.appendingPathComponent(name)
+            let fd = openat(dir, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+            guard fd >= 0 else { return nil }
+            defer { close(fd) }
+            if flock(fd, LOCK_EX | LOCK_NB) != 0 { return nil }  // still running
+            guard let lines = Journal.read(url, in: dir, key: key), lines.allSatisfy(staysInFolder) else { return nil }
             let batch = Interrupted(url: url, lines: lines)
             if batch.count > 0 { return batch }
-            // Nothing to put back, unless its drive just isn't connected.
-            let away = lines.contains { !SafeFile.exists(($0.to as NSString).deletingLastPathComponent) }
-            if !away { Journal.remove(url) }
+            // Nothing to put back, unless its drive just isn't connected, or
+            // what's there can't be told for sure: kept, to be safe.
+            if !isAway(lines), !lines.contains(where: { SafeFile.exists($0.to) }) { unlinkat(dir, name, 0) }
             return nil
         }
+    }
+
+    private static func isAway(_ lines: [Journal.Line]) -> Bool {
+        lines.contains { !SafeFile.exists(($0.to as NSString).deletingLastPathComponent) }
     }
 
     /// An old name in the same folder: all a journal may ask for.
@@ -402,9 +450,9 @@ public struct BatchRename: Sendable, Equatable {
         for line in batch.lines.reversed() {
             // Checked here, one by one: putting one back can be what brings
             // the next into place, as with a swap or a renamed folder.
-            guard staysInFolder(line), SafeFile.identity(line.to) == line.id else {
+            guard staysInFolder(line), line.isAt(line.to) else {
                 // Never renamed, or back already.
-                if !SafeFile.exists(line.to) || SafeFile.identity(line.from) == line.id { continue }
+                if !SafeFile.exists(line.to) || line.isAt(line.from) { continue }
                 left.append(line.to)
                 continue
             }
@@ -414,7 +462,8 @@ public struct BatchRename: Sendable, Equatable {
             }
             restored += 1
         }
-        Journal.remove(batch.url)
+        // Some may be on a drive that isn't connected: kept for when it is.
+        if !isAway(batch.lines) { Journal.remove(batch.url) }
         return (restored, left)
     }
 
@@ -437,9 +486,9 @@ extension SafeFile {
     /// item's number changes as it moves, so there it's written again after.
     static func move(_ from: String, to: String, _ journal: BatchRename.Journal?) throws {
         let id = identity(from)
-        journal?.note(from: from, to: to, id: id)
+        try journal?.note(from: from, to: to, id: id)
         try move(from, to: to)
-        if let now = identity(to), now != id { journal?.note(from: from, to: to, id: now) }
+        if let now = identity(to), now != id { try? journal?.note(from: from, to: to, id: now) }
     }
 }
 

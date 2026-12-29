@@ -131,6 +131,8 @@ final class AppModel {
     }
 
     func start() {
+        SafeFile.Stage.notes = IndexLocations.supportDirectory.appendingPathComponent("Work", isDirectory: true)
+        DispatchQueue.global(qos: .utility).async { SafeFile.Stage.removeLeftovers() }
         indexService.start()
         #if DEBUG
         // A copy of the app run for UI tests leaves Desktop, Documents and

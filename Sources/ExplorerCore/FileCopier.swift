@@ -66,42 +66,47 @@ public final class FileCopier: @unchecked Sendable {
     }
 
     /// Copies `source` into a private folder in `folder`, then calls `place`
-    /// with the finished copy, and whether files are missing from it, to move it where it goes. Whatever `place`
-    /// doesn't move is removed. `place` isn't called if the copy stopped.
-    public func copy(_ source: String, into folder: String, place: (_ staged: String, _ partial: Bool) throws -> Void) throws -> Outcome {
+    /// with the finished copy, and whether anything is missing from it, to
+    /// move it where it goes. Whatever `place` doesn't move is removed. `place`
+    /// isn't called if the copy stopped.
+    /// With `expected`, only if the source is still that item.
+    public func copy(_ source: String, expected: SafeFile.Identity? = nil, into folder: String, place: (_ staged: SafeFile.Held, _ partial: Bool) throws -> Void) throws -> Outcome {
         let stage: SafeFile.Stage
         do { stage = try SafeFile.Stage(in: folder) } catch let e as POSIXError { throw CopyError(code: e.code.rawValue) }
         defer {
             stage.remove()
         }
-        let staged = stage.item((source as NSString).lastPathComponent)
+        let staged = stage.held((source as NSString).lastPathComponent)
         // By its real path, so a link on the way can be told from one put
         // there while copying.
-        let outcome = try copyInStage(SafeFile.realLocation(source), to: staged)
+        let outcome = try copyInStage(SafeFile.realLocation(source), expected, to: staged)
         if outcome != .stopped { try place(staged, outcome == .partial) }
         return outcome
+    }
+
+    /// Copies `source` into a folder of a stage.
+    func copy(_ source: String, expected: SafeFile.Identity?, as name: String, in folder: SafeFile.Stage.Folder) throws -> Outcome {
+        try copyInStage(SafeFile.realLocation(source), expected, to: SafeFile.Held(name, in: folder))
     }
 
     /// Copies from open folders, never by path below the item itself: each
     /// folder and file is opened from the folder it's in, refusing links. So
     /// if another program swaps a folder for a link while this runs, the
     /// copy can't be made to hold something that program couldn't read.
-    private func copyInStage(_ source: String, to destination: String) throws -> Outcome {
+    private func copyInStage(_ source: String, _ expected: SafeFile.Identity?, to staged: SafeFile.Held) throws -> Outcome {
         _ = SafeFile.moreOpenFiles
-        let src = source as NSString, dst = destination as NSString
+        let src = source as NSString
         let from = open(src.deletingLastPathComponent, SafeFile.search)
         guard from >= 0 else { throw CopyError(code: errno) }
         defer { close(from) }
-        let to = open(dst.deletingLastPathComponent, SafeFile.search)
-        guard to >= 0 else { throw CopyError(code: errno) }
-        defer { close(to) }
         stopped = false
         currentFileBytes = 0
         let before = skipped.count
         var st = stat()
         guard fstatat(from, src.lastPathComponent, &st, AT_SYMLINK_NOFOLLOW) == 0 else { throw CopyError(code: errno) }
+        if let expected, SafeFile.Identity(st) != expected { throw SafeFile.Refusal.changed }
         let isFolder = (st.st_mode & S_IFMT) == S_IFDIR
-        let code = copyItem(src.lastPathComponent, in: from, as: dst.lastPathComponent, in: to, path: source)
+        let code = copyItem(src.lastPathComponent, in: from, as: staged.name, in: staged.dir, path: source)
         if stopped || cancel?.isCancelled == true { return .stopped }
         // The item itself couldn't be copied: nothing usable is left.
         if code != 0 || (!isFolder && skipped.count > before) {
@@ -117,66 +122,106 @@ public final class FileCopier: @unchecked Sendable {
         skipped.append(Skipped(path: path, reason: String(cString: strerror(code))))
     }
 
+    /// A folder being copied: both open, with the names still to do.
+    private final class Level {
+        let stream: UnsafeMutablePointer<DIR>
+        let dst: Int32
+        let st: stat
+        let path: String
+        var names: [String] = []
+        var src: Int32 { dirfd(stream) }
+        init(_ stream: UnsafeMutablePointer<DIR>, _ dst: Int32, _ st: stat, _ path: String) {
+            self.stream = stream
+            self.dst = dst
+            self.st = st
+            self.path = path
+        }
+        deinit { closedir(stream); close(dst) }
+    }
+
     /// Copies one item. Returns 0, or why it couldn't be copied at all; what
     /// couldn't be copied inside a folder goes in `skipped`.
     private func copyItem(_ name: String, in from: Int32, as newName: String, in to: Int32, path: String) -> Int32 {
+        // A list, not a function that calls itself: a background thread's
+        // stack is small, and folders can be nested very deep.
+        var levels: [Level] = []
+        let code = copyOne(name, in: from, as: newName, in: to, path: path, &levels)
+        while let l = levels.last, !stopped {
+            guard let n = l.names.popLast() else {
+                finish(l)
+                levels.removeLast()
+                continue
+            }
+            let sub = l.path + "/" + n
+            let code = levels.count >= SafeFile.deepest ? ENAMETOOLONG : copyOne(n, in: l.src, as: n, in: l.dst, path: sub, &levels)
+            if code != 0 && !stopped { skip(sub, code) }
+        }
+        return stopped ? ECANCELED : code
+    }
+
+    /// Copies a file or link; a folder is made and added to `levels`.
+    private func copyOne(_ name: String, in from: Int32, as newName: String, in to: Int32, path: String, _ levels: inout [Level]) -> Int32 {
         if cancel?.isCancelled == true { stopped = true; return ECANCELED }
         var st = stat()
         guard fstatat(from, name, &st, AT_SYMLINK_NOFOLLOW) == 0 else { return errno }
         SafeFile.willOpen(name)
         switch st.st_mode & S_IFMT {
-        case S_IFDIR: return copyFolder(name, st, in: from, as: newName, in: to, path: path)
-        case S_IFLNK: return copyLink(name, in: from, as: newName, in: to)
+        case S_IFDIR: return openFolder(name, st, in: from, as: newName, in: to, path: path, &levels)
+        case S_IFLNK: return copyLink(name, in: from, as: newName, in: to, path: path)
         case S_IFREG: return copyFile(name, st, in: from, as: newName, in: to)
         default: return ENOTSUP  // sockets, pipes and devices
         }
     }
 
-    private func copyFolder(_ name: String, _ st: stat, in from: Int32, as newName: String, in to: Int32, path: String) -> Int32 {
+    private func openFolder(_ name: String, _ st: stat, in from: Int32, as newName: String, in to: Int32, path: String, _ levels: inout [Level]) -> Int32 {
         let src = openat(from, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard src >= 0 else { return errno }
         guard let d = fdopendir(src) else { let e = errno; close(src); return e }
-        defer { closedir(d) }
         var opened = stat()
-        guard fstat(src, &opened) == 0, opened.st_ino == st.st_ino, opened.st_dev == st.st_dev else { return ESTALE }
-        guard mkdirat(to, newName, 0o700) == 0 else { return errno }
+        guard fstat(src, &opened) == 0, opened.st_ino == st.st_ino, opened.st_dev == st.st_dev else { closedir(d); return ESTALE }
+        guard mkdirat(to, newName, 0o700) == 0 else { let e = errno; closedir(d); return e }
         let dst = openat(to, newName, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        guard dst >= 0 else { return errno }
-        defer { close(dst) }
+        guard dst >= 0 else { let e = errno; closedir(d); return e }
+        let level = Level(d, dst, st, path)
+        // Where macOS keeps a file's extended attributes in "._name", those
+        // come with "name". Anywhere else, and if it's some other file,
+        // "._name" is copied like any file, and listed if it can't be.
+        let plain = SafeFile.keepsAttributesWithFiles(src)
         errno = 0
-        var names: [String] = []
         while let e = readdir(d) {
             let n = SafeFile.name(of: e)
-            if n != "." && n != ".." { names.append(n) }
+            if n != "." && n != "..", plain || !SafeFile.holdsAttributes(n, in: src) { level.names.append(n) }
             errno = 0
         }
         if errno != 0 { skip(path, errno) }
-        // "._name" after "name": it may have come with it (see below).
-        names.sort { !$0.hasPrefix("._") && $1.hasPrefix("._") }
-        for n in names {
-            let code = copyItem(n, in: src, as: n, in: dst, path: path + "/" + n)
-            if stopped { return ECANCELED }
-            // On FAT and exFAT, "._name" holds the extended attributes of
-            // "name", which are copied with it, making one there already.
-            if code == EEXIST, n.hasPrefix("._"), names.contains(String(n.dropFirst(2))) { continue }
-            if code != 0 { skip(path + "/" + n, code) }
-        }
-        // Last, so adding the contents doesn't change the dates, and a
-        // read-only folder can be filled.
-        if fcopyfile(src, dst, nil, copyfile_flags_t(COPYFILE_METADATA)) != 0 {
-            fchmod(dst, st.st_mode & 0o1777)
-        }
+        // Taken from the end, so "._name" comes after "name".
+        level.names = level.names.filter { $0.hasPrefix("._") } + level.names.filter { !$0.hasPrefix("._") }
+        levels.append(level)
         return 0
     }
 
-    private func copyLink(_ name: String, in from: Int32, as newName: String, in to: Int32) -> Int32 {
+    /// Last, so adding the contents doesn't change the dates, and a
+    /// read-only folder can be filled.
+    private func finish(_ l: Level) {
+        if fcopyfile(l.src, l.dst, nil, copyfile_flags_t(COPYFILE_METADATA)) != 0 {
+            let code = errno
+            fchmod(l.dst, l.st.st_mode & 0o1777)
+            // Its tags or comments may be missing, so it isn't a full copy.
+            if code != ENOTSUP { skip(l.path, code) }
+        }
+    }
+
+    private func copyLink(_ name: String, in from: Int32, as newName: String, in to: Int32, path: String) -> Int32 {
         var buf = [CChar](repeating: 0, count: Int(PATH_MAX) + 1)
         guard readlinkat(from, name, &buf, Int(PATH_MAX)) >= 0 else { return errno }
         guard symlinkat(buf, to, newName) == 0 else { return errno }
         let src = openat(from, name, O_RDONLY | O_SYMLINK | O_CLOEXEC), dst = openat(to, newName, O_RDONLY | O_SYMLINK | O_CLOEXEC)
-        if src >= 0 && dst >= 0 { fcopyfile(src, dst, nil, copyfile_flags_t(COPYFILE_METADATA)) }
-        if src >= 0 { close(src) }
-        if dst >= 0 { close(dst) }
+        defer {
+            if src >= 0 { close(src) }
+            if dst >= 0 { close(dst) }
+        }
+        guard src >= 0, dst >= 0 else { return errno }
+        if fcopyfile(src, dst, nil, copyfile_flags_t(COPYFILE_METADATA)) != 0, errno != ENOTSUP { skip(path, errno) }
         return 0
     }
 
