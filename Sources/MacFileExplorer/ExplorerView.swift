@@ -32,6 +32,17 @@ struct ExplorerView: View {
                 StatusBar(model: model)
             }
         }
+        .sheet(item: $model.batchRenameTarget) { target in
+            BatchRenameView(target: target, model: model)
+        }
+        .sheet(item: $model.jumpPalette, onDismiss: { model.runPendingJump() }) { palette in
+            JumpPaletteView(palette: palette,
+                            onPick: { target in
+                                model.pendingJump = target
+                                model.jumpPalette = nil
+                            },
+                            onClose: { model.jumpPalette = nil })
+        }
         .sheet(item: $model.propertiesTarget) { target in
             PropertiesView(urls: target.urls)
         }
@@ -409,6 +420,16 @@ struct SearchOptionsMenu: View {
                     Button(title) { model.insertSearchFilter("dc:\(value)") }
                 }
             }
+            Menu(L("Tag")) {
+                ForEach(TagUI.choices(for: [])) { tag in
+                    Button {
+                        model.searchMode = .names
+                        model.insertSearchFilter(SidebarTags.query(for: tag.name))
+                    } label: {
+                        Label { Text(tag.name) } icon: { Image(nsImage: TagUI.swatch(tag)) }
+                    }
+                }
+            }
             Menu(L("Size")) {
                 ForEach([(L("Empty (0 KB)"), "empty"), (L("Tiny (0 – 10 KB)"), "tiny"), (L("Small (10 – 100 KB)"), "small"),
                          (L("Medium (100 KB – 1 MB)"), "medium"), (L("Large (1 – 16 MB)"), "large"),
@@ -750,7 +771,19 @@ struct PaneView: View {
 
     var body: some View {
         Group {
-            if model.pane == .preview, let item = model.singleSelection, !item.isFolder, !item.isMissing {
+            if model.pane == .preview, let item = model.singleSelection, !item.isFolder, !item.isMissing, item.isCloudOnly {
+                // Previewing would download it: offer that instead.
+                VStack(spacing: 10) {
+                    Spacer()
+                    Image(systemName: "icloud.and.arrow.down").font(.system(size: 40)).foregroundStyle(.secondary)
+                    Text(L("This file is only in the cloud.")).font(.headline)
+                    Text(L("Download it to see a preview.")).foregroundStyle(.secondary)
+                    Button(L("Download Now")) { CloudFiles.download([item.url], model: model) }
+                    Spacer()
+                }
+                .frame(maxWidth: .infinity)
+                .padding()
+            } else if model.pane == .preview, let item = model.singleSelection, !item.isFolder, !item.isMissing {
                 QuickLookPreview(url: item.url)
             } else if model.pane == .preview, model.selectedRows.isEmpty {
                 VStack {
@@ -833,6 +866,7 @@ struct DetailsPane: View {
         if let s = item.size { row(L("Size"), s < 1024 ? Format.size(s) : L("%@ (%@ bytes)", Format.size(s), Format.count(Int(s)))) }
         row(L("Date modified"), Format.date(item.modified))
         row(L("Date created"), Format.date(item.created))
+        if !item.tags.isEmpty { row(L("Tags"), item.tags.map(\.name).joined(separator: ", ")) }
         VStack(alignment: .leading, spacing: 2) {
             Text(L("Location")).font(.caption).foregroundStyle(.secondary)
             Button {

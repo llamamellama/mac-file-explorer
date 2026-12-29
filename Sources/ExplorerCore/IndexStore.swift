@@ -268,6 +268,10 @@ public enum IndexStore {
                 guard EntryKind(rawValue: e.kind) != nil,
                       nameStart >= prevNameEnd, nameStart + Int(e.nameLen) < namesCount,
                       foldStart >= prevFoldEnd, foldStart + Int(e.foldLen) < foldedCount else { throw StoreError.badFormat }
+                // Each name is followed by a 0, which the pattern matcher
+                // relies on to stop.
+                guard raw[pos + entryBytes + nameStart + Int(e.nameLen)] == 0,
+                      raw[pos + entryBytes + namesCount + foldStart + Int(e.foldLen)] == 0 else { throw StoreError.badFormat }
                 prevNameEnd = nameStart + Int(e.nameLen) + 1
                 prevFoldEnd = foldStart + Int(e.foldLen) + 1
                 // A parent always comes before its children, so there are no cycles.

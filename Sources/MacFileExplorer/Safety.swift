@@ -70,13 +70,15 @@ extension FileItem {
     /// showing a document: apps, Terminal commands, installers, Java apps,
     /// Automator actions, and Unix programs with no extension. (Scripts such as
     /// .sh or .py open in an editor by default, so they don't count.)
-    static func runsCode(_ url: URL) -> Bool {
+    static func runsCode(_ link: URL) -> Bool {
+        // What a link leads to is what opens, whatever the link is called.
+        let url = link.resolvingSymlinksInPath()
         let ext = url.pathExtension.lowercased()
         if ext.isEmpty {
             return FileManager.default.isExecutableFile(atPath: url.path) && !isDirectory(url)
         }
         if ["app", "command", "tool", "terminal", "pkg", "mpkg", "jar", "workflow", "action",
-            "prefpane", "saver", "qlgenerator", "fileloc"].contains(ext) {
+            "prefpane", "saver", "qlgenerator", "fileloc", "inetloc"].contains(ext) {
             return true
         }
         guard let type = UTType(filenameExtension: ext) else { return false }

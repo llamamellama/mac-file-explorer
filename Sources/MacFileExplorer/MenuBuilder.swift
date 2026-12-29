@@ -27,6 +27,16 @@ enum MenuBuilder {
         if m.isSearching {
             menu.addItem(ActionMenuItem(L("Open File Location"), symbol: "folder") { m.openFileLocation() })
         }
+        // Files only in the cloud, and folders in the cloud (which may hold some).
+        let cloudOnly = items.filter { $0.isCloudOnly || ($0.isFolder && $0.isInCloud) }.map(\.url)
+        let downloaded = items.filter { $0.isInCloud && !$0.isCloudOnly }.map(\.url)
+        if !cloudOnly.isEmpty || !downloaded.isEmpty { menu.addItem(.separator()) }
+        if !cloudOnly.isEmpty {
+            menu.addItem(ActionMenuItem(L("Download Now"), symbol: "icloud.and.arrow.down") { CloudFiles.download(cloudOnly, model: m) })
+        }
+        if !downloaded.isEmpty {
+            menu.addItem(ActionMenuItem(L("Remove Download"), symbol: "icloud.slash") { CloudFiles.removeDownload(downloaded, model: m) })
+        }
 
         menu.addItem(.separator())
         menu.addItem(ActionMenuItem(L("Cut"), symbol: "scissors") { FileActions.cut(m) })
@@ -40,6 +50,10 @@ enum MenuBuilder {
         menu.addItem(.separator())
         if single != nil {
             menu.addItem(ActionMenuItem(L("Rename"), symbol: "pencil") { controller.beginRenameSelection() })
+        } else if urls.count > 1 {
+            menu.addItem(ActionMenuItem(Lp("Rename %@ Item…", "Rename %@ Items…", urls.count, Format.count(urls.count)), symbol: "pencil") {
+                controller.beginRenameSelection()
+            })
         }
         menu.addItem(ActionMenuItem(L("Move to Trash"), symbol: "trash") { FileActions.trash(urls, model: m) })
         menu.addItem(ActionMenuItem(L("Delete Permanently…"), symbol: "trash.slash") { FileActions.deletePermanently(urls, model: m) })
@@ -64,6 +78,7 @@ enum MenuBuilder {
         }
         let share = NSSharingServicePicker(items: urls).standardShareMenuItem
         menu.addItem(share)
+        menu.addItem(TagUI.menuItem(for: items, model: m))
 
         menu.addItem(.separator())
         if let f = single, f.isFolder {

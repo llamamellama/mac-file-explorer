@@ -21,10 +21,16 @@ public struct FSChange: Sendable {
 public final class FSEventsWatcher: @unchecked Sendable {
     private var stream: FSEventStreamRef?
     private let queue = DispatchQueue(label: "mfe.fsevents", qos: .utility)
-    private let handler: @Sendable ([FSChange]) -> Void
+    /// Kept alive by the stream itself, so an event that arrives while the
+    /// watcher goes away has something to call.
+    private final class Box: Sendable {
+        let handler: @Sendable ([FSChange]) -> Void
+        init(_ h: @escaping @Sendable ([FSChange]) -> Void) { handler = h }
+    }
+    private let box: Box
 
     public init(handler: @escaping @Sendable ([FSChange]) -> Void) {
-        self.handler = handler
+        box = Box(handler)
     }
 
     deinit { stop() }
@@ -43,18 +49,21 @@ public final class FSEventsWatcher: @unchecked Sendable {
     /// to see only new changes.
     public func start(paths: [String], since: UInt64?, latency: TimeInterval = 1.5) {
         stop()
-        var context = FSEventStreamContext(version: 0, info: Unmanaged.passUnretained(self).toOpaque(),
-                                           retain: nil, release: nil, copyDescription: nil)
+        var context = FSEventStreamContext(version: 0, info: Unmanaged.passUnretained(box).toOpaque(),
+                                           retain: { info in
+                                               info.map { UnsafeRawPointer(Unmanaged<Box>.fromOpaque($0).retain().toOpaque()) }
+                                           },
+                                           release: { info in if let info { Unmanaged<Box>.fromOpaque(info).release() } }, copyDescription: nil)
         let callback: FSEventStreamCallback = { _, info, count, pathsPtr, flagsPtr, idsPtr in
             guard let info else { return }
-            let watcher = Unmanaged<FSEventsWatcher>.fromOpaque(info).takeUnretainedValue()
+            let box = Unmanaged<Box>.fromOpaque(info).takeUnretainedValue()
             let paths = unsafeBitCast(pathsPtr, to: NSArray.self) as? [String] ?? []
             var changes: [FSChange] = []
             changes.reserveCapacity(count)
             for i in 0..<count where i < paths.count {
                 changes.append(FSChange(path: paths[i], flags: flagsPtr[i], id: idsPtr[i]))
             }
-            watcher.handler(changes)
+            box.handler(changes)
         }
         let flags = UInt32(kFSEventStreamCreateFlagUseCFTypes | kFSEventStreamCreateFlagWatchRoot)
         let sinceId = since.map { FSEventStreamEventId($0) } ?? FSEventStreamEventId(kFSEventStreamEventIdSinceNow)

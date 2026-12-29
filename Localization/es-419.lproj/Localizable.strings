@@ -805,11 +805,7 @@
 /* FileOperations.swift:64 */
 "Getting ready…" = "Preparando…";
 
-/* FileOperations.swift:640 */
-"Couldn't prepare the archive." = "No se pudo preparar el archivo comprimido.";
 
-/* FileOperations.swift:666 */
-"Couldn't create “%@”." = "No se pudo crear “%@”.";
 
 /* FileOperations.swift:672 */
 "Extracting…" = "Extrayendo…";
@@ -1405,8 +1401,6 @@
 /* SidebarView.swift:209 */
 "Permanently erase the items in the Trash?" = "¿Eliminar permanentemente los elementos del basurero?";
 
-/* SidebarView.swift:210 */
-"You can't undo this." = "Esta acción no se puede deshacer.";
 
 /* SidebarView.swift:211 */
 "Empty Trash" = "Vaciar basurero";
@@ -1490,3 +1484,352 @@
 /* a section heading */
 "Search|heading" = "Búsqueda";
 
+
+/* App.swift:223, ExplorerView.swift:868, PropertiesView.swift:64, Tags.swift:106 */
+"Tags" = "Etiquetas";
+
+/* App.swift:232, Tags.swift:117 */
+"New Tag…" = "Nueva etiqueta…";
+
+/* App.swift:233, Tags.swift:118 */
+"Remove All Tags" = "Eliminar todas las etiquetas";
+
+/* App.swift:260 */
+"Rename Items…" = "Renombrar elementos…";
+
+/* BatchRenameView.swift:122 */
+"Can't read the pattern “%@”." = "No se reconoce el patrón “%@”.";
+
+/* BatchRenameView.swift:144 */
+"Rename %@ item" = "Renombrar %@ elemento";
+
+/* BatchRenameView.swift:144 */
+"Rename %@ items" = "Renombrar %@ elementos";
+
+/* BatchRenameView.swift:157 */
+"Add Rule" = "Agregar regla";
+
+/* BatchRenameView.swift:163 */
+"Change extensions too" = "Cambiar también las extensiones";
+
+/* BatchRenameView.swift:189 */
+"%@ name can't be used" = "%@ nombre no se puede usar";
+
+/* BatchRenameView.swift:189 */
+"%@ names can't be used" = "%@ nombres no se pueden usar";
+
+/* BatchRenameView.swift:190 */
+"%@ name changes" = "%@ nombre cambia";
+
+/* BatchRenameView.swift:190 */
+"%@ names change" = "%@ nombres cambian";
+
+/* BatchRenameView.swift:205 */
+"No name" = "Sin nombre";
+
+/* BatchRenameView.swift:206 */
+"Can't contain / or :" = "No puede contener / ni :";
+
+/* BatchRenameView.swift:207 */
+"Too long" = "Demasiado largo";
+
+/* BatchRenameView.swift:208 */
+"Same as another" = "Igual a otro";
+
+/* BatchRenameView.swift:209 */
+"Already in the folder" = "Ya existe en la carpeta";
+
+/* BatchRenameView.swift:239 */
+"Remove this rule" = "Eliminar esta regla";
+
+/* BatchRenameView.swift:247 */
+"Replace with" = "Reemplazar con";
+
+/* BatchRenameView.swift:249 */
+"Pattern" = "Patrón";
+
+/* BatchRenameView.swift:250 */
+"Find is a regular expression; Replace with can use $1, $2 for its groups." = "“Buscar” es una expresión regular; en “Reemplazar con” puedes usar $1, $2 para sus grupos.";
+
+/* BatchRenameView.swift:253 */
+"lowercase" = "minúsculas";
+
+/* BatchRenameView.swift:254 */
+"UPPERCASE" = "MAYÚSCULAS";
+
+/* BatchRenameView.swift:255 */
+"Title Case" = "Tipo Título";
+
+/* BatchRenameView.swift:256 */
+"Sentence case" = "Tipo oración";
+
+/* BatchRenameView.swift:267 */
+"New name" = "Nuevo nombre";
+
+/* BatchRenameView.swift:28 */
+"The items couldn't be renamed, so their names were left as they were." = "No se pudieron renombrar los elementos, así que se conservaron sus nombres originales.";
+
+/* BatchRenameView.swift:283 */
+"First %@ character" = "%@ carácter del inicio";
+
+/* BatchRenameView.swift:283 */
+"First %@ characters" = "%@ caracteres del inicio";
+
+/* BatchRenameView.swift:285 */
+"Last %@ character" = "%@ carácter del final";
+
+/* BatchRenameView.swift:285 */
+"Last %@ characters" = "%@ caracteres del final";
+
+/* BatchRenameView.swift:292 */
+"Before name" = "Antes del nombre";
+
+/* BatchRenameView.swift:293 */
+"After name" = "Después del nombre";
+
+/* BatchRenameView.swift:299 */
+"Separator" = "Separador";
+
+/* BatchRenameView.swift:300 */
+"Goes between the name and what's added" = "Va entre el nombre y lo que se agrega";
+
+/* BatchRenameView.swift:304 */
+"Start at %@" = "Empezar en %@";
+
+/* BatchRenameView.swift:305 */
+"Count by %@" = "Incrementar en %@";
+
+/* BatchRenameView.swift:306 */
+"%@ digit" = "%@ dígito";
+
+/* BatchRenameView.swift:306 */
+"%@ digits" = "%@ dígitos";
+
+/* BatchRenameView.swift:53 */
+"Replace Text" = "Reemplazar texto";
+
+/* BatchRenameView.swift:54 */
+"Change Case" = "Cambiar mayúsculas y minúsculas";
+
+/* BatchRenameView.swift:55 */
+"Add Text" = "Agregar texto";
+
+/* BatchRenameView.swift:56 */
+"Add Number" = "Agregar número";
+
+/* BatchRenameView.swift:57 */
+"New Name and Number" = "Nuevo nombre y número";
+
+/* BatchRenameView.swift:58 */
+"Add Date" = "Agregar fecha";
+
+/* BatchRenameView.swift:59 */
+"Remove Characters" = "Eliminar caracteres";
+
+/* CloudFiles.swift:16 */
+"Download “%@”?" = "¿Descargar “%@”?";
+
+/* CloudFiles.swift:17 */
+"Download %@ item?" = "¿Descargar %@ elemento?";
+
+/* CloudFiles.swift:17 */
+"Download %@ items?" = "¿Descargar %@ elementos?";
+
+/* CloudFiles.swift:18 */
+"It's only in the cloud. Previewing it downloads it to this Mac." = "Sólo está en la nube. Al ver la vista previa, se descarga en esta Mac.";
+
+/* CloudFiles.swift:19 */
+"Download" = "Descargar";
+
+/* CloudFiles.swift:67 */
+"Some downloads couldn't be removed." = "No se pudieron eliminar algunas descargas.";
+
+
+/* ExplorerView.swift:423 */
+"Tag" = "Etiqueta";
+
+/* ExplorerView.swift:778 */
+"This file is only in the cloud." = "Este archivo sólo está en la nube.";
+
+/* ExplorerView.swift:779 */
+"Download it to see a preview." = "Descárgalo para ver la vista previa.";
+
+/* ExplorerView.swift:780, MenuBuilder.swift:34 */
+"Download Now" = "Descargar ahora";
+
+/* FileItem.swift:177, SettingsView.swift:201 */
+"Columns" = "Columnas";
+
+/* FileListController.swift:1105 */
+"Only in the cloud" = "Sólo en la nube";
+
+/* FileListController.swift:729 */
+"Only in the cloud. Opening it downloads it." = "Sólo en la nube. Al abrirlo, se descarga.";
+
+/* JumpPalette.swift:24 */
+"Jump to Folder or Command…" = "Ir a una carpeta o comando…";
+
+/* JumpPalette.swift:284 */
+"Folder name, or > for commands" = "Nombre de carpeta, o > para comandos";
+
+/* JumpPalette.swift:292 */
+"No folders or commands match." = "No hay carpetas ni comandos que coincidan.";
+
+/* JumpPalette.swift:304 */
+"Commands" = "Comandos";
+
+/* JumpPalette.swift:361 */
+"Not available right now" = "No disponible en este momento";
+
+/* Localization.swift:161 */
+"tag: needs a tag name, such as tag:red" = "tag: necesita un nombre de etiqueta, como tag:red";
+
+/* MenuBuilder.swift:37 */
+"Remove Download" = "Eliminar descarga";
+
+/* MenuBuilder.swift:53 */
+"Rename %@ Items…" = "Renombrar %@ elementos…";
+
+/* MenuBuilder.swift:53 */
+"Rename %@ Item…" = "Renombrar %@ elemento…";
+
+/* SettingsView.swift:185 */
+"Jump to a folder or command" = "Ir a una carpeta o comando";
+
+/* SettingsView.swift:201 */
+"In Columns: back a column, or into the selected folder" = "En Columnas: retroceder una columna o abrir la carpeta seleccionada";
+
+/* SettingsView.swift:242 */
+"By Finder tag, from Spotlight" = "Por etiqueta del Finder, mediante Spotlight";
+
+/* Tags.swift:138 */
+"Add a tag to %@ item" = "Agregar una etiqueta a %@ elemento";
+
+/* Tags.swift:138 */
+"Add a tag to %@ items" = "Agregar una etiqueta a %@ elementos";
+
+/* Tags.swift:139 */
+"Type a name for the tag. Finder shows it too." = "Escribe un nombre para la etiqueta. También aparecerá en el Finder.";
+
+/* Tags.swift:141 */
+"Tag name" = "Nombre de la etiqueta";
+
+/* Tags.swift:143 */
+"Add Tag" = "Agregar etiqueta";
+
+/* Tags.swift:183; meaning: undo */
+"Change Tags|undo" = "cambio de etiquetas";
+
+/* Tags.swift:191 */
+"Some tags couldn't be changed." = "No se pudieron cambiar algunas etiquetas.";
+
+/* Tags.swift:225 */
+"Find everything tagged “%@”" = "Buscar todo lo que tenga la etiqueta “%@”";
+
+/* Tags.swift:75 */
+"Tags: %@" = "Etiquetas: %@";
+
+/* BatchRenameView.swift:253 */
+"Renaming…" = "Renombrando…";
+
+/* BatchRenameView.swift:289 */
+"Starts with a dot, which hides it" = "Empieza con un punto, así que quedará oculto";
+
+
+/* BatchRenameView.swift:76 */
+"The items couldn't be renamed, and some couldn't be given their old names back." = "No se pudieron renombrar los elementos, y a algunos no se les pudo devolver su nombre anterior.";
+
+/* BatchRenameView.swift:77 */
+"These are where they are now:" = "Estas son sus ubicaciones actuales:";
+
+/* CloudFiles.swift:47 */
+"Some items couldn't be downloaded." = "No se pudieron descargar algunos elementos.";
+
+/* CloudFiles.swift:93 */
+"It has changes that aren't in the cloud yet." = "Tiene cambios que todavía no están en la nube.";
+
+/* Localization.swift:180 */
+"Spotlight didn't list every tagged item, so tag: results may be incomplete." = "Spotlight no incluyó todos los elementos etiquetados, así que es posible que los resultados de tag: estén incompletos.";
+
+
+
+
+
+
+/* FileOperations.swift:311 */
+"Moving downloads %@ item from the cloud." = "Al transferir, se descargará %@ elemento de la nube.";
+
+/* FileOperations.swift:311 */
+"Moving downloads %@ items from the cloud." = "Al transferir, se descargarán %@ elementos de la nube.";
+
+/* FileOperations.swift:312 */
+"Copying downloads %@ item from the cloud." = "Al copiar, se descargará %@ elemento de la nube.";
+
+/* FileOperations.swift:312 */
+"Copying downloads %@ items from the cloud." = "Al copiar, se descargarán %@ elementos de la nube.";
+
+/* FileOperations.swift:313 */
+"They're only in the cloud now, so they're downloaded to this Mac first." = "Ahora sólo están en la nube, así que primero se descargarán en esta Mac.";
+
+/* FileOperations.swift:314 */
+"Move" = "Transferir";
+
+/* App.swift:56 */
+"Quitting stops this. What's finished stays, and nothing is removed from where it was." = "Si sales, se detendrá esta operación. Lo que ya terminó se conserva y no se elimina nada de su ubicación original.";
+
+/* App.swift:57 */
+"Keep Going" = "Continuar";
+
+/* App.swift:58 */
+"Stop and Quit" = "Detener y salir";
+
+/* AppModel.swift:159 */
+"A batch rename was cut off the last time the app was open." = "Un cambio de nombre en lote se interrumpió la última vez que la app estuvo abierta.";
+
+/* AppModel.swift:160 */
+"%@ item already has its new name. Give it its old name back?" = "%@ elemento ya tiene su nombre nuevo. ¿Quieres restaurar su nombre anterior?";
+
+/* AppModel.swift:160 */
+"%@ items already have their new names. Give them their old names back?" = "%@ elementos ya tienen sus nombres nuevos. ¿Quieres restaurar sus nombres anteriores?";
+
+/* AppModel.swift:163 */
+"Put Old Names Back" = "Restaurar nombres anteriores";
+
+/* AppModel.swift:164 */
+"Keep New Names" = "Conservar nombres nuevos";
+
+/* AppModel.swift:171, FileOperations.swift:681 */
+"Some items couldn't be put back, so they were left where they are." = "No se pudieron restaurar algunos elementos, así que se dejaron donde están.";
+
+/* BatchRenameView.swift:79 */
+"Some items were moved, renamed or deleted since, or their old names are taken, so they keep the names they have now." = "Desde entonces, algunos elementos se transfirieron, se renombraron o se eliminaron, o sus nombres anteriores ya están en uso, así que conservan sus nombres actuales.";
+
+/* FileOperations.swift:210 */
+"“%@” was copied, but “%@” in the original changed meanwhile, so what's left of the original was kept." = "Se copió “%@”, pero “%@” cambió en el original mientras tanto, así que se conservó lo que queda del original.";
+
+/* FileOperations.swift:427 */
+"Your Mac or your account needs this folder, so it can't be moved or deleted here." = "Tu Mac o tu cuenta necesitan esta carpeta, así que no se puede transferir ni eliminar aquí.";
+
+/* FileOperations.swift:428 */
+"Another drive is inside this folder. Eject it first." = "Hay otra unidad dentro de esta carpeta. Primero expúlsala.";
+
+/* FileOperations.swift:429 */
+"It isn't the same item any more, so it was left alone." = "Ya no es el mismo elemento, así que no se modificó.";
+
+/* FileOperations.swift:432 */
+"Something else has that name now, so nothing was replaced." = "Ahora otro elemento tiene ese nombre, así que no se reemplazó nada.";
+
+/* FileOperations.swift:578 */
+"and %@ more" = "y %@ más";
+
+/* FileOperations.swift:742 */
+"Some items couldn't be undone, so they were left where they are." = "No se pudieron deshacer los cambios en algunos elementos, así que se dejaron donde están.";
+
+/* FileOperations.swift:755 */
+"“%@” isn't empty any more, so it was left where it is." = "“%@” ya no está vacía, así que se dejó donde está.";
+
+/* SidebarView.swift:211 */
+"This includes the Trash of every connected drive. You can't undo this." = "Esto incluye el basurero de todas las unidades conectadas. Esta acción no se puede deshacer.";
+
+/* FileOperations.swift */
+"The item it would have replaced is in the Trash." = "El elemento que se iba a reemplazar está en el Basurero.";

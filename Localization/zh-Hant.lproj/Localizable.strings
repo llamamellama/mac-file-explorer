@@ -806,11 +806,7 @@
 /* FileOperations.swift:64 */
 "Getting ready…" = "正在準備⋯";
 
-/* FileOperations.swift:640 */
-"Couldn't prepare the archive." = "無法準備封存檔。";
 
-/* FileOperations.swift:666 */
-"Couldn't create “%@”." = "無法製作「%@」。";
 
 /* FileOperations.swift:672 */
 "Extracting…" = "正在解壓縮⋯";
@@ -1406,8 +1402,6 @@
 /* SidebarView.swift:209 */
 "Permanently erase the items in the Trash?" = "要永久清除垃圾桶裡的項目嗎？";
 
-/* SidebarView.swift:210 */
-"You can't undo this." = "你無法還原此動作。";
 
 /* SidebarView.swift:211 */
 "Empty Trash" = "清空垃圾桶";
@@ -1491,3 +1485,352 @@
 /* a section heading */
 "Search|heading" = "搜尋";
 
+
+/* App.swift:223, ExplorerView.swift:868, PropertiesView.swift:64, Tags.swift:106 */
+"Tags" = "標籤";
+
+/* App.swift:232, Tags.swift:117 */
+"New Tag…" = "新增標籤⋯";
+
+/* App.swift:233, Tags.swift:118 */
+"Remove All Tags" = "移除所有標籤";
+
+/* App.swift:260 */
+"Rename Items…" = "重新命名項目⋯";
+
+/* BatchRenameView.swift:122 */
+"Can't read the pattern “%@”." = "無法辨識正規表示式「%@」。";
+
+/* BatchRenameView.swift:144 */
+"Rename %@ item" = "重新命名%@個項目";
+
+/* BatchRenameView.swift:144 */
+"Rename %@ items" = "重新命名%@個項目";
+
+/* BatchRenameView.swift:157 */
+"Add Rule" = "加入規則";
+
+/* BatchRenameView.swift:163 */
+"Change extensions too" = "一併更改副檔名";
+
+/* BatchRenameView.swift:189 */
+"%@ name can't be used" = "%@個名稱無法使用";
+
+/* BatchRenameView.swift:189 */
+"%@ names can't be used" = "%@個名稱無法使用";
+
+/* BatchRenameView.swift:190 */
+"%@ name changes" = "將更改%@個名稱";
+
+/* BatchRenameView.swift:190 */
+"%@ names change" = "將更改%@個名稱";
+
+/* BatchRenameView.swift:205 */
+"No name" = "沒有名稱";
+
+/* BatchRenameView.swift:206 */
+"Can't contain / or :" = "不能包含「/」或「:」";
+
+/* BatchRenameView.swift:207 */
+"Too long" = "名稱過長";
+
+/* BatchRenameView.swift:208 */
+"Same as another" = "與另一個名稱重複";
+
+/* BatchRenameView.swift:209 */
+"Already in the folder" = "檔案夾中已有此名稱";
+
+/* BatchRenameView.swift:239 */
+"Remove this rule" = "移除此規則";
+
+/* BatchRenameView.swift:247 */
+"Replace with" = "取代為";
+
+/* BatchRenameView.swift:249 */
+"Pattern" = "正規表示式";
+
+/* BatchRenameView.swift:250 */
+"Find is a regular expression; Replace with can use $1, $2 for its groups." = "「尋找」會視為正規表示式；「取代為」可用$1、$2代入其中的群組。";
+
+/* BatchRenameView.swift:253 */
+"lowercase" = "小寫";
+
+/* BatchRenameView.swift:254 */
+"UPPERCASE" = "大寫";
+
+/* BatchRenameView.swift:255 */
+"Title Case" = "每個單字字首大寫";
+
+/* BatchRenameView.swift:256 */
+"Sentence case" = "句首字母大寫";
+
+/* BatchRenameView.swift:267 */
+"New name" = "新名稱";
+
+/* BatchRenameView.swift:28 */
+"The items couldn't be renamed, so their names were left as they were." = "無法重新命名這些項目，因此保留了原本的名稱。";
+
+/* BatchRenameView.swift:283 */
+"First %@ character" = "前%@個字元";
+
+/* BatchRenameView.swift:283 */
+"First %@ characters" = "前%@個字元";
+
+/* BatchRenameView.swift:285 */
+"Last %@ character" = "後%@個字元";
+
+/* BatchRenameView.swift:285 */
+"Last %@ characters" = "後%@個字元";
+
+/* BatchRenameView.swift:292 */
+"Before name" = "名稱之前";
+
+/* BatchRenameView.swift:293 */
+"After name" = "名稱之後";
+
+/* BatchRenameView.swift:299 */
+"Separator" = "分隔符號";
+
+/* BatchRenameView.swift:300 */
+"Goes between the name and what's added" = "放在名稱與加入的內容之間";
+
+/* BatchRenameView.swift:304 */
+"Start at %@" = "從%@開始";
+
+/* BatchRenameView.swift:305 */
+"Count by %@" = "每次遞增%@";
+
+/* BatchRenameView.swift:306 */
+"%@ digit" = "%@位數";
+
+/* BatchRenameView.swift:306 */
+"%@ digits" = "%@位數";
+
+/* BatchRenameView.swift:53 */
+"Replace Text" = "取代文字";
+
+/* BatchRenameView.swift:54 */
+"Change Case" = "更改大小寫";
+
+/* BatchRenameView.swift:55 */
+"Add Text" = "加入文字";
+
+/* BatchRenameView.swift:56 */
+"Add Number" = "加入編號";
+
+/* BatchRenameView.swift:57 */
+"New Name and Number" = "新名稱和編號";
+
+/* BatchRenameView.swift:58 */
+"Add Date" = "加入日期";
+
+/* BatchRenameView.swift:59 */
+"Remove Characters" = "移除字元";
+
+/* CloudFiles.swift:16 */
+"Download “%@”?" = "要下載「%@」嗎？";
+
+/* CloudFiles.swift:17 */
+"Download %@ item?" = "要下載%@個項目嗎？";
+
+/* CloudFiles.swift:17 */
+"Download %@ items?" = "要下載%@個項目嗎？";
+
+/* CloudFiles.swift:18 */
+"It's only in the cloud. Previewing it downloads it to this Mac." = "目前只存放在雲端。預覽時會下載到這台Mac。";
+
+/* CloudFiles.swift:19 */
+"Download" = "下載";
+
+/* CloudFiles.swift:67 */
+"Some downloads couldn't be removed." = "部分下載項目無法移除。";
+
+
+/* ExplorerView.swift:423 */
+"Tag" = "標籤";
+
+/* ExplorerView.swift:778 */
+"This file is only in the cloud." = "此檔案只存放在雲端。";
+
+/* ExplorerView.swift:779 */
+"Download it to see a preview." = "下載後即可預覽。";
+
+/* ExplorerView.swift:780, MenuBuilder.swift:34 */
+"Download Now" = "立即下載";
+
+/* FileItem.swift:177, SettingsView.swift:201 */
+"Columns" = "直欄";
+
+/* FileListController.swift:1105 */
+"Only in the cloud" = "只存放在雲端";
+
+/* FileListController.swift:729 */
+"Only in the cloud. Opening it downloads it." = "只存放在雲端。打開時就會下載。";
+
+/* JumpPalette.swift:24 */
+"Jump to Folder or Command…" = "跳至檔案夾或指令⋯";
+
+/* JumpPalette.swift:284 */
+"Folder name, or > for commands" = "檔案夾名稱，或以>開頭搜尋指令";
+
+/* JumpPalette.swift:292 */
+"No folders or commands match." = "沒有符合的檔案夾或指令。";
+
+/* JumpPalette.swift:304 */
+"Commands" = "指令";
+
+/* JumpPalette.swift:361 */
+"Not available right now" = "目前無法使用";
+
+/* Localization.swift:161 */
+"tag: needs a tag name, such as tag:red" = "tag:後面需要加上標籤名稱，例如tag:red";
+
+/* MenuBuilder.swift:37 */
+"Remove Download" = "移除下載項目";
+
+/* MenuBuilder.swift:53 */
+"Rename %@ Items…" = "重新命名%@個項目⋯";
+
+/* MenuBuilder.swift:53 */
+"Rename %@ Item…" = "重新命名%@個項目⋯";
+
+/* SettingsView.swift:185 */
+"Jump to a folder or command" = "跳至檔案夾或指令";
+
+/* SettingsView.swift:201 */
+"In Columns: back a column, or into the selected folder" = "在直欄顯示方式中：返回上一欄，或進入所選的檔案夾";
+
+/* SettingsView.swift:242 */
+"By Finder tag, from Spotlight" = "依Finder標籤（透過Spotlight）";
+
+/* Tags.swift:138 */
+"Add a tag to %@ item" = "為%@個項目加入標籤";
+
+/* Tags.swift:138 */
+"Add a tag to %@ items" = "為%@個項目加入標籤";
+
+/* Tags.swift:139 */
+"Type a name for the tag. Finder shows it too." = "輸入標籤名稱。Finder也會顯示這個標籤。";
+
+/* Tags.swift:141 */
+"Tag name" = "標籤名稱";
+
+/* Tags.swift:143 */
+"Add Tag" = "加入標籤";
+
+/* Tags.swift:183; meaning: undo */
+"Change Tags|undo" = "更改標籤";
+
+/* Tags.swift:191 */
+"Some tags couldn't be changed." = "部分標籤無法更改。";
+
+/* Tags.swift:225 */
+"Find everything tagged “%@”" = "尋找所有加上「%@」標籤的項目";
+
+/* Tags.swift:75 */
+"Tags: %@" = "標籤：%@";
+
+/* BatchRenameView.swift:253 */
+"Renaming…" = "正在重新命名⋯";
+
+/* BatchRenameView.swift:289 */
+"Starts with a dot, which hides it" = "以句點開頭會使項目隱藏";
+
+
+/* BatchRenameView.swift:76 */
+"The items couldn't be renamed, and some couldn't be given their old names back." = "無法重新命名這些項目，且部分項目無法改回原本的名稱。";
+
+/* BatchRenameView.swift:77 */
+"These are where they are now:" = "這些項目目前的位置如下：";
+
+/* CloudFiles.swift:47 */
+"Some items couldn't be downloaded." = "部分項目無法下載。";
+
+/* CloudFiles.swift:93 */
+"It has changes that aren't in the cloud yet." = "仍有變更尚未上傳到雲端。";
+
+/* Localization.swift:180 */
+"Spotlight didn't list every tagged item, so tag: results may be incomplete." = "Spotlight未列出所有加上標籤的項目，因此tag:的結果可能不完整。";
+
+
+
+
+
+
+/* FileOperations.swift:311 */
+"Moving downloads %@ item from the cloud." = "搬移時會從雲端下載%@個項目。";
+
+/* FileOperations.swift:311 */
+"Moving downloads %@ items from the cloud." = "搬移時會從雲端下載%@個項目。";
+
+/* FileOperations.swift:312 */
+"Copying downloads %@ item from the cloud." = "拷貝時會從雲端下載%@個項目。";
+
+/* FileOperations.swift:312 */
+"Copying downloads %@ items from the cloud." = "拷貝時會從雲端下載%@個項目。";
+
+/* FileOperations.swift:313 */
+"They're only in the cloud now, so they're downloaded to this Mac first." = "目前只存放在雲端，因此會先下載到這台Mac。";
+
+/* FileOperations.swift:314 */
+"Move" = "搬移";
+
+/* App.swift:56 */
+"Quitting stops this. What's finished stays, and nothing is removed from where it was." = "結束App會停止此作業。已完成的部分會保留，原位置的項目也不會被移除。";
+
+/* App.swift:57 */
+"Keep Going" = "繼續";
+
+/* App.swift:58 */
+"Stop and Quit" = "停止並結束";
+
+/* AppModel.swift:159 */
+"A batch rename was cut off the last time the app was open." = "上次使用此App時，批次重新命名在中途中斷。";
+
+/* AppModel.swift:160 */
+"%@ item already has its new name. Give it its old name back?" = "%@個項目已改為新名稱。要改回原本的名稱嗎？";
+
+/* AppModel.swift:160 */
+"%@ items already have their new names. Give them their old names back?" = "%@個項目已改為新名稱。要改回原本的名稱嗎？";
+
+/* AppModel.swift:163 */
+"Put Old Names Back" = "改回原本的名稱";
+
+/* AppModel.swift:164 */
+"Keep New Names" = "保留新名稱";
+
+/* AppModel.swift:171, FileOperations.swift:681 */
+"Some items couldn't be put back, so they were left where they are." = "部分項目無法還原，因此保留在目前的位置。";
+
+/* BatchRenameView.swift:79 */
+"Some items were moved, renamed or deleted since, or their old names are taken, so they keep the names they have now." = "部分項目之後已被搬移、重新命名或刪除，或原本的名稱已被使用，因此保留目前的名稱。";
+
+/* FileOperations.swift:210 */
+"“%@” was copied, but “%@” in the original changed meanwhile, so what's left of the original was kept." = "已拷貝「%@」，但原項目中的「%@」在此期間有所變更，因此保留了原項目剩下的部分。";
+
+/* FileOperations.swift:427 */
+"Your Mac or your account needs this folder, so it can't be moved or deleted here." = "你的Mac或使用者帳號需要使用此檔案夾，因此無法在這裡搬移或刪除。";
+
+/* FileOperations.swift:428 */
+"Another drive is inside this folder. Eject it first." = "此檔案夾內有另一個磁碟。請先將其退出。";
+
+/* FileOperations.swift:429 */
+"It isn't the same item any more, so it was left alone." = "這已不是原本的項目，因此未做任何更動。";
+
+/* FileOperations.swift:432 */
+"Something else has that name now, so nothing was replaced." = "現在已有其他項目使用該名稱，因此未取代任何項目。";
+
+/* FileOperations.swift:578 */
+"and %@ more" = "還有另外%@個項目";
+
+/* FileOperations.swift:742 */
+"Some items couldn't be undone, so they were left where they are." = "部分項目無法還原，因此保留在目前的位置。";
+
+/* FileOperations.swift:755 */
+"“%@” isn't empty any more, so it was left where it is." = "「%@」已不再是空的，因此保留在原處。";
+
+/* SidebarView.swift:211 */
+"This includes the Trash of every connected drive. You can't undo this." = "這包括所有已連接磁碟上的垃圾桶。你無法還原此動作。";
+
+/* FileOperations.swift */
+"The item it would have replaced is in the Trash." = "原本要被取代的項目在「垃圾桶」中。";

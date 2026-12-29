@@ -96,6 +96,24 @@ enum Loc {
         return s == "\u{0}" || s.isEmpty ? english : s
     }
 
+    /// The English for text shown in the app's language, such as a menu
+    /// title, so the jump-to-folder finder can match commands by their
+    /// English names too. Nil for text the app didn't translate itself.
+    static func english(for shown: String) -> String? {
+        reverse[shown]
+    }
+
+    private static let reverse: [String: String] = {
+        guard let table, let url = table.url(forResource: "Localizable", withExtension: "strings"),
+              let dict = NSDictionary(contentsOf: url) as? [String: String] else { return [:] }
+        var out: [String: String] = [:]
+        for (key, shown) in dict where !key.contains("%") {
+            let english = key.firstIndex(of: "|").map { String(key[..<$0]) } ?? key
+            if out[shown] == nil { out[shown] = english }
+        }
+        return out
+    }()
+
     /// Saves a new language and restarts the app so all of it switches.
     @MainActor static func switchLanguage(to new: AppLanguage) {
         guard new != language else { return }
@@ -158,6 +176,8 @@ extension SearchWarning {
         case let .badPattern(v, reason): return L("Can't read the pattern “%@”: %@", v, reason)
         case .tooComplex: return L("This search is too complex, so part of it was left out.")
         case let .folderNotIndexed(path): return L("The folder %@ is not in the index.", (path as NSString).abbreviatingWithTildeInPath)
+        case .tagNeedsName: return L("tag: needs a tag name, such as tag:red")
+        case .tagsIncomplete: return L("Spotlight didn't list every tagged item, so tag: results may be incomplete.")
         }
     }
 }

@@ -1,6 +1,7 @@
 import AppKit
 import ExplorerCore
 import Observation
+import os
 
 /// Runs copy and move jobs in the background and reports progress.
 @MainActor @Observable
@@ -20,21 +21,42 @@ final class FileOperationCenter {
     }
 
     private(set) var jobs: [Job] = []
+
+    /// Stops every job. Each removes its unfinished copy as it ends.
+    func cancelAll() { for j in jobs { cancel(j) } }
     /// Bumped on progress so views refresh.
     private(set) var tick = 0
 
     enum ConflictChoice { case replace, keepBoth, skip, stop }
 
     /// How one item got to its new place.
-    private enum Placement { case renamed, copied(partial: Bool), stopped }
+    private enum Placement { case renamed(URL), copied(URL, partial: Bool), stopped }
+
+    /// One item put in a new place, and which item it was, so Undo can tell
+    /// whether it's still there.
+    struct Placed: Sendable {
+        let from: URL
+        let to: URL
+        let id: SafeFile.Identity?
+    }
+
+    /// An item Replace sent to the Trash.
+    struct Replaced: Sendable {
+        let original: URL
+        let trashed: URL
+        let id: SafeFile.Identity?
+    }
 
     /// Copies or moves `urls` into `folder`. Calls `done` with the new URLs.
     ///
     /// Copies (and moves to another drive) go through `FileCopier`, which
+    /// makes them in a private folder and then moves them into place,
     /// reports bytes, skips files it can't read instead of stopping, and
     /// stops promptly. A move to another drive deletes the original only
-    /// once every file arrived. A move on the same drive is a rename.
-    func transfer(_ urls: [URL], to folder: URL, move: Bool, undo: UndoManager?, done: (([URL]) -> Void)? = nil) {
+    /// once every file arrived and nothing in it changed meanwhile. A move on
+    /// the same drive is a rename. Nothing is ever overwritten. `names` gives
+    /// items another name there, by their path.
+    func transfer(_ urls: [URL], to folder: URL, move: Bool, undo: UndoManager?, names: [String: String] = [:], done: (([URL]) -> Void)? = nil) {
         let sources = urls.map(\.standardizedFileURL)
         guard !sources.isEmpty else { return }
         let n = sources.count, to = FileItem.displayName(folder)
@@ -46,10 +68,9 @@ final class FileOperationCenter {
         let index = AppModel.shared.indexService.index
 
         DispatchQueue.global(qos: .userInitiated).async {
-            let fm = FileManager()
-            var results: [(from: URL, to: URL)] = []
+            var results: [Placed] = []
             var errors: [String] = []
-            var replaced: [(original: URL, trashed: URL)] = []
+            var replaced: [Replaced] = []
             var applyToAll: ConflictChoice?
             // Items this job has put in place. Search results can hold several
             // files with the same name; the second must never replace the first.
@@ -62,6 +83,16 @@ final class FileOperationCenter {
             }
             let needsCopy = sources.map { !move || !sameDrive($0, dest) }
             Self.progress(job, 0, L("Getting ready…"))
+            // Copying a file that's only in the cloud downloads it: ask first.
+            let cloud = zip(sources, needsCopy).reduce(0) { n, pair in
+                pair.1 ? n + FileCopier.cloudOnlyCount(of: pair.0.path, cancel: job.flag) : n
+            }
+            if cloud > 0, !job.flag.isCancelled {
+                let go = DispatchQueue.main.sync {
+                    MainActor.assumeIsolated { FileOperationCenter.confirmCloudDownload(cloud, move: move) }
+                }
+                if !go { job.flag.cancel() }
+            }
             var total: UInt64 = 0
             for (src, copy) in zip(sources, needsCopy) where copy {
                 total &+= FileCopier.totalSize(of: src.path, index: index, cancel: job.flag)
@@ -69,31 +100,56 @@ final class FileOperationCenter {
             let copier = FileCopier(cancel: job.flag) { bytes in Self.progressBytes(job, done: bytes, total: total) }
             Self.startBytes(job, total: total)
 
-            func place(_ src: URL, at dst: URL, copy: Bool) throws -> Placement {
-                if !copy {
-                    try fm.moveItem(at: src, to: dst)
-                    return .renamed
+            /// Puts an item at `target`, or, if that name is taken by the
+            /// time it's ready, next to it under a free one. When
+            /// replacing, the old item goes to the Trash only once the new
+            /// one is ready, and comes back if the new one can't take its
+            /// place.
+            func place(_ src: URL, at target: URL, copySuffix: Bool, replacing: SafeFile.Identity?, copy: Bool) throws -> Placement {
+                func settle(_ ready: String, partial: Bool = false) throws -> URL {
+                    func put(_ suffix: Bool) throws -> URL {
+                        let name = { (n: Int) in n == 0 ? target.path : FileActions.uniqueURL(for: target, copySuffix: suffix).path }
+                        return URL(fileURLWithPath: copy ? try SafeFile.placeCopy(ready, name: name) : try SafeFile.place(ready, name: name))
+                    }
+                    // Never give up a whole item for a copy with files missing.
+                    guard let replacing, !partial else { return try put(copySuffix) }
+                    guard let trashed = try SafeFile.trash(target, expected: replacing) else { throw CocoaError(.fileWriteUnknown) }
+                    let final: URL
+                    do { final = try put(false) } catch {
+                        if (try? SafeFile.move(trashed.path, to: target.path)) == nil {
+                            errors.append(L("“%@”: %@", FileItem.visible(target.lastPathComponent), L("The item it would have replaced is in the Trash.")))
+                        }
+                        throw error
+                    }
+                    replaced.append(Replaced(original: target, trashed: trashed, id: SafeFile.identity(trashed.path)))
+                    return final
                 }
-                switch try copier.copy(src.path, to: dst.path) {
-                case .complete: return .copied(partial: false)
-                case .partial: return .copied(partial: true)
+                if !copy { return .renamed(try settle(src.path)) }
+                var final = target
+                switch try copier.copy(src.path, into: dest.path, place: { final = try settle($0, partial: $1) }) {
+                case .complete: return .copied(final, partial: false)
+                case .partial: return .copied(final, partial: true)
                 case .stopped: return .stopped
                 }
-            }
-            func undoPlacement(_ p: Placement, src: URL, at dst: URL) {
-                if case .renamed = p { try? fm.moveItem(at: dst, to: src) } else { try? fm.removeItem(at: dst) }
             }
 
             outer: for (k, src) in sources.enumerated() {
                 if job.flag.isCancelled { break }
                 let shown = FileItem.visible(src.lastPathComponent)
                 if total == 0 { Self.progress(job, Double(k) / Double(sources.count), shown) }
-                var target = dest.appendingPathComponent(src.lastPathComponent)
-                var replacing: URL?
+                var target = dest.appendingPathComponent(names[src.path] ?? src.lastPathComponent)
+                var replacing: SafeFile.Identity?
+                let sameFolder = FileIdentity.same(src.deletingLastPathComponent(), dest)
+                if move && !sameFolder {
+                    do { try SafeFile.checkMayRemove(src.path) } catch {
+                        errors.append(L("“%@”: %@", shown, FileActions.explain(error)))
+                        continue
+                    }
+                }
 
                 // Compare by identity, so another spelling of the same folder
                 // (letter case, a symlinked folder) can't fool the checks.
-                if FileIdentity.same(src.deletingLastPathComponent(), dest) {
+                if sameFolder {
                     if move { continue }  // already here
                     target = FileActions.uniqueURL(for: target, copySuffix: true)
                 } else if FileIdentity.isInside(dest, src, followInner: true) {
@@ -118,58 +174,54 @@ final class FileOperationCenter {
                     case .stop: break outer
                     case .skip: continue
                     case .keepBoth: target = FileActions.uniqueURL(for: target, copySuffix: false)
-                    case .replace: replacing = target
+                    case .replace: replacing = SafeFile.identity(target.path)
                     }
                 }
                 do {
-                    let placement: Placement
+                    // What the original looks like before it's copied, to
+                    // check it against before it's removed.
+                    var manifest: SafeFile.Manifest?
+                    var unchecked: Error?
+                    if move && needsCopy[k] {
+                        do { manifest = try SafeFile.Manifest(src.path, cancel: job.flag) } catch { unchecked = error }
+                        if job.flag.isCancelled { break outer }
+                    }
                     let final: URL
-                    if let old = replacing {
-                        // Put the new item next to the old one under a hidden name
-                        // first. The old one goes to the Trash only once that worked.
-                        let temp = dest.appendingPathComponent(".mfe-\(UUID().uuidString)-\(src.lastPathComponent)")
-                        placement = try place(src, at: temp, copy: needsCopy[k])
-                        if case .stopped = placement { break outer }
-                        var trashed: NSURL?
-                        do {
-                            try fm.trashItem(at: old, resultingItemURL: &trashed)
-                        } catch {
-                            undoPlacement(placement, src: src, at: temp)
-                            throw error
-                        }
-                        do {
-                            try fm.moveItem(at: temp, to: old)
-                        } catch {
-                            if let t = trashed as URL? { try? fm.moveItem(at: t, to: old) }
-                            undoPlacement(placement, src: src, at: temp)
-                            throw error
-                        }
-                        if let t = trashed as URL? { replaced.append((original: old, trashed: t)) }
-                        final = old
-                    } else {
-                        placement = try place(src, at: target, copy: needsCopy[k])
-                        if case .stopped = placement { break outer }
-                        final = target
+                    var partial = false
+                    switch try place(src, at: target, copySuffix: sameFolder, replacing: replacing, copy: needsCopy[k]) {
+                    case .stopped: break outer
+                    case let .renamed(u): final = u
+                    case let .copied(u, p): (final, partial) = (u, p)
                     }
                     if let id = FileIdentity.id(final) { placed.insert(id) }
-                    if move, case let .copied(partial) = placement {
-                        // A move to another drive: remove the original only if
-                        // every file arrived.
+                    results.append(Placed(from: src, to: final, id: SafeFile.identity(final.path)))
+                    if move && needsCopy[k] {
+                        // A move to another drive: remove the original only
+                        // if all of it arrived and none of it changed.
                         if partial {
+                            results.removeLast()
                             errors.append(L("“%@”: some files inside couldn't be moved, so the original was kept.", shown))
                             continue
                         }
                         do {
-                            try fm.removeItem(at: src)
+                            guard let manifest else { throw unchecked ?? CocoaError(.fileReadUnknown) }
+                            try SafeFile.removeOriginal(manifest, copiedTo: final.path)
+                        } catch let kept as SafeFile.KeptOriginal {
+                            results.removeLast()
+                            switch kept {
+                            case let .changed(path), let .notCopied(path):
+                                errors.append(L("“%@” was copied, but “%@” in the original changed meanwhile, so what's left of the original was kept.",
+                                                shown, FileItem.visible((path as NSString).lastPathComponent)))
+                            case let .couldNotRemove(_, code):
+                                errors.append(L("“%@” was copied, but the original couldn't be removed: %@", shown, String(cString: strerror(code))))
+                            }
                         } catch {
+                            results.removeLast()
                             errors.append(L("“%@” was copied, but the original couldn't be removed: %@", shown, FileActions.explain(error)))
-                            continue
                         }
-                    }
-                    if !move, case .copied(true) = placement {
+                    } else if partial {
                         errors.append(L("“%@”: some files inside couldn't be copied.", shown))
                     }
-                    results.append((src, final))
                 } catch {
                     errors.append(L("“%@”: %@", shown, FileActions.explain(error)))
                 }
@@ -185,7 +237,7 @@ final class FileOperationCenter {
                             FileActions.registerMoveUndo(results, restoring: replaced, undo: undo)
                             AppModel.shared.clearCut()
                         } else {
-                            FileActions.registerCopyUndo(results.map(\.to), restoring: replaced, undo: undo)
+                            FileActions.registerCopyUndo(results, restoring: replaced, undo: undo)
                         }
                     }
                     let problems = errors + skipped
@@ -288,6 +340,24 @@ final class FileOperationCenter {
         }
     }
 
+    /// Asks before a copy downloads items that are only in the cloud.
+    static func confirmCloudDownload(_ count: Int, move: Bool) -> Bool {
+        #if DEBUG
+        if let answer = ProcessInfo.processInfo.environment["MFE_TEST_CLOUD_ANSWER"] {
+            print("cloud: asked before copying \(count) item(s); answering \(answer)")
+            return answer == "yes"
+        }
+        #endif
+        let alert = NSAlert()
+        alert.messageText = move
+            ? Lp("Moving downloads %@ item from the cloud.", "Moving downloads %@ items from the cloud.", count, Format.count(count))
+            : Lp("Copying downloads %@ item from the cloud.", "Copying downloads %@ items from the cloud.", count, Format.count(count))
+        alert.informativeText = L("They're only in the cloud now, so they're downloaded to this Mac first.")
+        alert.addButton(withTitle: move ? L("Move") : L("Copy"))
+        alert.addButton(withTitle: L("Cancel"))
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
     /// The Windows "Replace or Skip Files" dialog. Keep Both is the default,
     /// so pressing Return never sends anything to the Trash.
     static func askConflict(source: URL, existing: URL, folder: URL) -> (ConflictChoice, Bool) {
@@ -328,9 +398,10 @@ enum FileActions {
     // MARK: Names
 
     /// "Name (2).txt" or, for copies into the same folder, "Name - Copy.txt".
+    /// Only a suggestion: the name can be taken by the time it's used, so
+    /// whatever uses it must fail, not replace, if it is.
     nonisolated static func uniqueURL(for url: URL, copySuffix: Bool) -> URL {
-        let fm = FileManager.default
-        if !fm.fileExists(atPath: url.path) && !copySuffix { return url }
+        if !SafeFile.exists(url.path) && !copySuffix { return url }
         let dir = url.deletingLastPathComponent()
         let ext = url.pathExtension
         let base = ext.isEmpty ? url.lastPathComponent : (url.lastPathComponent as NSString).deletingPathExtension
@@ -338,7 +409,7 @@ enum FileActions {
         if copySuffix {
             var candidate = make(L("%@ - Copy", base))
             var n = 2
-            while fm.fileExists(atPath: candidate.path) {
+            while SafeFile.exists(candidate.path) {
                 candidate = make(L("%@ - Copy (%@)", base, "\(n)"))
                 n += 1
             }
@@ -346,7 +417,7 @@ enum FileActions {
         }
         var n = 2
         var candidate = make("\(base) (\(n))")
-        while fm.fileExists(atPath: candidate.path) {
+        while SafeFile.exists(candidate.path) {
             n += 1
             candidate = make("\(base) (\(n))")
         }
@@ -354,6 +425,14 @@ enum FileActions {
     }
 
     nonisolated static func explain(_ error: Error) -> String {
+        if let refused = error as? SafeFile.Refusal {
+            switch refused {
+            case .essential: return L("Your Mac or your account needs this folder, so it can't be moved or deleted here.")
+            case .holdsDrive: return L("Another drive is inside this folder. Eject it first.")
+            case .changed: return L("It isn't the same item any more, so it was left alone.")
+            }
+        }
+        if SafeFile.isNameTaken(error) { return L("Something else has that name now, so nothing was replaced.") }
         let ns = error as NSError
         if ns.domain == NSCocoaErrorDomain && (ns.code == NSFileWriteNoPermissionError || ns.code == NSFileReadNoPermissionError) {
             return L("You don't have permission.")
@@ -385,8 +464,8 @@ enum FileActions {
     static func newTextDocument(in model: ExplorerModel) {
         guard let dir = model.targetFolder else { return }
         let url = uniqueURL(for: dir.appendingPathComponent(L("New Text Document|file name") + ".txt"), copySuffix: false)
-        guard fm.createFile(atPath: url.path, contents: Data()) else {
-            alert(L("Couldn't create a file here."))
+        do { try SafeFile.createEmptyFile(url.path) } catch {
+            alert(L("Couldn't create a file here."), info: explain(error))
             return
         }
         registerCreateUndo(url, name: L("New Text Document|undo"), undo: model.undoManager)
@@ -425,16 +504,15 @@ enum FileActions {
             a.addButton(withTitle: L("Cancel"))
             if a.runModal() != .alertFirstButtonReturn { return .editAgain }
         }
-        if fm.fileExists(atPath: target.path) && target.path.lowercased() != url.path.lowercased() {
-            alert(L("There is already an item named “%@” in this folder.", FileItem.visible(name)),
-                  info: L("Choose a different name."))
-            return .editAgain
-        }
         do {
-            try fm.moveItem(at: url, to: target)
+            try SafeFile.move(url.path, to: target.path)
             registerRenameUndo(from: url, to: target, undo: model.undoManager)
             if !model.isSearching { model.reload(select: [target], rename: thenRename) }
             return .renamed(target)
+        } catch let e where SafeFile.isNameTaken(e) {
+            alert(L("There is already an item named “%@” in this folder.", FileItem.visible(name)),
+                  info: L("Choose a different name."))
+            return .editAgain
         } catch {
             alert(L("Couldn't rename “%@”.", FileItem.visible(url.lastPathComponent)), info: explain(error))
             return .editAgain
@@ -455,26 +533,31 @@ enum FileActions {
 
     // MARK: Delete
 
+    /// Set while the finder runs a command: Return there is one key away from
+    /// a command picked by mistake, so trashing always asks.
+    static var askBeforeTrash = false
+
     static func trash(_ urls: [URL], model: ExplorerModel) {
         guard !urls.isEmpty else { return }
+        let chosen = urls.map { ($0, SafeFile.identity($0.path)) }
         // Search results can come from anywhere on the Mac, so ask first.
-        if urls.count >= 20 || (model.isSearching && urls.count > 1) {
+        if urls.count >= 20 || (model.isSearching && urls.count > 1) || askBeforeTrash {
             let a = NSAlert()
             a.messageText = Lp("Move %@ item to the Trash?", "Move %@ items to the Trash?", urls.count, Format.count(urls.count))
-            a.informativeText = model.isSearching
+            a.informativeText = listed(urls.map { FileItem.visible($0.lastPathComponent) }) + "\n\n" + (model.isSearching
                 ? L("These are search results, so they may be in many different folders.")
-                : L("You can undo this, or take them back out of the Trash.")
+                : L("You can undo this, or take them back out of the Trash."))
             a.addButton(withTitle: L("Move to Trash"))
             a.addButton(withTitle: L("Cancel"))
             guard a.runModal() == .alertFirstButtonReturn else { return }
         }
-        var moved: [(URL, URL)] = []
+        var moved: [FileOperationCenter.Placed] = []
         var failed: [String] = []
-        for url in urls {
-            var out: NSURL?
+        for (url, id) in chosen {
             do {
-                try fm.trashItem(at: url, resultingItemURL: &out)
-                if let o = out as URL? { moved.append((url, o)) }
+                try SafeFile.checkMayRemove(url.path)
+                guard let id else { throw CocoaError(.fileNoSuchFile) }
+                if let t = try SafeFile.trash(url, expected: id) { moved.append(.init(from: url, to: t, id: SafeFile.identity(t.path))) }
             } catch {
                 failed.append(L("“%@”: %@", FileItem.visible(url.lastPathComponent), explain(error)))
             }
@@ -483,27 +566,44 @@ enum FileActions {
             let undo = model.undoManager
             undo?.registerUndo(withTarget: AppModel.shared) { _ in
                 MainActor.assumeIsolated {
-                    for (original, trashed) in moved {
-                        try? FileManager.default.moveItem(at: trashed, to: original)
-                    }
+                    putBack(moved)
                     model.refresh()
                 }
             }
             undo?.setActionName(L("Move to Trash|undo"))
         }
-        if !failed.isEmpty { alert(L("Some items couldn't be moved to the Trash."), info: failed.joined(separator: "\n")) }
+        if !failed.isEmpty { alert(L("Some items couldn't be moved to the Trash."), info: listed(failed)) }
         model.refresh()
     }
 
-    /// Shift+Delete: delete without the Trash, after asking.
+    /// Up to ten lines for a message, and how many more there are.
+    static func listed(_ lines: [String]) -> String {
+        lines.prefix(10).joined(separator: "\n") + (lines.count > 10 ? "\n" + L("and %@ more", Format.count(lines.count - 10)) : "")
+    }
+
+    /// Shift+Delete: delete without the Trash, after asking. The question
+    /// names the items, and only the very items it named are deleted.
     static func deletePermanently(_ urls: [URL], model: ExplorerModel) {
         guard !urls.isEmpty else { return }
+        let chosen = urls.map { ($0, SafeFile.identity($0.path)) }
+        let refused = urls.compactMap { u -> String? in
+            do { try SafeFile.checkMayRemove(u.path); return nil } catch {
+                return L("“%@”: %@", FileItem.visible(u.lastPathComponent), explain(error))
+            }
+        }
+        // One that must stay means nothing is deleted: the selection isn't
+        // what was meant.
+        guard refused.isEmpty else {
+            alert(L("Some items couldn't be deleted."), info: listed(refused))
+            return
+        }
         let a = NSAlert()
         a.alertStyle = .critical
         a.messageText = urls.count == 1
             ? L("Permanently delete “%@”?", FileItem.visible(urls[0].lastPathComponent))
             : L("Permanently delete these %@ items?", Format.count(urls.count))
-        a.informativeText = L("This can't be undone. The items won't go to the Trash.")
+        a.informativeText = (urls.count == 1 ? "" : listed(urls.map { FileItem.visible($0.lastPathComponent) }) + "\n\n")
+            + L("This can't be undone. The items won't go to the Trash.")
         let delete = a.addButton(withTitle: L("Delete"))
         delete.hasDestructiveAction = true
         let cancel = a.addButton(withTitle: L("Cancel"))
@@ -512,10 +612,13 @@ enum FileActions {
         cancel.keyEquivalent = "\r"
         guard a.runModal() == .alertFirstButtonReturn else { return }
         var failed: [String] = []
-        for url in urls {
-            do { try fm.removeItem(at: url) } catch { failed.append(L("“%@”: %@", FileItem.visible(url.lastPathComponent), explain(error))) }
+        for (url, id) in chosen {
+            do {
+                guard let id else { throw CocoaError(.fileNoSuchFile) }
+                try SafeFile.deleteForGood(url.path, expected: id)
+            } catch { failed.append(L("“%@”: %@", FileItem.visible(url.lastPathComponent), explain(error))) }
         }
-        if !failed.isEmpty { alert(L("Some items couldn't be deleted."), info: failed.joined(separator: "\n")) }
+        if !failed.isEmpty { alert(L("Some items couldn't be deleted."), info: listed(failed)) }
         model.refresh()
     }
 
@@ -561,41 +664,113 @@ enum FileActions {
 
     // MARK: Undo
 
-    static func registerRenameUndo(from: URL, to: URL, undo: UndoManager?) {
-        undo?.registerUndo(withTarget: AppModel.shared) { _ in
-            MainActor.assumeIsolated {
-                try? FileManager.default.moveItem(at: to, to: from)
-                registerRenameUndo(from: to, to: from, undo: undo)
+    /// Moves items back where they came from, each only if it's still the
+    /// very item that was put there and only if its old place is free.
+    /// Then says which were left alone. Returns the ones that went back,
+    /// as moves that Redo can reverse.
+    @discardableResult
+    private static func putBack(_ items: [FileOperationCenter.Placed]) -> [FileOperationCenter.Placed] {
+        var back: [FileOperationCenter.Placed] = []
+        var left: [String] = []
+        for p in items.reversed() {
+            do {
+                guard let id = p.id, SafeFile.identity(p.to.path) == id else { throw SafeFile.Refusal.changed }
+                try SafeFile.move(p.to.path, to: p.from.path)
+                back.append(.init(from: p.to, to: p.from, id: SafeFile.identity(p.from.path)))
+            } catch {
+                left.append(L("“%@”: %@", FileItem.visible(p.to.lastPathComponent), explain(error)))
             }
         }
-        undo?.setActionName(L("Rename|undo"))
+        if !left.isEmpty { alert(L("Some items couldn't be put back, so they were left where they are."), info: listed(left)) }
+        return back.reversed()
+    }
+
+    static func registerRenameUndo(from: URL, to: URL, undo: UndoManager?) {
+        registerPutBack([.init(from: from, to: to, id: SafeFile.identity(to.path))], name: L("Rename|undo"), undo: undo)
+    }
+
+    /// Undo that moves items back, and Redo that moves them again.
+    private static func registerPutBack(_ items: [FileOperationCenter.Placed], name: String, undo: UndoManager?) {
+        undo?.registerUndo(withTarget: AppModel.shared) { _ in
+            MainActor.assumeIsolated {
+                let back = putBack(items)
+                if !back.isEmpty { registerPutBack(back, name: name, undo: undo) }
+            }
+        }
+        undo?.setActionName(name)
     }
 
     /// `restoring` lists items that Replace sent to the Trash; undo puts
     /// them back once the new items are out of the way.
-    static func registerMoveUndo(_ pairs: [(from: URL, to: URL)], restoring: [(original: URL, trashed: URL)] = [],
-                                 undo: UndoManager?) {
+    static func registerMoveUndo(_ items: [FileOperationCenter.Placed], restoring: [FileOperationCenter.Replaced] = [], undo: UndoManager?) {
+        func onOneDrive(_ p: FileOperationCenter.Placed) -> Bool {
+            var a = stat(), b = stat()
+            return lstat(p.to.path, &a) == 0 && stat(p.from.deletingLastPathComponent().path, &b) == 0 && a.st_dev == b.st_dev
+        }
+        if restoring.isEmpty && items.allSatisfy(onOneDrive) {
+            registerPutBack(items, name: L("Move|undo"), undo: undo)
+            return
+        }
         undo?.registerUndo(withTarget: AppModel.shared) { _ in
             MainActor.assumeIsolated {
-                for p in pairs { try? FileManager.default.moveItem(at: p.to, to: p.from) }
-                for r in restoring { try? FileManager.default.moveItem(at: r.trashed, to: r.original) }
-                if restoring.isEmpty { registerMoveUndo(pairs.map { (from: $0.to, to: $0.from) }, undo: undo) }
+                let near = items.filter(onOneDrive), far = items.filter { !onOneDrive($0) }
+                putBack(near)
+                let restore = { @MainActor in _ = putBack(restoring.map { .init(from: $0.original, to: $0.trashed, id: $0.id) }) }
+                // Back to another drive: the same careful move as any other,
+                // which never replaces anything and removes a copy only
+                // once it has been checked.
+                let same = far.filter { $0.id != nil && SafeFile.identity($0.to.path) == $0.id }
+                let groups = Dictionary(grouping: same, by: { $0.from.deletingLastPathComponent() })
+                var waiting = groups.count
+                if waiting == 0 { restore() }
+                for (folder, group) in groups {
+                    let names = Dictionary(group.map { ($0.to.standardizedFileURL.path, $0.from.lastPathComponent) }, uniquingKeysWith: { a, _ in a })
+                    AppModel.shared.operations.transfer(group.map(\.to), to: folder, move: true, undo: nil, names: names) { _ in
+                        // What Replace put in the Trash comes back once the
+                        // new items have left its place.
+                        waiting -= 1
+                        if waiting == 0 { restore() }
+                    }
+                }
             }
         }
         undo?.setActionName(L("Move|undo"))
     }
 
-    static func registerCopyUndo(_ created: [URL], restoring: [(original: URL, trashed: URL)] = [], undo: UndoManager?) {
+    /// Undo of a copy moves the copies to the Trash, each only if it's
+    /// still the one that was made.
+    static func registerCopyUndo(_ made: [FileOperationCenter.Placed], restoring: [FileOperationCenter.Replaced] = [], undo: UndoManager?) {
         undo?.registerUndo(withTarget: AppModel.shared) { _ in
-            for u in created { try? FileManager.default.trashItem(at: u, resultingItemURL: nil) }
-            for r in restoring { try? FileManager.default.moveItem(at: r.trashed, to: r.original) }
+            MainActor.assumeIsolated {
+                var left: [String] = []
+                for m in made {
+                    do {
+                        guard let id = m.id else { throw SafeFile.Refusal.changed }
+                        guard SafeFile.identity(m.to.path) == id else { throw SafeFile.Refusal.changed }
+                        try SafeFile.trash(m.to, expected: id)
+                    } catch { left.append(L("“%@”: %@", FileItem.visible(m.to.lastPathComponent), explain(error))) }
+                }
+                putBack(restoring.map { .init(from: $0.original, to: $0.trashed, id: $0.id) })
+                if !left.isEmpty { alert(L("Some items couldn't be undone, so they were left where they are."), info: listed(left)) }
+            }
         }
         undo?.setActionName(L("Copy|undo"))
     }
 
+    /// Undo of New Folder and New Text Document: to the Trash, but only
+    /// while it's still empty. Once something is in it, it stays.
     static func registerCreateUndo(_ url: URL, name: String, undo: UndoManager?) {
+        let id = SafeFile.identity(url.path)
         undo?.registerUndo(withTarget: AppModel.shared) { _ in
-            try? FileManager.default.trashItem(at: url, resultingItemURL: nil)
+            MainActor.assumeIsolated {
+                guard let id, SafeFile.identity(url.path) == id, SafeFile.isEmpty(url.path) else {
+                    let name = FileItem.visible(url.lastPathComponent)
+                    alert(SafeFile.isFolder(url.path) ? L("“%@” isn't empty any more, so it was left where it is.", name)
+                        : L("“%@”: %@", name, explain(SafeFile.Refusal.changed)))
+                    return
+                }
+                _ = try? SafeFile.trash(url, expected: id)
+            }
         }
         undo?.setActionName(name)
     }
@@ -616,39 +791,52 @@ enum FileActions {
         let dir = first.deletingLastPathComponent()
         let oneFolder = Set(items.map { $0.deletingLastPathComponent().path }).count == 1
         let name = items.count == 1 ? "\(first.lastPathComponent).zip" : L("Archive|file name") + ".zip"
-        let dest = uniqueURL(for: dir.appendingPathComponent(name), copySuffix: false)
-        let removePartial: @Sendable () -> Void = { try? FileManager.default.removeItem(at: dest) }
+        // Made in a private folder, then moved to a free name: an archive
+        // that's there already is never added to or replaced.
+        let stage: SafeFile.Stage
+        do { stage = try SafeFile.Stage(in: dir.path) } catch {
+            alert(L("Couldn't compress."), info: explain(error))
+            return
+        }
+        let archive = stage.item("archive.zip")
+        let made = OSAllocatedUnfairLock<URL?>(initialState: nil)
+        let settle: @Sendable () throws -> Void = {
+            let path = try SafeFile.place(archive) { _ in uniqueURL(for: dir.appendingPathComponent(name), copySuffix: false).path }
+            made.withLock { $0 = URL(fileURLWithPath: path) }
+        }
+        let cleanup: @Sendable () -> Void = { stage.remove() }
         let finish: @MainActor (Bool, String) -> Void = { ok, output in
-            if ok { model.reload(select: [dest]) } else if !output.isEmpty { alert(L("Couldn't compress."), info: output) }
+            if ok { model.reload(select: made.withLock { $0 }.map { [$0] }) } else if !output.isEmpty { alert(L("Couldn't compress."), info: output) }
         }
 
         if items.count == 1 {
             // A folder keeps its name inside the archive. A single file is stored
             // on its own, without the name of the folder it was in.
             let keepParent = FileItem.isDirectory(first) ? ["--keepParent"] : []
-            run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc"] + keepParent + [first.path, dest.path],
-                in: dir, title: L("Compressing…"), onFailure: removePartial, done: finish)
+            run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc"] + keepParent + [first.path, archive],
+                in: dir, title: L("Compressing…"), settle: settle, cleanup: cleanup, done: finish)
         } else if oneFolder {
             // "./" keeps a file name that starts with "-" from being read as an option.
-            run("/usr/bin/zip", ["-r", "-y", "-q", dest.path] + items.map { "./" + $0.lastPathComponent },
-                in: dir, title: L("Compressing…"), onFailure: removePartial, done: finish)
+            run("/usr/bin/zip", ["-r", "-y", "-q", archive] + items.map { "./" + $0.lastPathComponent },
+                in: dir, title: L("Compressing…"), settle: settle, cleanup: cleanup, done: finish)
         } else {
-            // Copies in a temporary folder on the same disk (clones on APFS, so
-            // they take no extra space), then archive that folder's contents.
-            guard let stage = try? FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask,
-                                                           appropriateFor: dest, create: true) else {
-                alert(L("Couldn't prepare the archive."))
-                return
-            }
+            // Copies in the same private folder (clones on APFS, so they take
+            // no extra space), then archive that folder's contents.
+            let together = stage.item("contents")
             let gather: @Sendable () throws -> Void = {
+                try FileManager.default.createDirectory(atPath: together, withIntermediateDirectories: false)
+                let copier = FileCopier()
                 for u in items {
-                    let t = FileActions.uniqueURL(for: stage.appendingPathComponent(u.lastPathComponent), copySuffix: false)
-                    try FileManager.default.copyItem(at: u, to: t)
+                    let outcome = try copier.copy(u.path, into: together) { ready, _ in
+                        _ = try SafeFile.placeCopy(ready) { _ in
+                            uniqueURL(for: URL(fileURLWithPath: together).appendingPathComponent(u.lastPathComponent), copySuffix: false).path
+                        }
+                    }
+                    if outcome == .partial, let s = copier.skipped.first { throw CocoaError(.fileReadUnknown, userInfo: [NSLocalizedDescriptionKey: L("%@: %@", FileItem.visible(s.path), s.reason)]) }
                 }
             }
-            run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", stage.path, dest.path], in: stage,
-                title: L("Compressing…"), prepare: gather, onFailure: removePartial,
-                cleanup: { try? FileManager.default.removeItem(at: stage) }, done: finish)
+            run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", together, archive], in: dir,
+                title: L("Compressing…"), prepare: gather, settle: settle, cleanup: cleanup, done: finish)
         }
     }
 
@@ -661,16 +849,30 @@ enum FileActions {
             base = String(base.dropLast(suffix.count))
             break
         }
-        let dest = uniqueURL(for: dir.appendingPathComponent(base), copySuffix: false)
-        do { try fm.createDirectory(at: dest, withIntermediateDirectories: false) } catch {
-            alert(L("Couldn't create “%@”.", FileItem.visible(dest.lastPathComponent)), info: explain(error))
+        if base.isEmpty || base == "." || base == ".." { base = L("Archive|file name") }
+        // Unpacked in a private folder, then moved to a free name, so it
+        // can't add to or replace anything that's there, and one that fails
+        // half-way leaves nothing behind.
+        let stage: SafeFile.Stage
+        do { stage = try SafeFile.Stage(in: dir.path) } catch {
+            alert(L("Couldn't extract “%@”.", FileItem.visible(url.lastPathComponent)), info: explain(error))
             return
+        }
+        let inside = stage.item("contents")
+        let name = base
+        let made = OSAllocatedUnfairLock<URL?>(initialState: nil)
+        let prepare: @Sendable () throws -> Void = {
+            try FileManager.default.createDirectory(atPath: inside, withIntermediateDirectories: false)
+        }
+        let settle: @Sendable () throws -> Void = {
+            let path = try SafeFile.place(inside) { _ in uniqueURL(for: dir.appendingPathComponent(name), copySuffix: false).path }
+            made.withLock { $0 = URL(fileURLWithPath: path) }
         }
         let isZip = url.pathExtension.lowercased() == "zip"
         let tool = isZip ? "/usr/bin/ditto" : "/usr/bin/tar"
-        let args = isZip ? ["-x", "-k", url.path, dest.path] : ["-x", "-f", url.path, "-C", dest.path]
-        run(tool, args, in: dir, title: L("Extracting…"), onFailure: { try? FileManager.default.removeItem(at: dest) }) { ok, output in
-            if ok { model.navigate(to: dest) } else if !output.isEmpty {
+        let args = isZip ? ["-x", "-k", url.path, inside] : ["-x", "-f", url.path, "-C", inside]
+        run(tool, args, in: dir, title: L("Extracting…"), prepare: prepare, settle: settle, cleanup: { stage.remove() }) { ok, output in
+            if ok, let u = made.withLock({ $0 }) { model.navigate(to: u) } else if !output.isEmpty {
                 alert(L("Couldn't extract “%@”.", FileItem.visible(url.lastPathComponent)), info: output)
             }
         }
@@ -683,11 +885,12 @@ enum FileActions {
 
     /// Runs a tool in the background with a progress strip. Its error output
     /// is read while it runs (so a full pipe can't stall it), and Stop ends it.
-    /// `onFailure` runs if it fails or is stopped; `cleanup` always runs.
+    /// `settle` runs only if it worked, to move the result into place;
+    /// `cleanup` always runs.
     /// When stopped, `done` gets an empty message and shows no alert.
     private static func run(_ tool: String, _ args: [String], in dir: URL, title: String,
                             prepare: (@Sendable () throws -> Void)? = nil,
-                            onFailure: (@Sendable () -> Void)? = nil,
+                            settle: (@Sendable () throws -> Void)? = nil,
                             cleanup: (@Sendable () -> Void)? = nil,
                             done: @escaping @MainActor (Bool, String) -> Void) {
         let center = AppModel.shared.operations
@@ -704,6 +907,11 @@ enum FileActions {
                 p.executableURL = URL(fileURLWithPath: tool)
                 p.arguments = args
                 p.currentDirectoryURL = dir
+                // Nothing from this app's own environment: ZIPOPT, PATH and the
+                // like could make a tool run another program, which would then
+                // have this app's access to files.
+                p.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": NSHomeDirectory(),
+                                 "TMPDIR": NSTemporaryDirectory(), "LANG": "en_US.UTF-8"]
                 p.standardInput = FileHandle.nullDevice
                 p.standardOutput = FileHandle.nullDevice
                 let pipe = Pipe()
@@ -725,10 +933,11 @@ enum FileActions {
                 pipe.fileHandleForReading.readabilityHandler = nil
                 ok = !stopped && p.terminationStatus == 0
                 message = stopped ? "" : errors.text
+                if ok { try settle?() }
             } catch {
+                ok = false
                 message = FileActions.explain(error)
             }
-            if !ok { onFailure?() }
             cleanup?()
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
@@ -749,8 +958,7 @@ enum FileActions {
                                   copySuffix: false)
             do {
                 let data = try url.bookmarkData(options: .suitableForBookmarkFile, includingResourceValuesForKeys: nil, relativeTo: nil)
-                try URL.writeBookmarkData(data, to: alias)
-                made.append(alias)
+                made.append(URL(fileURLWithPath: try SafeFile.writeAlias(data, to: alias)))
             } catch {
                 alert(L("Couldn't make an alias of “%@”.", FileItem.visible(url.lastPathComponent)), info: explain(error))
             }

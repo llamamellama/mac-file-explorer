@@ -148,6 +148,7 @@ Press ⌘F (or click the search box) and type. Results appear as you type.
 | `projects/notes` | A `/` matches the folder path as well |
 | `folder:src`, `file:readme` | Only folders, or only files |
 | `regex:^IMG_\d{4}` | A pattern (regular expression) for the name |
+| `tag:red`, `tag:"Project X"`, `-tag:done` | By Finder tag (asks Spotlight, since the index keeps names, not tags) |
 
 - **Word beginnings:** as in Windows, a word matches where a word in the
   name starts, so "plan" finds "Site Plan.pdf" but not "explanation". Turn
@@ -155,8 +156,8 @@ Press ⌘F (or click the search box) and type. Results appear as you type.
   always matches anywhere, since those names have no spaces.
 - **Filter menu:** the menu at the right of the search box sets the scope
   (This Mac or the current folder). It also has Match Inside Words, Match
-  Case, Match Full Path, and hidden or system files, plus Kind, Date and Size
-  menus that type the filter for you.
+  Case, Match Full Path, and hidden or system files, plus Kind, Date, Tag and
+  Size menus that type the filter for you.
 - **Accents:** capital letters and accents don't matter, so "deja" finds
   "Déjà vu". Match Case matches both exactly.
 - **Bold words:** the matched words are bold in the Name column, and the
@@ -185,13 +186,23 @@ Press ⌘F (or click the search box) and type. Results appear as you type.
 | Alt+← / Alt+→ / Alt+↑ | ⌘[ / ⌘] / ⌘↑ |
 | Ctrl+L | ⌘L lets you type a path, such as `~/Downloads` |
 | Ctrl+T, Ctrl+W | ⌘T, ⌘W. Tabs are native Mac window tabs |
-| Ctrl+Shift+1…8 | ⌘1…⌘8 switch views (Extra large icons through Content) |
+| Ctrl+Shift+1…8 | ⌘1…⌘8 switch views (Extra large icons through Content); ⌘9 is Finder-style Columns |
 | Alt+P, Alt+Shift+P | ⌥P preview pane, ⌥⇧P details pane |
 | — | Space shows Quick Look |
 | — | ⌘D duplicates the selection, as "Name - Copy" |
 | Tab while renaming | Saves and renames the next item |
 | Mouse back and forward | Go back and forward |
 
+- **Jump anywhere:** ⇧⌘P lists folders as you type their name, and every
+  menu command with its shortcut. Return goes there or runs it.
+- **Rename many at once:** select several items and press F2. Rules
+  (replace, change case, add text, numbers or dates, remove characters)
+  show every new name before anything changes, and ⌘Z puts them all back.
+- **Tags:** Finder's tags show as colored dots, and right-click › Tags adds
+  or removes them. The sidebar lists your tags.
+- **iCloud Drive and OneDrive:** files that are only in the cloud show a
+  cloud mark. Right-click › Download Now or Remove Download. Previews ask
+  before they download a file.
 - **Right-click menus:** open with, compress to ZIP, extract, create an
   alias (a shortcut), copy as path, pin to Quick access, open in Terminal,
   share and properties.

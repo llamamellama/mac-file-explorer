@@ -11,7 +11,18 @@ plugin="$(xcode-select -p)/usr/lib/swift/host/plugins/testing/libTestingMacros.d
 if [[ -f "$plugin" ]]; then
     flags=(-Xswiftc -load-plugin-library -Xswiftc "$plugin")
 fi
-swift build --build-tests ${flags[@]+"${flags[@]}"}
-swift test --skip-build
+# Its own build folder: these flags differ from `swift build`'s, so sharing one
+# would rebuild everything each time.
+build=(--scratch-path .build/tests)
+
+# These don't need the build, so they run alongside it.
 # Every piece of on-screen text must be translated into every language.
-/usr/bin/python3 scripts/check-localization.py
+/usr/bin/python3 scripts/check-localization.py & localization=$!
+# Only SafeFile may move, replace or delete files.
+/usr/bin/python3 scripts/check-file-safety.py & safety=$!
+
+status=0
+swift build "${build[@]}" --build-tests ${flags[@]+"${flags[@]}"} && swift test "${build[@]}" --skip-build || status=1
+wait "$localization" || status=1
+wait "$safety" || status=1
+exit "$status"

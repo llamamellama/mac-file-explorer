@@ -2,6 +2,7 @@ import AppKit
 import CryptoKit
 import ExplorerCore
 import Observation
+import os
 import SwiftUI
 
 /// Settings keys shared by views (@AppStorage) and models.
@@ -70,6 +71,13 @@ final class AppModel {
     /// The last searches, newest first. Kept on this Mac only.
     var recentSearches: [String] = []
     var savedSearches: [SavedSearch] = []
+    /// Every Finder tag in use on this Mac, for the sidebar and the Tags
+    /// menu, in Finder's color order.
+    var tagsInUse: [FinderTag] = []
+    @ObservationIgnored private var tagsReadAt = Date.distantPast
+    /// Tags given to files since Spotlight was last asked, kept when its
+    /// answer comes back, since it may not have seen them yet.
+    @ObservationIgnored private var tagsNotedSinceRead: [FinderTag] = []
     /// A window opened by the global shortcut focuses its search box.
     @ObservationIgnored var pendingSearchFocus = false
     /// Every window's model, for the shortcut and mouse buttons. Not watched
@@ -88,7 +96,7 @@ final class AppModel {
         DispatchQueue.main.async { GlobalShortcut.apply() }
         indexService = IndexService(configuration: AppModel.makeIndexConfiguration(),
                                     cacheURL: IndexLocations.cacheURL,
-                                    keyProvider: { AppModel.indexKey() })
+                                    keyProvider: { AppModel.savedKey })
         indexService.onStatus = { status in
             Task { @MainActor in AppModel.shared.indexStatus = status }
         }
@@ -103,7 +111,10 @@ final class AppModel {
             }
         }
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            Task { @MainActor in AppModel.shared.recheckFullDiskAccess() }
+            Task { @MainActor in
+                AppModel.shared.recheckFullDiskAccess()
+                AppModel.shared.refreshTagsInUse()
+            }
         }
         // The back and forward buttons on a mouse (buttons 4 and 5).
         NSEvent.addLocalMonitorForEvents(matching: .otherMouseUp) { event in
@@ -121,7 +132,93 @@ final class AppModel {
 
     func start() {
         indexService.start()
+        #if DEBUG
+        // A copy of the app run for UI tests leaves Desktop, Documents and
+        // Downloads alone, so macOS doesn't ask it for access to them.
+        if ProcessInfo.processInfo.environment["MFE_TEST_NO_PROTECTED"] != nil {
+            recoverInterruptedRenames()
+            return
+        }
+        #endif
         if UserDefaults.standard.bool(forKey: Pref.didOnboard) { indexService.allowProtectedFolders() }
+        refreshTagsInUse()
+        recoverInterruptedRenames()
+    }
+
+    /// A batch rename cut off last time (the app quit or the Mac lost power
+    /// mid-way): offers to give the items their old names back. Nothing is
+    /// renamed without a yes.
+    private func recoverInterruptedRenames() {
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard FileManager.default.fileExists(atPath: BatchRename.journalFolder.path), let key = AppModel.savedKey else { return }
+            let cut = BatchRename.interrupted(key: key)
+            guard !cut.isEmpty else { return }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    let names = cut.flatMap(\.names).map { FileItem.visible($0) }
+                    let a = NSAlert()
+                    a.messageText = L("A batch rename was cut off the last time the app was open.")
+                    a.informativeText = Lp("%@ item already has its new name. Give it its old name back?",
+                                           "%@ items already have their new names. Give them their old names back?", names.count, Format.count(names.count))
+                        + "\n\n" + FileActions.listed(names)
+                    a.addButton(withTitle: L("Put Old Names Back"))
+                    a.addButton(withTitle: L("Keep New Names"))
+                    guard a.runModal() == .alertFirstButtonReturn else {
+                        cut.forEach(BatchRename.forget)
+                        return
+                    }
+                    let left = cut.flatMap { BatchRename.putBack($0).left }
+                    if !left.isEmpty {
+                        FileActions.alert(L("Some items couldn't be put back, so they were left where they are."),
+                                          info: FileActions.listed(left.map { FileItem.visible(($0 as NSString).abbreviatingWithTildeInPath) }))
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Tags
+
+    /// Asks Spotlight which tags are in use, at most once a minute.
+    func refreshTagsInUse() {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["MFE_TEST_NO_PROTECTED"] != nil { return }
+        #endif
+        guard Date().timeIntervalSince(tagsReadAt) > 60 else { return }
+        tagsReadAt = Date()
+        tagsNotedSinceRead = []
+        DispatchQueue.global(qos: .utility).async {
+            let found = FinderTags.allInUse().map { name, example in
+                FinderTag(name: name, color: FinderTags.read(path: example).first { $0.name == name }?.color ?? 0)
+            }
+            Task { @MainActor in
+                let app = AppModel.shared
+                var list = found
+                for t in app.tagsNotedSinceRead where !list.contains(where: { FinderTags.fold($0.name) == FinderTags.fold(t.name) }) {
+                    list.append(t)
+                }
+                app.tagsInUse = AppModel.sortedTags(list)
+            }
+        }
+    }
+
+    /// Adds tags just given to files, so the sidebar shows them before
+    /// Spotlight catches up.
+    func noteTagsUsed(_ tags: [FinderTag]) {
+        tagsNotedSinceRead += tags
+        var list = tagsInUse
+        for t in tags where !list.contains(where: { FinderTags.fold($0.name) == FinderTags.fold(t.name) }) { list.append(t) }
+        tagsInUse = AppModel.sortedTags(list)
+    }
+
+    /// Finder's order: red, orange, yellow, green, blue, purple, gray, then
+    /// tags with no color; by name within a color.
+    static func sortedTags(_ tags: [FinderTag]) -> [FinderTag] {
+        let order = [6: 0, 7: 1, 5: 2, 2: 3, 4: 4, 3: 5, 1: 6, 0: 7]
+        return tags.sorted {
+            let a = order[$0.color] ?? 7, b = order[$1.color] ?? 7
+            return a != b ? a < b : $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
     }
 
     // MARK: - Index configuration
@@ -169,7 +266,17 @@ final class AppModel {
     /// app may not read the existing key (a rebuild changed its signature),
     /// that key is replaced and the index is rebuilt once. With no key, the
     /// index stays in memory and nothing is written.
-    nonisolated static func indexKey() -> SymmetricKey? {
+    /// The key, read from the Keychain once. If the Keychain is locked, it's
+    /// tried again the next time it's needed.
+    nonisolated static var savedKey: SymmetricKey? {
+        keyLock.withLock { saved in
+            if saved == nil { saved = indexKey() }
+            return saved
+        }
+    }
+    nonisolated private static let keyLock = OSAllocatedUnfairLock<SymmetricKey?>(initialState: nil)
+
+    nonisolated private static func indexKey() -> SymmetricKey? {
         #if DEBUG
         // Test runs with their own folder use a throwaway key, not the Keychain.
         if ProcessInfo.processInfo.environment["MFE_SUPPORT_DIR"] != nil { return SymmetricKey(size: .bits256) }
@@ -312,7 +419,9 @@ final class AppModel {
     func pasteboardFiles() -> (urls: [URL], isCut: Bool) {
         let pb = NSPasteboard.general
         let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
-        return (urls, pb.changeCount == cutChangeCount && !cutURLs.isEmpty)
+        // Moved only if it's exactly what was cut here.
+        return (urls, pb.changeCount == cutChangeCount && !cutURLs.isEmpty
+            && Set(urls.map(\.standardizedFileURL.path)) == Set(cutURLs.map(\.standardizedFileURL.path)))
     }
 
     var canPaste: Bool {

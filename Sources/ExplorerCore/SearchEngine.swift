@@ -13,6 +13,10 @@ public struct SearchOptions: Sendable, Equatable {
     public var matchInsideWords = false
     /// Limit results to this folder and everything below it.
     public var scopePath: String?
+    /// For `tag:` words: the paths of the items with each tag, keyed by the
+    /// folded pattern. Nil means ask Spotlight when the search runs; tests
+    /// fill it in.
+    public var taggedPaths: [String: [String]]?
 
     public init() {}
 }
@@ -113,9 +117,22 @@ public enum SearchEngine {
     public static func search(_ query: SearchQuery, options: SearchOptions, in index: FileIndex,
                               cancel: CancellationFlag? = nil) -> SearchResult? {
         let start = CFAbsoluteTimeGetCurrent()
+        // Tags come from Spotlight, before the index is locked.
+        let patterns = query.tagPatterns
+        var tagged = options.taggedPaths ?? [:]
+        var tagsComplete = true
+        if options.taggedPaths == nil && !patterns.isEmpty {
+            if cancel?.isCancelled == true { return nil }
+            let lookup = FinderTags.paths(matching: patterns, scope: query.scopePath ?? options.scopePath, cancel: cancel)
+            tagged = lookup.paths
+            tagsComplete = lookup.complete
+            if cancel?.isCancelled == true { return nil }
+        }
         return index.lock.read { () -> SearchResult? in
             var warnings = query.warnings
+            if !tagsComplete { warnings.append(.tagsIncomplete) }
             let compiled = CompiledQuery(query, options: options)
+            compiled.resolveTags(tagged, in: index)
             if let scope = query.scopePath ?? options.scopePath {
                 if let s = index.lookupUnlocked(path: scope).found {
                     if index.entries[Int(s)].parent >= 0 { compiled.scope = s }
@@ -270,7 +287,7 @@ public enum SearchEngine {
 /// A query turned into flat, reference-free data so that eight threads can
 /// read it without fighting over reference counts.
 final class CompiledQuery {
-    enum Op: UInt8 { case name, path, ext, kind, size, modified, created, regex }
+    enum Op: UInt8 { case name, path, ext, kind, size, modified, created, regex, tag }
     enum KindCode: UInt8 { case folder, file, app, byExtension }
 
     struct Atom {
@@ -286,6 +303,8 @@ final class CompiledQuery {
         var timeRange: ClosedRange<Int64> = 0...0
         /// Position in `regexPatterns`.
         var regexIndex = -1
+        /// Position in `tagPatterns`.
+        var tagIndex = -1
     }
 
     struct Driver {
@@ -310,6 +329,11 @@ final class CompiledQuery {
     /// Patterns for regex: atoms. Each matching thread compiles its own copy.
     private(set) var regexPatterns: [String] = []
     let regexFlags: Int32
+    /// Patterns for tag: atoms, and for each one a bit per index entry
+    /// saying whether that item has the tag.
+    private(set) var tagPatterns: [String] = []
+    private(set) var tagBits = UnsafeMutablePointer<UInt64>(bitPattern: 0)
+    private(set) var tagWords = 0
 
     deinit { for p in allocations { free(p) } }
 
@@ -405,6 +429,16 @@ final class CompiledQuery {
                     atom.regexIndex = regexPatterns.count
                     regexPatterns.append(pattern)
                     flat.append(atom)
+                case let .tag(pattern):
+                    var atom = Atom(op: .tag)
+                    atom.negated = a.negated
+                    if let k = tagPatterns.firstIndex(of: pattern) {
+                        atom.tagIndex = k
+                    } else {
+                        atom.tagIndex = tagPatterns.count
+                        tagPatterns.append(pattern)
+                    }
+                    flat.append(atom)
                 }
             }
             guard flat.count > before else { continue }
@@ -439,6 +473,25 @@ final class CompiledQuery {
 
         if let d = driverInfo { driver = Driver(literal: copy(d.literal), group: d.group, satisfiesGroup: d.satisfies) }
         if let p = primaryBytes { primary = copy(p) }
+    }
+
+    /// Marks the items with each tag. Call with the index locked.
+    func resolveTags(_ tagged: [String: [String]], in index: FileIndex) {
+        guard !tagPatterns.isEmpty else { return }
+        tagWords = (index.entries.count + 63) / 64
+        guard let p = calloc(max(1, tagPatterns.count * tagWords), MemoryLayout<UInt64>.stride) else { return }
+        allocations.append(p)
+        let bits = p.bindMemory(to: UInt64.self, capacity: tagPatterns.count * tagWords)
+        tagBits = bits
+        let cache = ChildNameCache()
+        for (k, pattern) in tagPatterns.enumerated() {
+            for path in tagged[pattern] ?? [] {
+                // Exactly that name: Spotlight gives the path as it is on disk.
+                guard let id = index.lookupUnlocked(path: path, exact: true, cache: cache).found, id >= 0,
+                      Int(id) < index.entries.count else { continue }
+                bits[k * tagWords + Int(id) >> 6] |= 1 << UInt64(Int(id) & 63)
+            }
+        }
     }
 
     static func longestLiteral(_ p: [UInt8]) -> [UInt8] {
@@ -478,6 +531,8 @@ struct Matcher {
     private let regexes: UnsafeMutablePointer<regex_t>
     private let regexOK: UnsafeMutablePointer<Bool>
     private let regexCount: Int
+    private let tagBits: UnsafeMutablePointer<UInt64>?
+    private let tagWords: Int
 
     init(_ q: CompiledQuery, index: FileIndex) {
         atoms = q.atoms
@@ -498,6 +553,8 @@ struct Matcher {
         pathBuf = .allocate(capacity: pathCap)
         chain = .allocate(capacity: chainCap)
         regexCount = q.regexPatterns.count
+        tagBits = q.tagBits
+        tagWords = q.tagWords
         regexes = .allocate(capacity: max(regexCount, 1))
         regexOK = .allocate(capacity: max(regexCount, 1))
         for (k, pattern) in q.regexPatterns.enumerated() {
@@ -738,6 +795,9 @@ struct Matcher {
             guard regexOK[a.regexIndex] else { return false }
             let cname = UnsafeRawPointer(namesBase + Int(e.nameOff)).assumingMemoryBound(to: CChar.self)
             return regexec(regexes + a.regexIndex, cname, 0, nil, 0) == 0
+        case .tag:
+            guard let bits = tagBits, a.tagIndex >= 0 else { return false }
+            return bits[a.tagIndex * tagWords + i >> 6] & (1 << UInt64(i & 63)) != 0
         }
     }
 

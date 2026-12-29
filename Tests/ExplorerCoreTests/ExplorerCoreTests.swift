@@ -1,6 +1,7 @@
 import CFileScan
 import CryptoKit
 import Foundation
+import os
 import Testing
 @testable import ExplorerCore
 
@@ -736,3 +737,905 @@ func names(_ r: SearchResult?) -> [String] {
     }
 }
 
+
+@Suite struct BatchRenameTests {
+    func names(_ rules: [BatchRename.Rule], _ items: [String], includeExtension: Bool = false) throws -> [String] {
+        try BatchRename(rules: rules, includeExtension: includeExtension)
+            .newNames(for: items.map { BatchRename.Item(name: $0, isFolder: !$0.contains(".") && $0.hasPrefix("dir")) })
+    }
+
+    @Test func replace() throws {
+        #expect(try names([.replace(find: "img", with: "Photo", matchCase: false, pattern: false)], ["IMG_1.jpg", "img_2.JPG"])
+                == ["Photo_1.jpg", "Photo_2.JPG"])
+        #expect(try names([.replace(find: "img", with: "Photo", matchCase: true, pattern: false)], ["IMG_1.jpg", "img_2.jpg"])
+                == ["IMG_1.jpg", "Photo_2.jpg"])
+        #expect(try names([.replace(find: #"IMG_(\d+)"#, with: "Photo $1", matchCase: false, pattern: true)], ["img_0042.jpg"])
+                == ["Photo 0042.jpg"])
+        #expect(throws: BatchRename.RuleError.badPattern("(")) {
+            try names([.replace(find: "(", with: "", matchCase: false, pattern: true)], ["a.txt"])
+        }
+        // An empty search changes nothing.
+        #expect(try names([.replace(find: "", with: "x", matchCase: false, pattern: false)], ["a.txt"]) == ["a.txt"])
+    }
+
+    @Test func patterns() throws {
+        func re(_ find: String, _ with: String, _ name: String, matchCase: Bool = false) throws -> String {
+            try names([.replace(find: find, with: with, matchCase: matchCase, pattern: true)], [name], includeExtension: true)[0]
+        }
+        #expect(try re(#"(\d+)-(\d+)"#, "$2-$1", "12-34.txt") == "34-12.txt")
+        #expect(try re("^a", "X", "aaa") == "Xaa")
+        #expect(try re("a", "b", "AaA") == "bbb")
+        #expect(try re("a", "b", "AaA", matchCase: true) == "AbA")
+        #expect(try re("x*", "-", "ab") == "-a-b-")
+        #expect(try re("é", "e", "café") == "cafe")
+        #expect(try re("o", #"\$1"#, "foo") == "f$1$1")
+        // Back-references are refused, so no pattern can make it backtrack.
+        #expect(throws: BatchRename.RuleError.badPattern(#"(a)\1"#)) { try re(#"(a)\1"#, "", "aa") }
+        let start = Date()
+        _ = try re(#"(\w+)+x"#, "", String(repeating: "a", count: 40))
+        #expect(Date().timeIntervalSince(start) < 1, "a pattern that backtracks elsewhere stays quick")
+    }
+
+    @Test func extensionsStayUnlessAsked() throws {
+        #expect(try names([.addText(" v2", .after)], ["report.pdf", ".hidden", "archive.tar.gz", "noext"])
+                == ["report v2.pdf", ".hidden v2", "archive.tar v2.gz", "noext v2"])
+        #expect(try names([.addText(" v2", .after)], ["report.pdf"], includeExtension: true) == ["report.pdf v2"])
+        // A folder's name is never split at a dot.
+        let folder = try BatchRename(rules: [.addText("!", .after)])
+            .newNames(for: [BatchRename.Item(name: "my.project", isFolder: true)])
+        #expect(folder == ["my.project!"])
+    }
+
+    @Test func numbersFormatsAndDates() throws {
+        #expect(try names([.number(start: 1, step: 1, digits: 3, .after, separator: " ")], ["a.txt", "b.txt"])
+                == ["a 001.txt", "b 002.txt"])
+        #expect(try names([.number(start: 10, step: 5, digits: 1, .before, separator: "-")], ["a", "b", "c"])
+                == ["10-a", "15-b", "20-c"])
+        #expect(try names([.format(text: "Photo", start: 1, digits: 2, separator: "-")], ["x.jpg", "y.jpg"])
+                == ["Photo-01.jpg", "Photo-02.jpg"])
+        let day = ISO8601DateFormatter().date(from: "2024-03-15T12:00:00Z")!
+        let dated = try BatchRename(rules: [.addDate(.created, format: "yyyy-MM-dd", .before, separator: " ")])
+            .newNames(for: [BatchRename.Item(name: "trip.jpg", isFolder: false, created: day, modified: nil),
+                            BatchRename.Item(name: "nodate.jpg", isFolder: false)], timeZone: TimeZone(identifier: "UTC")!)
+        #expect(dated == ["2024-03-15 trip.jpg", "nodate.jpg"])
+    }
+
+    @Test func caseAndRemove() throws {
+        #expect(try names([.changeCase(.title)], ["hello world.txt"]) == ["Hello World.txt"])
+        #expect(try names([.changeCase(.sentence)], ["HELLO WORLD.TXT"]) == ["Hello world.TXT"])
+        #expect(try names([.changeCase(.upper)], ["déjà vu.txt"]) == ["DÉJÀ VU.txt"])
+        #expect(try names([.remove(first: 2, last: 1)], ["ab-name-x.txt"]) == ["-name-.txt"])
+        #expect(try names([.remove(first: 50, last: 50)], ["short.txt"]) == [".txt"])
+        // Rules run in order.
+        #expect(try names([.replace(find: " ", with: "_", matchCase: false, pattern: false),
+                           .number(start: 1, step: 1, digits: 2, .after, separator: "_")], ["my file.txt"])
+                == ["my_file_01.txt"])
+    }
+
+    @Test func problems() {
+        let old = ["a.txt", "b.txt", "c.txt", "d.txt", "e.txt", "f.txt", "g.txt", "h.txt"]
+        let new = ["", "x/y.txt", String(repeating: "é", count: 128) + ".txt", "same.txt", "SAME.txt", "taken.txt", "G.txt", "ok.txt"]
+        let p = BatchRename.problems(newNames: new, oldNames: old, folders: Array(repeating: "/f", count: 8)) { _, name in
+            ["taken.txt", "g.txt"].contains(name.lowercased())
+        }
+        #expect(p == [.empty, .badCharacter, .tooLong, .duplicate, .duplicate, .taken, nil, nil])
+        // The same new name in different folders is fine.
+        #expect(BatchRename.problems(newNames: ["x", "x"], oldNames: ["a", "b"], folders: ["/1", "/2"]) { _, _ in false } == [nil, nil])
+        #expect(BatchRename.problems(newNames: [".", "a:b"], oldNames: ["a", "b"], folders: ["/1", "/1"]) { _, _ in false }
+                == [.badCharacter, .badCharacter])
+        // A name that would start with a dot hides the item; one that already did is fine.
+        #expect(BatchRename.problems(newNames: [".txt", ".env.bak"], oldNames: ["abc.txt", ".env"], folders: ["/1", "/1"]) { _, _ in false }
+                == [.hidden, nil])
+        // The limit is the file system's: 255 UTF-16 units, with accents as separate marks.
+        #expect(!BatchRename.isTooLong(String(repeating: "漢", count: 120)))
+        #expect(BatchRename.isTooLong(String(repeating: "ǖ", count: 100)))
+        #expect(!BatchRename.isTooLong(String(repeating: "a", count: 255)) && BatchRename.isTooLong(String(repeating: "a", count: 256)))
+    }
+
+    @Test func renamingOnDisk() throws {
+        let dir = realTemporaryDirectory.appendingPathComponent("mfe-rename-\(UUID().uuidString)")
+        let fm = FileManager.default
+        try fm.createDirectory(at: dir.appendingPathComponent("sub"), withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+        func write(_ name: String) throws { try Data(name.utf8).write(to: dir.appendingPathComponent(name)) }
+        func read(_ name: String) -> String? { fm.contents(atPath: dir.appendingPathComponent(name).path).map { String(decoding: $0, as: UTF8.self) } }
+        for n in ["a.txt", "b.txt", "report.txt", "sub/c.txt"] { try write(n) }
+        let u = { (n: String) in dir.appendingPathComponent(n) }
+
+        // A swap and a case-only change in one go.
+        let pairs = try BatchRename.perform([u("a.txt"), u("b.txt"), u("report.txt")], to: ["b.txt", "a.txt", "Report.txt"])
+        #expect(pairs.count == 3)
+        #expect(read("a.txt") == "b.txt" && read("b.txt") == "a.txt")
+        #expect(try fm.contentsOfDirectory(atPath: dir.path).contains("Report.txt"))
+
+        // If one new name is taken, nothing is renamed.
+        try write("taken.txt")
+        #expect(throws: (any Error).self) {
+            try BatchRename.perform([u("a.txt"), u("sub/c.txt"), u("b.txt")], to: ["first.txt", "second.txt", "taken.txt"])
+        }
+        #expect(read("a.txt") == "b.txt" && read("b.txt") == "a.txt" && read("sub/c.txt") == "sub/c.txt")
+        #expect(read("first.txt") == nil && read("sub/second.txt") == nil && read("taken.txt") == "taken.txt")
+        #expect(try fm.contentsOfDirectory(atPath: dir.path).allSatisfy { !$0.hasPrefix(".mfe-rename") })
+        // Unchanged names are skipped.
+        #expect(try BatchRename.perform([u("a.txt")], to: ["a.txt"]).isEmpty)
+
+        // A cycle of three.
+        for n in ["x1", "x2", "x3"] { try write(n) }
+        try BatchRename.perform([u("x1"), u("x2"), u("x3")], to: ["x2", "x3", "x1"])
+        #expect(read("x2") == "x1" && read("x3") == "x2" && read("x1") == "x3")
+        #expect(try fm.contentsOfDirectory(atPath: dir.path).allSatisfy { !$0.hasPrefix(".mfe-rename") })
+
+        // A folder and something inside it, renamed together.
+        try fm.createDirectory(at: u("box"), withIntermediateDirectories: true)
+        try write("box/inner.txt")
+        let moved = try BatchRename.perform([u("box"), u("box/inner.txt")], to: ["crate", "item.txt"])
+        #expect(read("crate/item.txt") == "box/inner.txt" && read("box/inner.txt") == nil)
+        #expect(moved.first { $0.from.lastPathComponent == "inner.txt" }?.to.path == u("crate/item.txt").path)
+        // And back, as Undo does it.
+        try BatchRename.perform(moved.map(\.to), to: moved.map { $0.from.lastPathComponent })
+        #expect(read("box/inner.txt") == "box/inner.txt")
+        // Unchanged items inside a renamed folder are found at their new place.
+        #expect(BatchRename.relocated(u("box/other.txt"), by: [(u("box"), u("crate"))]).path == u("crate/other.txt").path)
+    }
+
+    @Test func aCutOffRenameCanBePutBack() throws {
+        let b = try SafeFileTests.Box()
+        let folder = URL(fileURLWithPath: b.p("Renames")), key = SymmetricKey(size: .bits256)
+        let u = { (n: String) in URL(fileURLWithPath: b.p(n)) }
+        for n in ["a", "b", "c", "taken", "outside/x"] { try b.write(n) }
+        // A finished batch, and one that's put back, leave no journal.
+        try BatchRename.perform([u("a"), u("b")], to: ["b", "a"], journal: BatchRename.newJournal(key: key, folder: folder))
+        #expect(throws: (any Error).self) {
+            try BatchRename.perform([u("a"), u("c")], to: ["z", "taken"], journal: BatchRename.newJournal(key: key, folder: folder))
+        }
+        #expect(b.read("a") == "b" && !SafeFile.exists(b.p("z")))
+        #expect(BatchRename.interrupted(key: key, folder: folder).isEmpty)
+
+        func cutOff(_ pairs: [(String, String)], key: SymmetricKey) throws -> URL {
+            let j = BatchRename.newJournal(key: key, folder: folder)!
+            for (from, to) in pairs { try SafeFile.move(b.p(from), to: b.p(to), j) }
+            return j.url
+        }
+        // Cut off half-way: offered, and nothing happens until it's agreed to.
+        _ = try cutOff([("c", "d")], key: key)
+        let cut = BatchRename.interrupted(key: key, folder: folder)
+        #expect(cut.map(\.count) == [1] && b.read("d") == "c")
+        #expect(BatchRename.putBack(cut[0]).restored == 1 && b.read("c") == "c")
+        #expect(BatchRename.interrupted(key: key, folder: folder).isEmpty)
+        // An old name that's taken since is never overwritten.
+        _ = try cutOff([("c", "d")], key: key)
+        let again = BatchRename.interrupted(key: key, folder: folder)
+        try b.write("c", "new")
+        #expect(BatchRename.putBack(again[0]).left == [b.p("d")] && b.read("c") == "new" && b.read("d") == "c")
+
+        // A finished swap, and a file and its folder, go all the way back.
+        try b.write("s1"); try b.write("s2"); try b.write("box/in")
+        _ = try cutOff([("s1", ".mfe-rename-1-s1"), ("s2", "s1"), (".mfe-rename-1-s1", "s2"), ("box/in", "box/in2"), ("box", "crate")], key: key)
+        let swap = BatchRename.interrupted(key: key, folder: folder)
+        #expect(Set(swap[0].names) == ["s1", "s2", "crate"])
+        #expect(BatchRename.putBack(swap[0]).left.isEmpty)
+        #expect(b.read("s1") == "s1" && b.read("s2") == "s2" && b.read("box/in") == "box/in" && !b.all.contains { $0.contains(".mfe-rename") })
+        for n in ["s1", "s2", "box/in"] { unlink(b.p(n)) }
+
+        // Made by another program, changed, renamed or cut about: not used.
+        _ = try cutOff([("d", "e")], key: SymmetricKey(size: .bits256))
+        #expect(BatchRename.interrupted(key: key, folder: folder).isEmpty && b.read("e") == "c")
+        let plain = #"{"from":"\#(b.p("stolen"))","to":"\#(b.p("outside/x"))"}"# + "\n"
+        try b.write("Renames/forged.journal", plain)
+        #expect(BatchRename.interrupted(key: key, folder: folder).isEmpty && b.read("outside/x") != nil)
+        for change in 0..<3 {
+            try b.write("p", "p"); try b.write("q", "q")
+            let j = try cutOff([("p", "p2"), ("q", "q2")], key: key)
+            var lines = try String(contentsOf: j, encoding: .utf8).split(separator: "\n").map(String.init)
+            unlink(j.path)
+            var at = j.path
+            switch change {
+            case 0: lines.swapAt(0, 1)
+            case 1: lines.removeFirst()
+            default: at = b.p("Renames/other.journal")
+            }
+            try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: URL(fileURLWithPath: at))
+            #expect(BatchRename.interrupted(key: key, folder: folder).isEmpty, "change \(change)")
+            unlink(b.p("p2")); unlink(b.p("q2"))
+        }
+        // Even a genuine one can't move anything to another folder, or
+        // touch an item that only has the same name.
+        _ = try cutOff([("outside/x", "y")], key: key)
+        #expect(BatchRename.interrupted(key: key, folder: folder).isEmpty && b.read("y") != nil)
+        _ = try cutOff([("e", "f")], key: key)
+        unlink(b.p("f")); try b.write("f", "another")
+        #expect(BatchRename.interrupted(key: key, folder: folder).isEmpty && b.read("f") == "another")
+        // One still running is left alone.
+        let live = BatchRename.newJournal(key: key, folder: folder)!
+        try SafeFile.move(b.p("f"), to: b.p("g"), live)
+        #expect(BatchRename.interrupted(key: key, folder: folder).isEmpty && SafeFile.exists(live.url.path))
+    }
+}
+
+
+@Suite struct PaletteTests {
+    @Test func foldingAndWords() {
+        #expect(Palette.fold("Résumé") == "resume")
+        #expect(Palette.fold("ＦＯＯ") == "foo")
+        #expect(Palette.words("  Sort  \"By\" ") == ["sort", "by"])
+        #expect(Palette.words("   ").isEmpty)
+    }
+
+    @Test func commandScores() throws {
+        let start = try #require(Palette.score(["sort"], title: "Sort By", context: "View"))
+        let word = try #require(Palette.score(["by"], title: "Sort By", context: "View"))
+        let inside = try #require(Palette.score(["ort"], title: "Sort By", context: "View"))
+        let menu = try #require(Palette.score(["view"], title: "Sort By", context: "View"))
+        #expect(start > word && word > inside && inside > menu)
+        #expect(Palette.score(["zzz"], title: "Sort By", context: "View") == nil)
+        // Every word has to match somewhere.
+        #expect(Palette.score(["sort", "zzz"], title: "Sort By", context: "View") == nil)
+        #expect(Palette.score(["larger", "view"], title: "Larger Icons", context: "View") != nil)
+        // Shorter titles win ties.
+        #expect(Palette.score(["copy"], title: "Copy")! > Palette.score(["copy"], title: "Copy as Path")!)
+        // Japanese has no spaces between words: a match anywhere counts as a word start.
+        #expect(Palette.score(["フォルダ"], title: "新規フォルダ")! > 1000)
+        #expect(Palette.score(["resume"], title: "Résumé Drafts") != nil)
+        #expect(Palette.score([], title: "Anything") == 0)
+    }
+
+    @Test func folderRanking() {
+        let found: [(name: String, path: String)] = [
+            ("old projects", "/Users/a/old projects"),
+            ("Projects", "/Users/a/backup/2020/Projects"),
+            ("projects-site", "/Users/a/Sites/projects-site"),
+            ("Projects", "/Users/a/Projects"),
+            ("Projects", "/Users/a/Projects"),
+        ]
+        let ranked = Palette.rankFolders(found, query: "projects", limit: 10)
+        // Exact names first, nearer the top first; then names that start
+        // with it; then the rest in the index's order. No repeats.
+        #expect(ranked == ["/Users/a/Projects", "/Users/a/backup/2020/Projects", "/Users/a/Sites/projects-site",
+                           "/Users/a/old projects"])
+        #expect(Palette.rankFolders(found, query: "projects", limit: 2).count == 2)
+        // Spaces and punctuation don't count.
+        let joined = Palette.rankFolders([("Mac file explorer notes", "/a/b/c/Mac file explorer notes"),
+                                          ("mac-file-explorer", "/a/mac-file-explorer")],
+                                         query: "mac file explorer", limit: 5)
+        #expect(joined.first == "/a/mac-file-explorer")
+    }
+
+    @Test func folderQueryKeepsFiltersAsText() throws {
+        let q = try #require(Palette.folderQuery("in:/tmp size:huge plans"))
+        let parsed = SearchQuery.parse(q)
+        #expect(parsed.scopePath == nil && parsed.warnings.isEmpty)
+        #expect(Palette.folderQuery("  ") == nil)
+
+        let t = try TempTree()
+        let idx = t.build()
+        let r = SearchEngine.search(try #require(Palette.folderQuery("mac file")), options: SearchOptions(), in: idx)
+        #expect(names(r) == ["mac-file-explorer"])
+        let none = SearchEngine.search(try #require(Palette.folderQuery("report")), options: SearchOptions(), in: idx)
+        #expect(names(none).isEmpty, "files are not folders")
+        // An app is a package, not a folder to go into.
+        #expect(names(SearchEngine.search(try #require(Palette.folderQuery("tool")), options: SearchOptions(), in: idx)).isEmpty)
+    }
+
+    @Test func typedPaths() {
+        #expect(Palette.typedPath("~", home: "/Users/a") == "/Users/a")
+        #expect(Palette.typedPath(" ~/Pro ", home: "/Users/a") == "/Users/a/Pro")
+        #expect(Palette.typedPath("/Volumes", home: "/Users/a") == "/Volumes")
+        #expect(Palette.typedPath("~bob", home: "/Users/a") == nil)
+        #expect(Palette.typedPath("projects", home: "/Users/a") == nil)
+    }
+
+    @Test func shortcutLabels() {
+        #expect(Palette.shortcutLabel(key: "r", option: true, command: true) == "⌥⌘R")
+        #expect(Palette.shortcutLabel(key: "\r", shift: true, command: true) == "⇧⌘↩")
+        #expect(Palette.shortcutLabel(key: "D", command: true) == "⇧⌘D")
+        #expect(Palette.shortcutLabel(key: "\u{F700}", command: true) == "⌘↑")
+        #expect(Palette.shortcutLabel(key: "\u{8}", shift: true, command: true) == "⇧⌘⌫")
+        #expect(Palette.shortcutLabel(key: "=", command: true) == "⌘=")
+        #expect(Palette.shortcutLabel(key: "\u{F708}", control: true) == "⌃F5")
+        #expect(Palette.shortcutLabel(key: "") == "")
+    }
+}
+
+@Suite struct TagTests {
+    @Test func parsingTheAttribute() throws {
+        let data = try PropertyListSerialization.data(fromPropertyList: ["Red\n6", "Work", "Blue\n4", "Odd\nx", "Work\n2", "", "Big\n99"],
+                                                      format: .binary, options: 0)
+        let tags = FinderTags.parse(data)
+        #expect(tags.map(\.name) == ["Red", "Work", "Blue", "Odd", "Big"])
+        #expect(tags.map(\.color) == [6, 0, 4, 0, 0])
+        #expect(FinderTags.parse(Data("not a plist".utf8)).isEmpty)
+        #expect(FinderTags.parse(try PropertyListSerialization.data(fromPropertyList: ["a": 1], format: .binary, options: 0)).isEmpty)
+    }
+
+    @Test func writingAndReading() throws {
+        let dir = realTemporaryDirectory.appendingPathComponent("mfe-tags-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("a.txt")
+        try Data("x".utf8).write(to: file)
+        #expect(FinderTags.read(path: file.path).isEmpty)
+        try FinderTags.write([FinderTag(name: "Work", color: 0), FinderTag(name: " Red ", color: 6),
+                              FinderTag(name: "work", color: 2), FinderTag(name: "", color: 0),
+                              FinderTag(name: "Two\nLines", color: 3)], path: file.path)
+        #expect(FinderTags.read(path: file.path) == [FinderTag(name: "Work", color: 0), FinderTag(name: "Red", color: 6),
+                                                     FinderTag(name: "Two Lines", color: 3)])
+        // Finder reads the same thing.
+        let names = try file.resourceValues(forKeys: [.tagNamesKey]).tagNames
+        #expect(names == ["Work", "Red", "Two Lines"])
+        try FinderTags.write([], path: file.path)
+        #expect(FinderTags.read(path: file.path).isEmpty)
+        try FinderTags.write([], path: file.path)  // none to remove is fine
+        // A link's own tags, never its target's, for reading and writing.
+        try FinderTags.write([FinderTag(name: "Target", color: 4)], path: file.path)
+        let link = dir.appendingPathComponent("link")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: file)
+        #expect(FinderTags.read(path: link.path).isEmpty)
+        try FinderTags.write([FinderTag(name: "Link", color: 0)], path: link.path)
+        #expect(FinderTags.read(path: link.path).map(\.name) == ["Link"])
+        #expect(FinderTags.read(path: file.path) == [FinderTag(name: "Target", color: 4)])
+        try FinderTags.write([], path: link.path)
+        #expect(FinderTags.read(path: file.path) == [FinderTag(name: "Target", color: 4)])
+        #expect(FinderTags.read(path: dir.appendingPathComponent("missing").path).isEmpty)
+        #expect(throws: (any Error).self) {
+            try FinderTags.write([FinderTag(name: "x", color: 0)], path: dir.appendingPathComponent("missing").path)
+        }
+    }
+
+    @Test func matchingNames() {
+        #expect(FinderTags.matches("work", "Work"))
+        #expect(FinderTags.matches("cafe", "Café"))
+        #expect(!FinderTags.matches("work", "Workshop"))
+        #expect(FinderTags.matches("work*", "Workshop"))
+        #expect(FinderTags.matches("?ed", "Red"))
+        #expect(FinderTags.matches("*o*", "Blue Note") && !FinderTags.matches("?", "ab"))
+        // Only * and ? are special; a backslash makes them plain.
+        #expect(FinderTags.matches("[a]", "[A]") && !FinderTags.matches("[a]", "a"))
+        #expect(FinderTags.matches(FinderTags.literal("a*b"), "A*B") && !FinderTags.matches(FinderTags.literal("a*b"), "axxb"))
+        #expect(FinderTags.matches(FinderTags.literal("q?"), "Q?") && !FinderTags.matches(FinderTags.literal("q?"), "QA"))
+        // Spotlight reads ? as plain text, so it's asked with * and the answer filtered.
+        #expect(FinderTags.spotlightPattern("?ed") == "*ed")
+        #expect(FinderTags.spotlightPattern(FinderTags.literal("a*b?")) == "a*b*")
+        #expect(FinderTags.escape("say \"hi\" \\") == "say \\\"hi\\\" \\\\")
+    }
+
+    @Test func parsingTagWords() {
+        let q = SearchQuery.parse("tag:Red;Work report -tag:\"Old Stuff\" tag:red")
+        #expect(q.tagPatterns == ["red", "work", "old stuff"])
+        #expect(q.warnings.isEmpty)
+        #expect(SearchQuery.parse("tag:").warnings == [.tagNeedsName])
+        #expect(SearchQuery.parse("tags:").tagPatterns.isEmpty)
+        // A quoted name is one name, as it is.
+        #expect(SearchQuery.parse("tag:\"Q1, 2024\"").tagPatterns == ["q1, 2024"])
+        #expect(SearchQuery.parse("tag:\"Draft*\"").tagPatterns == [FinderTags.literal("draft*")])
+        // A quote mark inside the quotes is written \".
+        #expect(SearchQuery.parse(#"tag:"Say \"hi\"" report"#).tagPatterns == [FinderTags.literal(#"say "hi""#)])
+        #expect(SearchQuery.parse(#"tag:"Say \"hi\"" report"#).highlightTerms == ["report"])
+    }
+
+    @Test func spotlightLookupStops() {
+        // A tag nobody has: whatever Spotlight says (it may be off, as on a
+        // build server), the lookup comes back, and at once when cancelled.
+        let start = Date()
+        let r = FinderTags.paths(matching: ["mfe-no-such-tag-\(UUID().uuidString.prefix(8).lowercased())"])
+        #expect(r.paths.values.allSatisfy { $0.isEmpty })
+        #expect(Date().timeIntervalSince(start) < FinderTags.lookupTimeout + 2)
+        let flag = CancellationFlag()
+        flag.cancel()
+        let again = Date()
+        let c = FinderTags.paths(matching: ["mfe-cancelled-\(UUID().uuidString.prefix(8).lowercased())"], cancel: flag)
+        #expect(!c.complete && Date().timeIntervalSince(again) < 2)
+    }
+
+    @Test func searchingByTag() throws {
+        let t = try TempTree()
+        let idx = t.build()
+        var opts = SearchOptions()
+        let p = { (s: String) in t.root.appendingPathComponent(s).path }
+        opts.taggedPaths = [
+            "work": [p("Documents/Quarterly Report.pdf"), p("Documents/Taxes"), p("not/in/index.txt")],
+            "red": [p("Documents/report-draft.docx"), p("Documents/Quarterly Report.pdf")],
+            "wo*": [p("Pictures/IMG_0001.jpg")],
+        ]
+        func run(_ q: String) -> Set<String> { Set(names(SearchEngine.search(q, options: opts, in: idx))) }
+        #expect(run("tag:work") == ["Quarterly Report.pdf", "Taxes"])
+        #expect(run("tag:work report") == ["Quarterly Report.pdf"])
+        #expect(run("tag:work tag:red") == ["Quarterly Report.pdf"])
+        #expect(run("tag:work;red") == ["Quarterly Report.pdf", "Taxes", "report-draft.docx"])
+        #expect(run("tag:work | tag:red") == ["Quarterly Report.pdf", "Taxes", "report-draft.docx"])
+        #expect(run("report -tag:work") == ["report-draft.docx"])
+        #expect(run("tag:wo*") == ["IMG_0001.jpg"])
+        #expect(run("tag:nothing").isEmpty)
+        #expect(run("tag:work in:\(p("Documents/Taxes"))") == [])
+        #expect(run("tag:work in:\(p("Documents"))") == ["Quarterly Report.pdf", "Taxes"])
+        // A folder's tag doesn't spread to what's inside it.
+        #expect(!run("tag:work").contains("2024 taxes.xlsx"))
+    }
+}
+
+/// Nothing may ever be replaced, emptied or deleted by accident.
+@Suite(.serialized) struct SafeFileTests {
+    /// A scratch folder that's removed afterwards, whatever is locked in it.
+    final class Box {
+        let path: String
+        init() throws {
+            path = realTemporaryDirectory.appendingPathComponent("mfe-safe-\(UUID().uuidString)").path
+            try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
+        }
+        deinit {
+            if let e = FileManager.default.enumerator(atPath: path) {
+                for case let r as String in e { lchflags(path + "/" + r, 0); if SafeFile.isFolder(path + "/" + r) { chmod(path + "/" + r, 0o755) } }
+            }
+            try? FileManager.default.removeItem(atPath: path)
+        }
+        func p(_ n: String) -> String { path + "/" + n }
+        func write(_ n: String, _ text: String? = nil) throws {
+            let u = URL(fileURLWithPath: p(n))
+            try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data((text ?? n).utf8).write(to: u)
+        }
+        func read(_ n: String) -> String? { FileManager.default.contents(atPath: p(n)).map { String(decoding: $0, as: UTF8.self) } }
+        /// Every name here, hidden ones too.
+        var all: [String] { (FileManager.default.enumerator(atPath: path)?.allObjects as? [String] ?? []).sorted() }
+    }
+
+    @Test func aMoveNeverReplaces() throws {
+        let b = try Box()
+        try b.write("a"); try b.write("b"); try b.write("dir/x"); try b.write("full/y")
+        try FileManager.default.createSymbolicLink(atPath: b.p("broken"), withDestinationPath: b.p("nowhere"))
+        for to in ["b", "dir", "broken"] {
+            #expect(throws: POSIXError.self) { try SafeFile.move(b.p("a"), to: b.p(to)) }
+        }
+        #expect(throws: POSIXError.self) { try SafeFile.move(b.p("dir"), to: b.p("full")) }
+        #expect(b.read("a") == "a" && b.read("b") == "b" && b.read("dir/x") == "dir/x" && b.read("full/y") == "full/y")
+        #expect(SafeFile.exists(b.p("broken")) && !SafeFile.exists(b.p("nowhere")))
+        // Changing only capitals works; two names of one file aren't that.
+        try SafeFile.move(b.p("a"), to: b.p("A"))
+        #expect(b.all.contains("A") && !b.all.contains("a"))
+        link(b.p("b"), b.p("b2"))
+        #expect(throws: POSIXError.self) { try SafeFile.move(b.p("b"), to: b.p("b2")) }
+        #expect(b.read("b") == "b" && b.read("b2") == "b")
+    }
+
+    @Test func aMoveNeverReplacesOnDrivesWithoutExclusiveRename() throws {
+        let b = try Box()
+        try b.write("a"); try b.write("b"); try b.write("dir/x"); try b.write("full/y")
+        try FileManager.default.createDirectory(atPath: b.p("empty"), withIntermediateDirectories: true)
+        for (from, to) in [("a", "b"), ("dir", "full"), ("dir", "empty"), ("a", "empty")] {
+            #expect(throws: POSIXError.self) { try SafeFile.moveOntoPlaceholder(b.p(from), to: b.p(to)) }
+        }
+        #expect(b.all == ["a", "b", "dir", "dir/x", "empty", "full", "full/y"])
+        try SafeFile.moveOntoPlaceholder(b.p("a"), to: b.p("c"))
+        try SafeFile.moveOntoPlaceholder(b.p("dir"), to: b.p("dir2"))
+        try SafeFile.moveOntoPlaceholder(b.p("c"), to: b.p("C"))
+        #expect(b.read("C") == "a" && b.read("dir2/x") == "dir/x")
+        #expect(b.all == ["C", "b", "dir2", "dir2/x", "empty", "full", "full/y"].sorted())
+    }
+
+    /// Something else keeps creating the target while items are moved there.
+    @Test func aRaceForANameLosesNothing() throws {
+        for exclusive in [true, false] {
+            let b = try Box()
+            let target = b.p("target")
+            let stop = CancellationFlag()
+            let done = DispatchSemaphore(value: 0)
+            let made = OSAllocatedUnfairLock(initialState: 0)
+            Thread.detachNewThread {
+                while !stop.isCancelled {
+                    let fd = open(target, O_CREAT | O_EXCL | O_WRONLY, 0o644)
+                    if fd >= 0 { Darwin.write(fd, "theirs", 6); close(fd); made.withLock { $0 += 1 } }
+                }
+                done.signal()
+            }
+            var lost = 0, moved = 0, theirs = 0
+            let end = Date().addingTimeInterval(0.6)
+            while Date() < end {
+                try b.write("mine", "mine")
+                let ok = (try? exclusive ? SafeFile.move(b.p("mine"), to: target) : SafeFile.moveOntoPlaceholder(b.p("mine"), to: target)) != nil
+                if ok { moved += 1 }
+                if !ok && b.read("mine") != "mine" { lost += 1 }
+                if let t = b.read("target"), t == "theirs" { theirs += 1 }
+                unlink(target)
+            }
+            stop.cancel()
+            done.wait()
+            #expect(lost == 0 && moved + theirs > 0, "exclusive \(exclusive): moved \(moved), theirs \(theirs)")
+        }
+    }
+
+    @Test func newFilesNeverEmptyExistingOnes() throws {
+        let b = try Box()
+        try b.write("note")
+        try b.write("real")
+        try FileManager.default.createSymbolicLink(atPath: b.p("link"), withDestinationPath: b.p("real"))
+        try FileManager.default.createSymbolicLink(atPath: b.p("broken"), withDestinationPath: b.p("made-by-link"))
+        for n in ["note", "link", "broken"] { #expect(throws: POSIXError.self) { try SafeFile.createEmptyFile(b.p(n)) } }
+        #expect(b.read("note") == "note" && b.read("real") == "real" && !SafeFile.exists(b.p("made-by-link")))
+        try SafeFile.createEmptyFile(b.p("new"))
+        #expect(b.read("new") == "")
+    }
+
+    @Test func aStageRemovesOnlyItself() throws {
+        let b = try Box()
+        try b.write("keep/file")
+        let s = try SafeFile.Stage(in: b.path)
+        try Data("x".utf8).write(to: URL(fileURLWithPath: s.item("half")))
+        chflags(s.item("half"), UInt32(UF_IMMUTABLE))
+        s.remove()
+        #expect(b.all == ["keep", "keep/file"])
+        // Swapped for a link, or for another folder, it's left alone.
+        let t = try SafeFile.Stage(in: b.path)
+        rmdir(t.path)
+        try FileManager.default.createSymbolicLink(atPath: t.path, withDestinationPath: b.p("keep"))
+        t.remove()
+        #expect(b.read("keep/file") == "keep/file" && SafeFile.exists(t.path))
+        let u = try SafeFile.Stage(in: b.path)
+        rmdir(u.path)
+        try b.write((u.path as NSString).lastPathComponent + "/theirs")
+        u.remove()
+        #expect(b.read((u.path as NSString).lastPathComponent + "/theirs") != nil)
+    }
+
+    @Test func copiesNeverTouchWhatsThere() throws {
+        let b = try Box()
+        try b.write("src/one"); try b.write("src/sub/two"); try b.write("there")
+        #expect(throws: FileCopier.CopyError.self) { try FileCopier().copy(b.p("src"), to: b.p("there")) }
+        #expect(b.read("there") == "there")
+        // The name is taken while the copy is being made.
+        #expect(throws: (any Error).self) {
+            try FileCopier().copy(b.p("src"), into: b.path) { staged, _ in
+                try b.write("late", "someone else's")
+                try SafeFile.move(staged, to: b.p("late"))
+            }
+        }
+        #expect(b.read("late") == "someone else's")
+        #expect(b.all.allSatisfy { !$0.hasPrefix(".mfe-work") }, "nothing left over")
+        // A read-only folder and a locked file copy, and stay that way.
+        chmod(b.p("src/sub"), 0o555)
+        chflags(b.p("src/one"), UInt32(UF_IMMUTABLE))
+        #expect(try FileCopier().copy(b.p("src"), into: b.path) { s, _ in _ = try SafeFile.placeCopy(s) { _ in b.p("copy") } } == .complete)
+        #expect(b.read("copy/sub/two") == "src/sub/two")
+        var st = stat()
+        lstat(b.p("copy/sub"), &st)
+        #expect(st.st_mode & 0o777 == 0o555)
+        for n in ["src/one", "src/sub"] {
+            #expect(try FileCopier().copy(b.p(n), into: b.path) { s, _ in _ = try SafeFile.placeCopy(s) { _ in b.p("top-\(n.suffix(3))") } } == .complete)
+        }
+        lstat(b.p("top-one"), &st)
+        #expect(b.read("top-one") == "src/one" && st.st_flags & UInt32(UF_IMMUTABLE) != 0)
+        #expect(b.read("top-sub/two") == "src/sub/two")
+    }
+
+    @Test func placingTriesTheNextNameInstead() throws {
+        let b = try Box()
+        try b.write("n0"); try b.write("n1"); try b.write("new")
+        #expect(try SafeFile.place(b.p("new")) { b.p("n\($0)") } == b.p("n2"))
+        #expect(b.read("n0") == "n0" && b.read("n1") == "n1" && b.read("n2") == "new")
+    }
+
+    @Test func anOriginalGoesOnlyWhenAllOfItWasCopied() throws {
+        func trial(_ expect: String, before: (Box) -> Void = { _ in }, _ meddle: (Box) throws -> Void) throws {
+            let b = try Box()
+            for f in ["src/a", "src/d/b", "src/d/e/c", "src/.DS_Store"] { try b.write(f) }
+            before(b)
+            let m = try SafeFile.Manifest(b.p("src"))
+            _ = try FileCopier().copy(b.p("src"), to: b.p("copy"))
+            try meddle(b)
+            do {
+                try SafeFile.removeOriginal(m, copiedTo: b.p("copy"))
+                #expect(expect == "gone" && !SafeFile.exists(b.p("src")), "\(expect)")
+            } catch let e as SafeFile.KeptOriginal {
+                switch e {
+                case let .changed(what): #expect(expect == "changed", "expected \(expect), but it says \(what) changed")
+                case .notCopied: #expect(expect == "not copied")
+                case .couldNotRemove: #expect(expect == "could not remove")
+                }
+                for f in ["src/a", "src/d/b", "src/d/e/c"] where f != "src/d/b" || expect != "changed" { #expect(SafeFile.exists(b.p(f))) }
+            }
+            for f in ["a", "d/b", "d/e/c"] where expect != "not copied" { #expect(b.read("copy/" + f) == "src/" + f) }
+        }
+        try trial("gone") { _ in }
+        try trial("gone") { try $0.write("src/d/.DS_Store") }  // Finder's own notes don't count
+        try trial("changed") { try $0.write("src/d/saved just now") }
+        try trial("changed") { try $0.write("src/a", "edited") }
+        try trial("changed") { unlink($0.p("src/d/b")) }
+        try trial("changed") { b in unlink(b.p("src/d/b")); try b.write("src/d/b", "src/d/b") }  // same text, different file
+        try trial("not copied") { unlink($0.p("copy/d/e/c")) }
+        try trial("not copied") { try $0.write("copy/a", "cut short") }
+        try trial("changed") { chflags($0.p("src/d/e/c"), UInt32(UF_IMMUTABLE)) }
+        try trial("could not remove", before: { chflags($0.p("src/d/e/c"), UInt32(UF_IMMUTABLE)) }) { _ in }
+    }
+
+    @Test func aFileSavedDuringRemovalStays() throws {
+        let b = try Box()
+        for i in 0..<400 { try b.write("src/d\(i % 20)/f\(i)") }
+        let m = try SafeFile.Manifest(b.p("src"))
+        _ = try FileCopier().copy(b.p("src"), to: b.p("copy"))
+        let stop = CancellationFlag(), done = DispatchSemaphore(value: 0)
+        let saved = OSAllocatedUnfairLock(initialState: [String]())
+        Thread.detachNewThread {
+            var n = 0
+            while !stop.isCancelled {
+                let p = b.p("src/d\(n % 20)/new\(n)")
+                let fd = open(p, O_CREAT | O_EXCL | O_WRONLY, 0o644)
+                if fd >= 0 { close(fd); saved.withLock { $0.append(p) } }
+                n += 1
+                usleep(200)
+            }
+            done.signal()
+        }
+        try? SafeFile.removeOriginal(m, copiedTo: b.p("copy"))
+        stop.cancel()
+        done.wait()
+        #expect(saved.withLock { $0 }.allSatisfy { SafeFile.exists($0) }, "every file saved meanwhile is still there")
+        for i in 0..<400 { #expect(b.read("copy/d\(i % 20)/f\(i)") == "src/d\(i % 20)/f\(i)") }
+    }
+
+    @Test func aLinkInAnOriginalIsNeverFollowed() throws {
+        let b = try Box()
+        try b.write("outside/precious"); try b.write("src/a")
+        try FileManager.default.createSymbolicLink(atPath: b.p("src/link"), withDestinationPath: b.p("outside"))
+        let m = try SafeFile.Manifest(b.p("src"))
+        _ = try FileCopier().copy(b.p("src"), to: b.p("copy"))
+        try SafeFile.removeOriginal(m, copiedTo: b.p("copy"))
+        #expect(!SafeFile.exists(b.p("src")) && b.read("outside/precious") == "outside/precious")
+        try SafeFile.deleteForGood(b.p("copy/link"), expected: SafeFile.identity(b.p("copy/link"))!)
+        #expect(b.read("outside/precious") == "outside/precious")
+    }
+
+    @Test func deletingChecksItsTheSameItem() throws {
+        let b = try Box()
+        try b.write("doc", "old")
+        let id = SafeFile.identity(b.p("doc"))!
+        unlink(b.p("doc"))
+        try b.write("doc", "a new file with the same name")
+        #expect(throws: SafeFile.Refusal.changed) { try SafeFile.deleteForGood(b.p("doc"), expected: id) }
+        #expect(throws: (any Error).self) { _ = try SafeFile.trash(URL(fileURLWithPath: b.p("doc")), expected: id) { unlink($0.path); return nil } }
+        #expect(b.read("doc") != nil)
+        try SafeFile.deleteForGood(b.p("doc"), expected: SafeFile.identity(b.p("doc"))!)
+        #expect(!SafeFile.exists(b.p("doc")))
+    }
+
+    @Test func essentialFoldersAreRefused() throws {
+        let h = "/Users/me"
+        for p in ["/", "/Users", "/users", "/Applications", "/System", "/Volumes", "/Volumes/Backup", "/Users/someone", h, h + "/Documents",
+                  h + "/documents", h + "/Library", h + "/Desktop", h + "/.Trash", h + "/Library/CloudStorage/OneDrive-Work",
+                  h + "/Library/Mobile Documents/com~apple~CloudDocs", "/private/tmp"] {
+            #expect(SafeFile.isEssential(p, home: h), "\(p)")
+        }
+        for p in [h + "/Documents/a", h + "/Desktop/x.txt", h + "/Projects", "/Applications/Old.app", "/Volumes/Backup/a", "/private/tmp/x",
+                  h + "/Library/Caches"] {
+            #expect(!SafeFile.isEssential(p, home: h), "\(p)")
+        }
+        #expect(throws: SafeFile.Refusal.essential) { try SafeFile.checkMayRemove(NSHomeDirectory()) }
+        #expect(throws: SafeFile.Refusal.essential) { try SafeFile.checkMayRemove(NSHomeDirectory() + "/../" + (NSHomeDirectory() as NSString).lastPathComponent + "/Documents") }
+        #expect(throws: SafeFile.Refusal.essential) { try SafeFile.checkMayRemove("/") }
+        // A link to one is only a link.
+        let b = try Box()
+        try FileManager.default.createSymbolicLink(atPath: b.p("docs"), withDestinationPath: NSHomeDirectory() + "/Documents")
+        try SafeFile.checkMayRemove(b.p("docs"))
+        // The same folder reached through a link is still that folder.
+        try FileManager.default.createSymbolicLink(atPath: b.p("home"), withDestinationPath: NSHomeDirectory())
+        #expect(throws: SafeFile.Refusal.essential) { try SafeFile.checkMayRemove(b.p("home/Documents")) }
+    }
+
+    /// A program that can write in a folder being deleted or copied swaps
+    /// its subfolders for links to somewhere precious, over and over.
+    private func whileSwapping(_ b: Box, _ work: () -> Void) {
+        let stop = CancellationFlag(), done = DispatchSemaphore(value: 0)
+        Thread.detachNewThread {
+            var i = 0
+            while !stop.isCancelled {
+                let d = b.p("victim/d\(i % 30)")
+                if rename(d, d + "-aside") == 0 {
+                    symlink(b.p("precious"), d)
+                    usleep(30)
+                    unlink(d)
+                    rename(d + "-aside", d)
+                }
+                i += 1
+            }
+            done.signal()
+        }
+        work()
+        stop.cancel()
+        done.wait()
+    }
+
+    @Test func deletingCantBeRedirected() throws {
+        for _ in 0..<4 {
+            let b = try Box()
+            for i in 0..<30 { for j in 0..<12 { try b.write("victim/d\(i)/f\(j)") } }
+            for j in 0..<12 { try b.write("precious/f\(j)") }
+            whileSwapping(b) {
+                for _ in 0..<20 {
+                    guard let id = SafeFile.identity(b.p("victim")) else { break }
+                    try? SafeFile.deleteForGood(b.p("victim"), expected: id)
+                }
+            }
+            for j in 0..<12 { #expect(b.read("precious/f\(j)") == "precious/f\(j)") }
+        }
+    }
+
+    @Test func aCopyDoesntFollowALinkPutThereMeanwhile() throws {
+        let b = try Box()
+        for i in 0..<30 { try b.write("victim/d\(i)/f", "ok") }
+        try b.write("precious/f", "secret")
+        let c = FileCopier()
+        var swapped = false
+        // Swapped for good just before copying reaches it.
+        rename(b.p("victim/d7"), b.p("kept"))
+        symlink(b.p("precious"), b.p("victim/d7"))
+        swapped = true
+        #expect(swapped)
+        _ = try c.copy(b.p("victim"), to: b.p("copy"))
+        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: b.p("copy/d7"))) == b.p("precious"), "copied as a link")
+        whileSwapping(b) { for n in 0..<15 { _ = try? FileCopier().copy(b.p("victim"), to: b.p("copy\(n)")) } }
+        for n in 0..<15 {
+            for i in 0..<30 where SafeFile.isFolder(b.p("copy\(n)/d\(i)")) { #expect(b.read("copy\(n)/d\(i)/f") != "secret") }
+        }
+    }
+
+    @Test func aDeletedResultLeadsNowhere() throws {
+        let t = try TempTree()
+        let idx = t.build()
+        let r = SearchEngine.search("report-draft", options: SearchOptions(), in: idx)!
+        #expect(r.count == 1)
+        let id = idx.lookup(path: t.root.appendingPathComponent("Documents/report-draft.docx").path)!
+        idx.lock.write { idx.markDeletedSubtree(Int(id)) }
+        // It used to come out as ".../Documents/", the folder it was in.
+        #expect(r.info(at: 0).path == FileIndex.gonePath && !SafeFile.exists(r.info(at: 0).path))
+        let folder = t.root.appendingPathComponent("Documents").path
+        #expect(SafeFile.identity(folder + "/\0\0") == nil)
+        #expect(throws: (any Error).self) { try SafeFile.checkMayRemove(folder + "/\0") }
+        #expect(throws: (any Error).self) { try SafeFile.move(folder + "/\0", to: t.root.path + "/moved") }
+        #expect(SafeFile.isFolder(folder))
+    }
+
+    @Test func hugePatternsAreRefused() {
+        for p in ["((((a{100}){100}){100}){100})", "((((){255}){255}){255})", "(((a{0,1}){12}){12}){13}", "(a{1,255}){1,255}", "a{255}{255}", "((x{50}){50}){50}"] {
+            #expect(RegexCheck.problem(p) != nil, "\(p)")
+        }
+        for p in [#"^IMG_\d{4}"#, "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", "a{255}", "[{(]x{2}", #"\{9999\}"#, "(ab|cd){1,40}"] {
+            #expect(RegexCheck.problem(p) == nil, "\(p)")
+        }
+    }
+
+    @Test func quotedValuesReadBackExactly() {
+        for v in [#"a"#, #"Say "hi""#, #"ends in \"#, #"two \\"#, #"\"x\""#, #"a\b"#, #"\\" y"#, "Q1, 2024 *"] {
+            #expect(SearchQuery.parse("tag:" + SearchQuery.quoted(v) + " report").tagPatterns == [FinderTags.literal(FinderTags.fold(v))], "\(v)")
+            #expect(SearchQuery.parse("in:" + SearchQuery.quoted("/x/" + v) + " report").scopePath == "/x/" + v, "\(v)")
+        }
+        #expect(SearchQuery.parse(#"tag:"foo\" report"#).highlightTerms == ["report"])
+    }
+
+    /// Runs `work`, swapping `folder` for a link to `target` at the very
+    /// moment it's about to be opened.
+    private func trap(_ folder: String, _ target: String, _ work: () throws -> Void) rethrows {
+        var sprung = 0
+        let me = pthread_self()
+        SafeFile.aboutToOpen = { name in
+            guard pthread_equal(me, pthread_self()) != 0, name == (folder as NSString).lastPathComponent else { return }
+            if rename(folder, folder + "-aside") == 0 { symlink(target, folder); sprung += 1 }
+        }
+        defer { SafeFile.aboutToOpen = nil }
+        try work()
+        #expect(sprung == 1, "the trap was sprung")
+    }
+
+    @Test func aSwapAtTheWorstMomentReachesNothing() throws {
+        let b = try Box()
+        try b.write("victim/trapped/f", "ok"); try b.write("precious/f", "secret")
+        trap(b.p("victim/trapped"), b.p("precious")) {
+            try? SafeFile.deleteForGood(b.p("victim"), expected: SafeFile.identity(b.p("victim"))!)
+        }
+        #expect(b.read("precious/f") == "secret")
+        let c = try Box()
+        try c.write("victim/trapped/f", "ok"); try c.write("victim/other", "ok"); try c.write("precious/f", "secret")
+        let copier = FileCopier()
+        trap(c.p("victim/trapped"), c.p("precious")) { #expect((try? copier.copy(c.p("victim"), to: c.p("copy"))) == .partial) }
+        #expect(c.read("copy/other") == "ok" && !SafeFile.exists(c.p("copy/trapped/f")) && copier.skipped.count == 1)
+    }
+
+    @Test func aTrashThatsALinkIsntEmptied() throws {
+        let b = try Box()
+        try b.write("precious/f"); try b.write("trash/501/f"); try b.write("trash/501/d/g")
+        symlink(b.p("precious"), b.p("trash/502"))
+        symlink(b.p("trash"), b.p("linked"))
+        for t in ["trash/502", "linked/501"] {
+            // By a link on the way, only its real place is used; a link itself, never.
+            _ = try? SafeFile.emptyTrash(b.p(t), drive: b.path)
+        }
+        #expect(b.read("precious/f") != nil)
+        try b.write("trash/501/f")
+        #expect(try SafeFile.emptyTrash(b.p("trash/501"), drive: b.path) == 0)
+        #expect(SafeFile.isFolder(b.p("trash/501")) && !SafeFile.exists(b.p("trash/501/f")) && !SafeFile.exists(b.p("trash/501/d")))
+        #expect(throws: (any Error).self) { try SafeFile.emptyTrash("/private/var/root", drive: "/") }
+    }
+
+    /// Documents, Desktop and Pictures have this rule.
+    @Test func aFolderNobodyMayDeleteCopies() throws {
+        let b = try Box()
+        try b.write("docs/a"); try b.write("docs/in/b")
+        func rule(_ p: String, _ on: String) throws {
+            let t = Process()
+            t.executableURL = URL(fileURLWithPath: "/bin/chmod")
+            t.arguments = on == "+" ? ["+a", "everyone deny delete", p] : ["-N", p]
+            try t.run(); t.waitUntilExit()
+        }
+        for p in ["docs", "docs/in", "docs/a"] { try rule(b.p(p), "+") }
+        #expect(try FileCopier().copy(b.p("docs"), to: b.p("copy")) == .complete)
+        #expect(b.read("copy/in/b") == "docs/in/b" && !b.all.contains { $0.hasPrefix(".mfe-work") })
+        let rules = acl_get_link_np(b.p("copy"), ACL_TYPE_EXTENDED)
+        #expect(rules != nil, "the copy has the rule too")
+        // And one that's thrown away half-way leaves nothing.
+        #expect(throws: (any Error).self) { try FileCopier().copy(b.p("docs"), into: b.path) { _, _ in throw CancellationError() } }
+        #expect(!b.all.contains { $0.hasPrefix(".mfe-work") })
+        for p in ["docs", "docs/in", "docs/a", "copy", "copy/in", "copy/a"] { try rule(b.p(p), "-") }
+    }
+
+    @Test func hardLinksAndReadOnlyFoldersInAMove() throws {
+        let b = try Box()
+        try b.write("src/one"); try b.write("src/d/x")
+        link(b.p("src/one"), b.p("src/d/two"))
+        var m = try SafeFile.Manifest(b.p("src"))
+        _ = try FileCopier().copy(b.p("src"), to: b.p("copy"))
+        try SafeFile.removeOriginal(m, copiedTo: b.p("copy"))
+        #expect(!SafeFile.exists(b.p("src")) && b.read("copy/d/two") == "src/one")
+        // One that can't be removed keeps all of the original, not half.
+        try b.write("ro/a"); try b.write("ro/d/b")
+        chmod(b.p("ro/d"), 0o555)
+        m = try SafeFile.Manifest(b.p("ro"))
+        _ = try FileCopier().copy(b.p("ro"), to: b.p("ro copy"))
+        #expect(throws: SafeFile.KeptOriginal.self) { try SafeFile.removeOriginal(m, copiedTo: b.p("ro copy")) }
+        #expect(b.read("ro/a") != nil && b.read("ro/d/b") != nil)
+    }
+
+    @Test func copiesKeepWhatTheyShould() throws {
+        let b = try Box()
+        try b.write("src/f"); try b.write("src/tool"); try b.write("src/d/g")
+        chmod(b.p("src/tool"), 0o4755)
+        setxattr(b.p("src/f"), "com.example.x", "v", 1, 0, 0)
+        symlink("f", b.p("src/link"))
+        mkfifo(b.p("src/pipe"), 0o600)
+        var old = [timeval(tv_sec: 1_000_000, tv_usec: 0), timeval(tv_sec: 1_000_000, tv_usec: 0)]
+        utimes(b.p("src/f"), &old); utimes(b.p("src/d"), &old)
+        let c = FileCopier()
+        #expect(try c.copy(b.p("src"), to: b.p("copy")) == .partial)
+        #expect(c.skipped.map { ($0.path as NSString).lastPathComponent } == ["pipe"], "a pipe can't be copied, and doesn't hang")
+        var st = stat()
+        for f in ["f", "d"] { lstat(b.p("copy/" + f), &st); #expect(st.st_mtimespec.tv_sec == 1_000_000, "\(f)") }
+        lstat(b.p("copy/tool"), &st)
+        #expect(st.st_mode & 0o7777 == 0o755)
+        #expect(getxattr(b.p("copy/f"), "com.example.x", nil, 0, 0, 0) == 1)
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: b.p("copy/link")) == "f")
+    }
+
+    /// Moves between real drives: MFE_TEST_DRIVES lists folders on them.
+    /// scripts/test-drives.sh makes disk images for it.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["MFE_TEST_DRIVES"] != nil)) func betweenDrives() throws {
+        let drives = ProcessInfo.processInfo.environment["MFE_TEST_DRIVES"]!.split(separator: ":").map(String.init)
+        for from in drives {
+            for to in drives where to != from {
+                let src = from + "/thing", dst = to + "/thing"
+                for n in ["a.txt", "caf\u{e9}.txt", "sub/한국어 📁/x", "sub/empty", ".DS_Store"] {
+                    let u = URL(fileURLWithPath: src + "/" + n)
+                    try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try Data((n.hasSuffix("empty") ? "" : n).utf8).write(to: u)
+                    setxattr(u.path, "com.example.x", "value", 5, 0, 0)
+                }
+                let m = try SafeFile.Manifest(src)
+                let c = FileCopier()
+                #expect(try c.copy(src, to: dst) == .complete, "\(from) to \(to): \(c.skipped)")
+                #expect(throws: Never.self, "\(from) to \(to)") { try SafeFile.removeOriginal(m, copiedTo: dst) }
+                #expect(!SafeFile.exists(src), "\(from) to \(to)")
+                #expect(try String(contentsOfFile: dst + "/caf\u{e9}.txt", encoding: .utf8) == "caf\u{e9}.txt")
+                #expect(getxattr(dst + "/a.txt", "com.example.x", nil, 0, 0, 0) == 5)
+                try SafeFile.move(dst + "/caf\u{e9}.txt", to: dst + "/CAFE")
+                #expect(throws: (any Error).self) { try SafeFile.move(dst + "/a.txt", to: dst + "/CAFE") }
+                try SafeFile.deleteForGood(dst, expected: SafeFile.identity(dst)!)
+                #expect(!SafeFile.exists(dst))
+                #expect(try FileManager.default.contentsOfDirectory(atPath: to).filter { $0.hasPrefix(".mfe") }.isEmpty)
+            }
+        }
+    }
+}

@@ -2,154 +2,382 @@
    scripts/check-localization.py --write-base from the L() calls in the code;
    each note says where the text appears. */
 
-/* App.swift:178 */
+/* App.swift:227 */
 "This is a development build." = "This is a development build.";
 
-/* App.swift:178 */
+/* App.swift:227 */
 "You have version %@." = "You have version %@.";
 
-/* App.swift:179 */
+/* App.swift:228 */
 "The newest version is on the project's Releases page on GitHub. Mac File Explorer doesn't check for you, because it makes no network connections.\n\nOpen the page in your browser?" = "The newest version is on the project's Releases page on GitHub. Mac File Explorer doesn't check for you, because it makes no network connections.\n\nOpen the page in your browser?";
 
-/* App.swift:180 */
+/* App.swift:229 */
 "Open Releases Page" = "Open Releases Page";
 
-/* App.swift:181, ExplorerModel.swift:410, ExplorerModel.swift:424, ExplorerModel.swift:638 */
+/* App.swift:230, BatchRenameView.swift:280, CloudFiles.swift:23, ExplorerModel.swift:437 */
 "Cancel" = "Cancel";
 
-/* App.swift:193 */
+/* App.swift:264 */
 "Check for Updates…" = "Check for Updates…";
 
-/* App.swift:196 */
+/* App.swift:267 */
 "New Tab" = "New Tab";
 
-/* App.swift:198 */
+/* App.swift:269 */
 "Duplicate Tab" = "Duplicate Tab";
 
-/* App.swift:201 */
+/* App.swift:272 */
 "New Folder" = "New Folder";
 
-/* App.swift:204 */
+/* App.swift:275 */
 "New Text Document" = "New Text Document";
 
-/* App.swift:206, MenuBuilder.swift:34, SettingsView.swift:192 */
+/* App.swift:277, MenuBuilder.swift:44, SettingsView.swift:193 */
 "Duplicate" = "Duplicate";
 
-/* App.swift:210, ExplorerModel.swift:409, FileOperations.swift:780, MenuBuilder.swift:14 */
+/* App.swift:281, ExplorerModel.swift:436, FileOperations.swift:988, MenuBuilder.swift:14 */
 "Open" = "Open";
 
-/* App.swift:213, MenuBuilder.swift:28 */
+/* App.swift:284, MenuBuilder.swift:28 */
 "Open File Location" = "Open File Location";
 
-/* App.swift:216, ExplorerView.swift:558, MenuBuilder.swift:73, MenuBuilder.swift:109 */
+/* App.swift:287, ExplorerView.swift:579, MenuBuilder.swift:88, MenuBuilder.swift:124 */
 "Properties" = "Properties";
 
-/* App.swift:220, ExplorerView.swift:549, MenuBuilder.swift:48 */
+/* App.swift:293, ExplorerView.swift:869, PropertiesView.swift:64, Tags.swift:114 */
+"Tags" = "Tags";
+
+/* App.swift:302, Tags.swift:131 */
+"New Tag…" = "New Tag…";
+
+/* App.swift:303, Tags.swift:132 */
+"Remove All Tags" = "Remove All Tags";
+
+/* App.swift:307, ExplorerView.swift:570, MenuBuilder.swift:62 */
 "Compress to ZIP File" = "Compress to ZIP File";
 
-/* App.swift:222, FileOperations.swift:467, MenuBuilder.swift:44, SettingsView.swift:194 */
+/* App.swift:309, FileOperations.swift:550, MenuBuilder.swift:58, SettingsView.swift:195 */
 "Move to Trash" = "Move to Trash";
 
-/* App.swift:225, MenuBuilder.swift:45 */
+/* App.swift:312, MenuBuilder.swift:59 */
 "Delete Permanently…" = "Delete Permanently…";
 
-/* App.swift:229 */
+/* App.swift:316 */
 "Connect to Server…" = "Connect to Server…";
 
-/* App.swift:235, ExplorerView.swift:548, MenuBuilder.swift:38, SidebarView.swift:174 */
+/* App.swift:322, ExplorerView.swift:569, MenuBuilder.swift:48, SidebarView.swift:175 */
 "Copy as Path" = "Copy as Path";
 
-/* App.swift:238, ExplorerView.swift:545 */
+/* App.swift:325, ExplorerView.swift:566 */
 "Select None" = "Select None";
 
-/* App.swift:240, ExplorerView.swift:546 */
+/* App.swift:327, ExplorerView.swift:567 */
 "Invert Selection" = "Invert Selection";
 
-/* App.swift:242, MenuBuilder.swift:42, SettingsView.swift:191 */
+/* App.swift:329, BatchRenameView.swift:282, MenuBuilder.swift:52, SettingsView.swift:192 */
 "Rename" = "Rename";
 
-/* App.swift:246 */
+/* App.swift:329 */
+"Rename Items…" = "Rename Items…";
+
+/* App.swift:333, BatchRenameView.swift:351 */
 "Find" = "Find";
 
-/* App.swift:248, ExplorerModel.swift:467 */
+/* App.swift:335, ExplorerModel.swift:521 */
 "Search This Mac" = "Search This Mac";
 
-/* App.swift:261 */
+/* App.swift:348 */
 "Larger Icons" = "Larger Icons";
 
-/* App.swift:263 */
+/* App.swift:350 */
 "Smaller Icons" = "Smaller Icons";
 
-/* App.swift:266, MenuBuilder.swift:113 */
+/* App.swift:353, MenuBuilder.swift:128 */
 "Sort By" = "Sort By";
 
-/* App.swift:271, ExplorerView.swift:508, MenuBuilder.swift:134 */
+/* App.swift:358, ExplorerView.swift:529, MenuBuilder.swift:149 */
 "Group By" = "Group By";
 
-/* App.swift:277 */
+/* App.swift:364 */
 "Hide Preview Pane" = "Hide Preview Pane";
 
-/* App.swift:277 */
+/* App.swift:364 */
 "Show Preview Pane" = "Show Preview Pane";
 
-/* App.swift:279 */
+/* App.swift:366 */
 "Hide Details Pane" = "Hide Details Pane";
 
-/* App.swift:279 */
+/* App.swift:366 */
 "Show Details Pane" = "Show Details Pane";
 
-/* App.swift:282 */
+/* App.swift:369 */
 "Hide Hidden Items" = "Hide Hidden Items";
 
-/* App.swift:282 */
+/* App.swift:369 */
 "Show Hidden Items" = "Show Hidden Items";
 
-/* App.swift:284 */
+/* App.swift:371 */
 "Hide File Name Extensions" = "Hide File Name Extensions";
 
-/* App.swift:284 */
+/* App.swift:371 */
 "Show File Name Extensions" = "Show File Name Extensions";
 
-/* App.swift:286, MenuBuilder.swift:88, SettingsView.swift:200 */
+/* App.swift:373, MenuBuilder.swift:103, SettingsView.swift:202 */
 "Refresh" = "Refresh";
 
-/* App.swift:291, SettingsView.swift:182 */
+/* App.swift:378, SettingsView.swift:182 */
 "Go" = "Go";
 
-/* App.swift:292, SettingsView.swift:183 */
+/* App.swift:379, SettingsView.swift:183 */
 "Back" = "Back";
 
-/* App.swift:295, SettingsView.swift:183 */
+/* App.swift:382, SettingsView.swift:183 */
 "Forward" = "Forward";
 
-/* App.swift:298 */
+/* App.swift:385 */
 "Up" = "Up";
 
-/* App.swift:302, ExplorerModel.swift:183, ExplorerView.swift:161, ExplorerView.swift:186 */
+/* App.swift:389, ExplorerModel.swift:203, ExplorerView.swift:172, ExplorerView.swift:197 */
 "This Mac" = "This Mac";
 
-/* App.swift:304, SettingsView.swift:37, SettingsView.swift:184 */
+/* App.swift:391, SettingsView.swift:37, SettingsView.swift:184 */
 "Home" = "Home";
 
-/* App.swift:306, SettingsView.swift:38 */
+/* App.swift:393, SettingsView.swift:38 */
 "Desktop" = "Desktop";
 
-/* App.swift:308, SettingsView.swift:39 */
+/* App.swift:395, SettingsView.swift:39 */
 "Documents" = "Documents";
 
-/* App.swift:310, SettingsView.swift:40 */
+/* App.swift:397, SettingsView.swift:40 */
 "Downloads" = "Downloads";
 
-/* App.swift:312 */
+/* App.swift:399 */
 "Applications" = "Applications";
 
-/* App.swift:315 */
+/* App.swift:405 */
 "Go to Folder… (Address Bar)" = "Go to Folder… (Address Bar)";
 
-/* App.swift:317 */
+/* App.swift:407 */
 "Go to Folder…" = "Go to Folder…";
 
-/* ExplorerModel.swift:109 */
+/* App.swift:55, Localization.swift:199 */
+"Files are still being copied or moved." = "Files are still being copied or moved.";
+
+/* App.swift:56 */
+"Quitting stops this. What's finished stays, and nothing is removed from where it was." = "Quitting stops this. What's finished stays, and nothing is removed from where it was.";
+
+/* App.swift:57 */
+"Keep Going" = "Keep Going";
+
+/* App.swift:58 */
+"Stop and Quit" = "Stop and Quit";
+
+/* AppModel.swift:160 */
+"A batch rename was cut off the last time the app was open." = "A batch rename was cut off the last time the app was open.";
+
+/* AppModel.swift:161 */
+"%@ item already has its new name. Give it its old name back?" = "%@ item already has its new name. Give it its old name back?";
+
+/* AppModel.swift:161 */
+"%@ items already have their new names. Give them their old names back?" = "%@ items already have their new names. Give them their old names back?";
+
+/* AppModel.swift:164 */
+"Put Old Names Back" = "Put Old Names Back";
+
+/* AppModel.swift:165 */
+"Keep New Names" = "Keep New Names";
+
+/* AppModel.swift:172, FileOperations.swift:684 */
+"Some items couldn't be put back, so they were left where they are." = "Some items couldn't be put back, so they were left where they are.";
+
+/* BatchRenameView.swift:115 */
+"Replace Text" = "Replace Text";
+
+/* BatchRenameView.swift:116 */
+"Change Case" = "Change Case";
+
+/* BatchRenameView.swift:117 */
+"Add Text" = "Add Text";
+
+/* BatchRenameView.swift:118 */
+"Add Number" = "Add Number";
+
+/* BatchRenameView.swift:119 */
+"New Name and Number" = "New Name and Number";
+
+/* BatchRenameView.swift:120 */
+"Add Date" = "Add Date";
+
+/* BatchRenameView.swift:121 */
+"Remove Characters" = "Remove Characters";
+
+/* BatchRenameView.swift:203 */
+"Can't read the pattern “%@”." = "Can't read the pattern “%@”.";
+
+/* BatchRenameView.swift:226 */
+"Rename %@ item" = "Rename %@ item";
+
+/* BatchRenameView.swift:226 */
+"Rename %@ items" = "Rename %@ items";
+
+/* BatchRenameView.swift:239 */
+"Add Rule" = "Add Rule";
+
+/* BatchRenameView.swift:245 */
+"Change extensions too" = "Change extensions too";
+
+/* BatchRenameView.swift:272 */
+"Renaming…" = "Renaming…";
+
+/* BatchRenameView.swift:275 */
+"%@ name can't be used" = "%@ name can't be used";
+
+/* BatchRenameView.swift:275 */
+"%@ names can't be used" = "%@ names can't be used";
+
+/* BatchRenameView.swift:276 */
+"%@ name changes" = "%@ name changes";
+
+/* BatchRenameView.swift:276 */
+"%@ names change" = "%@ names change";
+
+/* BatchRenameView.swift:303 */
+"No name" = "No name";
+
+/* BatchRenameView.swift:304 */
+"Can't contain / or :" = "Can't contain / or :";
+
+/* BatchRenameView.swift:305 */
+"Too long" = "Too long";
+
+/* BatchRenameView.swift:306 */
+"Same as another" = "Same as another";
+
+/* BatchRenameView.swift:307 */
+"Already in the folder" = "Already in the folder";
+
+/* BatchRenameView.swift:308 */
+"Starts with a dot, which hides it" = "Starts with a dot, which hides it";
+
+/* BatchRenameView.swift:344 */
+"Remove this rule" = "Remove this rule";
+
+/* BatchRenameView.swift:352 */
+"Replace with" = "Replace with";
+
+/* BatchRenameView.swift:353, ExplorerView.swift:402 */
+"Match Case" = "Match Case";
+
+/* BatchRenameView.swift:354 */
+"Pattern" = "Pattern";
+
+/* BatchRenameView.swift:355 */
+"Find is a regular expression; Replace with can use $1, $2 for its groups." = "Find is a regular expression; Replace with can use $1, $2 for its groups.";
+
+/* BatchRenameView.swift:358 */
+"lowercase" = "lowercase";
+
+/* BatchRenameView.swift:359 */
+"UPPERCASE" = "UPPERCASE";
+
+/* BatchRenameView.swift:360 */
+"Title Case" = "Title Case";
+
+/* BatchRenameView.swift:361 */
+"Sentence case" = "Sentence case";
+
+/* BatchRenameView.swift:365, Localization.swift:162 */
+"Text" = "Text";
+
+/* BatchRenameView.swift:372 */
+"New name" = "New name";
+
+/* BatchRenameView.swift:377, ExplorerView.swift:418, FileItem.swift:262, FileListController.swift:64 */
+"Date Created" = "Date Created";
+
+/* BatchRenameView.swift:378, ExplorerView.swift:413, FileItem.swift:259, FileItem.swift:289 */
+"Date Modified" = "Date Modified";
+
+/* BatchRenameView.swift:388 */
+"First %@ character" = "First %@ character";
+
+/* BatchRenameView.swift:388 */
+"First %@ characters" = "First %@ characters";
+
+/* BatchRenameView.swift:390 */
+"Last %@ character" = "Last %@ character";
+
+/* BatchRenameView.swift:390 */
+"Last %@ characters" = "Last %@ characters";
+
+/* BatchRenameView.swift:397 */
+"Before name" = "Before name";
+
+/* BatchRenameView.swift:398 */
+"After name" = "After name";
+
+/* BatchRenameView.swift:404 */
+"Separator" = "Separator";
+
+/* BatchRenameView.swift:405 */
+"Goes between the name and what's added" = "Goes between the name and what's added";
+
+/* BatchRenameView.swift:409 */
+"Start at %@" = "Start at %@";
+
+/* BatchRenameView.swift:410 */
+"Count by %@" = "Count by %@";
+
+/* BatchRenameView.swift:411 */
+"%@ digit" = "%@ digit";
+
+/* BatchRenameView.swift:411 */
+"%@ digits" = "%@ digits";
+
+/* BatchRenameView.swift:84 */
+"Some items were moved, renamed or deleted since, or their old names are taken, so they keep the names they have now." = "Some items were moved, renamed or deleted since, or their old names are taken, so they keep the names they have now.";
+
+/* BatchRenameView.swift:89, FileOperations.swift:689; meaning: undo */
+"Rename|undo" = "Rename";
+
+/* BatchRenameView.swift:95 */
+"The items couldn't be renamed, and some couldn't be given their old names back." = "The items couldn't be renamed, and some couldn't be given their old names back.";
+
+/* BatchRenameView.swift:96 */
+"These are where they are now:" = "These are where they are now:";
+
+/* BatchRenameView.swift:99 */
+"The items couldn't be renamed, so their names were left as they were." = "The items couldn't be renamed, so their names were left as they were.";
+
+/* CloudFiles.swift:104 */
+"Some downloads couldn't be removed." = "Some downloads couldn't be removed.";
+
+/* CloudFiles.swift:124 */
+"It has changes that aren't in the cloud yet." = "It has changes that aren't in the cloud yet.";
+
+/* CloudFiles.swift:19 */
+"Download “%@”?" = "Download “%@”?";
+
+/* CloudFiles.swift:20 */
+"Download %@ item?" = "Download %@ item?";
+
+/* CloudFiles.swift:20 */
+"Download %@ items?" = "Download %@ items?";
+
+/* CloudFiles.swift:21 */
+"It's only in the cloud. Previewing it downloads it to this Mac." = "It's only in the cloud. Previewing it downloads it to this Mac.";
+
+/* CloudFiles.swift:22 */
+"Download" = "Download";
+
+/* CloudFiles.swift:51, CloudFiles.swift:95, FileOperations.swift:120, FileOperations.swift:145 */
+"“%@”: %@" = "“%@”: %@";
+
+/* CloudFiles.swift:57 */
+"Some items couldn't be downloaded." = "Some items couldn't be downloaded.";
+
+/* ExplorerModel.swift:114 */
 "Search: %@" = "Search: %@";
 
 /* ExplorerModel.swift:15 */
@@ -158,709 +386,757 @@
 /* ExplorerModel.swift:15 */
 "File contents (Spotlight)" = "File contents (Spotlight)";
 
-/* ExplorerModel.swift:379 */
+/* ExplorerModel.swift:405 */
 "“%@” can't be found. It may have been moved or deleted." = "“%@” can't be found. It may have been moved or deleted.";
 
-/* ExplorerModel.swift:403 */
+/* ExplorerModel.swift:430 */
 "Program" = "Program";
 
-/* ExplorerModel.swift:406 */
+/* ExplorerModel.swift:433 */
 "“%@” is a program, not a document." = "“%@” is a program, not a document.";
 
-/* ExplorerModel.swift:407 */
+/* ExplorerModel.swift:434 */
 "Kind: %@\nIn: %@\n\nOpening it runs it. macOS won't check it first, because it wasn't downloaded. Open it only if you trust where it came from." = "Kind: %@\nIn: %@\n\nOpening it runs it. macOS won't check it first, because it wasn't downloaded. Open it only if you trust where it came from.";
 
-/* ExplorerModel.swift:421 */
+/* ExplorerModel.swift:448 */
 "Open %@ item at once?" = "Open %@ item at once?";
 
-/* ExplorerModel.swift:421 */
+/* ExplorerModel.swift:448 */
 "Open %@ items at once?" = "Open %@ items at once?";
 
-/* ExplorerModel.swift:422 */
+/* ExplorerModel.swift:449 */
 "Each file opens in its app, and each folder in a new tab." = "Each file opens in its app, and each folder in a new tab.";
 
-/* ExplorerModel.swift:423 */
+/* ExplorerModel.swift:450 */
 "Open All" = "Open All";
 
-/* ExplorerModel.swift:466 */
+/* ExplorerModel.swift:520 */
 "Search %@" = "Search %@";
 
-/* ExplorerModel.swift:494 */
+/* ExplorerModel.swift:548 */
 "The index is still being built. Results appear when it's ready." = "The index is still being built. Results appear when it's ready.";
 
-/* ExplorerModel.swift:554 */
+/* ExplorerModel.swift:608 */
 "%@ result in %@ s" = "%@ result in %@ s";
 
-/* ExplorerModel.swift:554 */
+/* ExplorerModel.swift:608 */
 "%@ results in %@ s" = "%@ results in %@ s";
 
-/* ExplorerModel.swift:556 */
+/* ExplorerModel.swift:610 */
 "not grouped by folder past %@" = "not grouped by folder past %@";
 
-/* ExplorerModel.swift:579 */
+/* ExplorerModel.swift:633 */
 "%@ Spotlight result in %@ s" = "%@ Spotlight result in %@ s";
 
-/* ExplorerModel.swift:579 */
+/* ExplorerModel.swift:633 */
 "%@ Spotlight results in %@ s" = "%@ Spotlight results in %@ s";
 
-/* ExplorerModel.swift:631 */
+/* ExplorerModel.swift:685 */
 "Save this search" = "Save this search";
 
-/* ExplorerModel.swift:632 */
+/* ExplorerModel.swift:686 */
 "It appears under Saved Searches in the sidebar." = "It appears under Saved Searches in the sidebar.";
 
-/* ExplorerModel.swift:635, FileItem.swift:212, FileItem.swift:242, FileListController.swift:44 */
+/* ExplorerModel.swift:689, FileItem.swift:257, FileItem.swift:287, FileListController.swift:59 */
 "Name" = "Name";
 
-/* ExplorerModel.swift:637 */
+/* ExplorerModel.swift:691 */
 "Save" = "Save";
 
-/* ExplorerView.swift:152 */
-"Type a path, such as ~/Downloads or /Applications" = "Type a path, such as ~/Downloads or /Applications";
-
-/* ExplorerView.swift:205 */
-"Search results" = "Search results";
-
-/* ExplorerView.swift:267 */
-"Show the folders inside" = "Show the folders inside";
-
-/* ExplorerView.swift:306 */
-"No folders inside" = "No folders inside";
-
-/* ExplorerView.swift:322 */
-"This week" = "This week";
-
-/* ExplorerView.swift:322, ListData.swift:187 */
-"Today" = "Today";
-
-/* ExplorerView.swift:322, ListData.swift:188 */
-"Yesterday" = "Yesterday";
-
-/* ExplorerView.swift:323, ListData.swift:194 */
-"Last month" = "Last month";
-
-/* ExplorerView.swift:323, ListData.swift:191 */
-"Last week" = "Last week";
-
-/* ExplorerView.swift:323 */
-"This month" = "This month";
-
-/* ExplorerView.swift:324 */
-"Last 7 days" = "Last 7 days";
-
-/* ExplorerView.swift:324 */
-"Last year" = "Last year";
-
-/* ExplorerView.swift:324 */
-"This year" = "This year";
-
-/* ExplorerView.swift:325 */
-"Last 30 days" = "Last 30 days";
-
-/* ExplorerView.swift:353 */
-"Clear the search (Esc)" = "Clear the search (Esc)";
-
-/* ExplorerView.swift:381 */
-"Search in" = "Search in";
-
-/* ExplorerView.swift:382 */
-"This Mac (every file)" = "This Mac (every file)";
-
-/* ExplorerView.swift:383 */
-"Current folder and subfolders" = "Current folder and subfolders";
-
-/* ExplorerView.swift:386 */
-"Look at" = "Look at";
-
-/* ExplorerView.swift:391 */
-"Match Case" = "Match Case";
-
-/* ExplorerView.swift:392 */
-"Match Inside Words" = "Match Inside Words";
-
-/* ExplorerView.swift:393 */
-"Match Full Path" = "Match Full Path";
-
-/* ExplorerView.swift:394 */
-"Include Hidden Files" = "Include Hidden Files";
-
-/* ExplorerView.swift:395 */
-"Include System and Library Files" = "Include System and Library Files";
-
-/* ExplorerView.swift:397 */
-"Kind" = "Kind";
-
-/* ExplorerView.swift:402, FileItem.swift:214, FileItem.swift:244, FileListController.swift:46 */
-"Date Modified" = "Date Modified";
-
-/* ExplorerView.swift:407, FileItem.swift:217, FileListController.swift:49 */
-"Date Created" = "Date Created";
-
-/* ExplorerView.swift:412, ExplorerView.swift:833, FileItem.swift:216, FileItem.swift:245 */
-"Size" = "Size";
-
-/* ExplorerView.swift:413 */
-"Empty (0 KB)" = "Empty (0 KB)";
-
-/* ExplorerView.swift:413 */
-"Small (10 – 100 KB)" = "Small (10 – 100 KB)";
-
-/* ExplorerView.swift:413 */
-"Tiny (0 – 10 KB)" = "Tiny (0 – 10 KB)";
-
-/* ExplorerView.swift:414 */
-"Large (1 – 16 MB)" = "Large (1 – 16 MB)";
-
-/* ExplorerView.swift:414 */
-"Medium (100 KB – 1 MB)" = "Medium (100 KB – 1 MB)";
-
-/* ExplorerView.swift:415 */
-"Gigantic (> 128 MB)" = "Gigantic (> 128 MB)";
-
-/* ExplorerView.swift:415 */
-"Huge (16 – 128 MB)" = "Huge (16 – 128 MB)";
-
-/* ExplorerView.swift:416 */
-"Over 1 GB" = "Over 1 GB";
-
-/* ExplorerView.swift:421 */
-"Recent Searches" = "Recent Searches";
-
-/* ExplorerView.swift:426 */
-"Clear Recent Searches" = "Clear Recent Searches";
-
-/* ExplorerView.swift:429 */
-"Save Search…" = "Save Search…";
-
-/* ExplorerView.swift:432 */
-"Search Tips…" = "Search Tips…";
-
-/* ExplorerView.swift:439 */
-"Search options and filters" = "Search options and filters";
-
-/* ExplorerView.swift:454, FileItem.swift:92, FileItem.swift:120, FileItem.swift:213 */
-"Folder" = "Folder";
-
-/* ExplorerView.swift:455, MenuBuilder.swift:99 */
-"Text Document" = "Text Document";
-
-/* ExplorerView.swift:457, MenuBuilder.swift:95 */
-"New" = "New";
-
-/* ExplorerView.swift:462 */
-"New folder (⇧⌘N) or text document" = "New folder (⇧⌘N) or text document";
-
-/* ExplorerView.swift:466 */
-"Cut (⌘X)" = "Cut (⌘X)";
-
-/* ExplorerView.swift:467 */
-"Copy (⌘C)" = "Copy (⌘C)";
-
-/* ExplorerView.swift:468 */
-"Paste (⌘V)" = "Paste (⌘V)";
-
-/* ExplorerView.swift:469 */
-"Rename (F2)" = "Rename (F2)";
-
-/* ExplorerView.swift:475, ExplorerView.swift:477 */
-"Share" = "Share";
-
-/* ExplorerView.swift:479 */
-"Move to Trash (Delete)" = "Move to Trash (Delete)";
-
-/* ExplorerView.swift:497, ExplorerView.swift:497, MenuBuilder.swift:123 */
-"Ascending" = "Ascending";
-
-/* ExplorerView.swift:500, ExplorerView.swift:500, MenuBuilder.swift:125 */
-"Descending" = "Descending";
-
-/* ExplorerView.swift:504 */
-"Group by Folder" = "Group by Folder";
-
-/* ExplorerView.swift:517 */
-"Sort" = "Sort";
-
-/* ExplorerView.swift:530 */
-"Preview Pane" = "Preview Pane";
-
-/* ExplorerView.swift:531 */
-"Details Pane" = "Details Pane";
-
-/* ExplorerView.swift:533 */
-"File Name Extensions" = "File Name Extensions";
-
-/* ExplorerView.swift:534 */
-"Hidden Items" = "Hidden Items";
-
-/* ExplorerView.swift:536, MenuBuilder.swift:77, SettingsView.swift:198 */
-"View" = "View";
-
-/* ExplorerView.swift:542, SettingsView.swift:195 */
-"Undo" = "Undo";
-
-/* ExplorerView.swift:544 */
-"Select All" = "Select All";
-
-/* ExplorerView.swift:550, MenuBuilder.swift:52 */
-"Create Shortcut (Alias)" = "Create Shortcut (Alias)";
-
-/* ExplorerView.swift:552, MenuBuilder.swift:70, MenuBuilder.swift:104, SidebarView.swift:175 */
-"Open in Terminal" = "Open in Terminal";
-
-/* ExplorerView.swift:553 */
-"Pin Folder to Quick Access" = "Pin Folder to Quick Access";
-
-/* ExplorerView.swift:553 */
-"Unpin Folder from Quick Access" = "Unpin Folder from Quick Access";
-
-/* ExplorerView.swift:562 */
-"Options…" = "Options…";
-
-/* ExplorerView.swift:569 */
-"More" = "More";
-
-/* ExplorerView.swift:573 */
-"Details pane (⌥⇧P)" = "Details pane (⌥⇧P)";
-
-/* ExplorerView.swift:576 */
-"Preview pane (⌥P)" = "Preview pane (⌥P)";
-
-/* ExplorerView.swift:614 */
-"%@ drive" = "%@ drive";
-
-/* ExplorerView.swift:614 */
-"%@ drives" = "%@ drives";
-
-/* ExplorerView.swift:616 */
-"%@ result" = "%@ result";
-
-/* ExplorerView.swift:616 */
-"%@ results" = "%@ results";
-
-/* ExplorerView.swift:622, ExplorerView.swift:803 */
-"%@ item selected" = "%@ item selected";
-
-/* ExplorerView.swift:622, ExplorerView.swift:803 */
-"%@ items selected" = "%@ items selected";
-
-/* ExplorerView.swift:639, FileOperations.swift:309 */
-"Stop" = "Stop";
-
-/* ExplorerView.swift:645 */
-"Details (⌘6)" = "Details (⌘6)";
-
-/* ExplorerView.swift:648 */
-"Large icons (⌘2)" = "Large icons (⌘2)";
-
-/* ExplorerView.swift:670 */
-"Loading index…" = "Loading index…";
-
-/* ExplorerView.swift:673 */
-"Indexing… %@ item" = "Indexing… %@ item";
-
-/* ExplorerView.swift:673 */
-"Indexing… %@ items" = "Indexing… %@ items";
-
-/* ExplorerView.swift:676 */
-"Adding Desktop, Documents and Downloads…" = "Adding Desktop, Documents and Downloads…";
-
-/* ExplorerView.swift:680 */
-"%@ item indexed" = "%@ item indexed";
-
-/* ExplorerView.swift:680 */
-"%@ items indexed" = "%@ items indexed";
-
-/* ExplorerView.swift:683 */
-"Index error" = "Index error";
-
-/* ExplorerView.swift:687 */
-"Without Full Disk Access, some protected folders aren't searched." = "Without Full Disk Access, some protected folders aren't searched.";
-
-/* ExplorerView.swift:697 */
-"Search index. Click to open settings." = "Search index. Click to open settings.";
-
-/* ExplorerView.swift:698 */
-"macOS may be asking whether this app can see some folders." = "macOS may be asking whether this app can see some folders.";
-
-/* ExplorerView.swift:699 */
-"Built %@." = "Built %@.";
-
-/* ExplorerView.swift:700 */
-"Last change seen %@." = "Last change seen %@.";
-
-/* ExplorerView.swift:720 */
-"Search can't see some of your files yet." = "Search can't see some of your files yet.";
-
-/* ExplorerView.swift:721 */
-"Allow Full Disk Access, then come back here, so every file can be found." = "Allow Full Disk Access, then come back here, so every file can be found.";
-
-/* ExplorerView.swift:725, SidebarView.swift:308 */
-"Allow Full Disk Access…" = "Allow Full Disk Access…";
-
-/* ExplorerView.swift:727 */
-"Not Now" = "Not Now";
-
-/* ExplorerView.swift:729 */
-"Don't Remind Me Again" = "Don't Remind Me Again";
-
-/* ExplorerView.swift:735 */
-"More options" = "More options";
-
-/* ExplorerView.swift:758 */
-"Select a file to preview." = "Select a file to preview.";
-
-/* ExplorerView.swift:804 */
-"Total size" = "Total size";
-
-/* ExplorerView.swift:809 */
-"Items" = "Items";
-
-/* ExplorerView.swift:810, ExplorerView.swift:837, PropertiesView.swift:59, PropertiesView.swift:91 */
-"Location" = "Location";
-
-/* ExplorerView.swift:812 */
-"Select an item to see its details." = "Select an item to see its details.";
-
-/* ExplorerView.swift:833, PropertiesView.swift:100 */
-"%@ (%@ bytes)" = "%@ (%@ bytes)";
-
-/* ExplorerView.swift:834 */
-"Date modified" = "Date modified";
-
-/* ExplorerView.swift:835 */
-"Date created" = "Date created";
-
-/* ExplorerView.swift:846 */
-"Open the folder that holds this item" = "Open the folder that holds this item";
-
-/* ExplorerView.swift:849, FileListController.swift:640 */
-"This item no longer exists." = "This item no longer exists.";
-
-/* ExplorerView.swift:96 */
+/* ExplorerView.swift:107 */
 "Back (⌘[)" = "Back (⌘[)";
 
-/* ExplorerView.swift:97 */
+/* ExplorerView.swift:108 */
 "Forward (⌘])" = "Forward (⌘])";
 
-/* ExplorerView.swift:98 */
+/* ExplorerView.swift:109 */
 "Up to the parent folder (⌘↑)" = "Up to the parent folder (⌘↑)";
 
-/* ExplorerView.swift:99 */
+/* ExplorerView.swift:110 */
 "Refresh (⌘R)" = "Refresh (⌘R)";
 
+/* ExplorerView.swift:163 */
+"Type a path, such as ~/Downloads or /Applications" = "Type a path, such as ~/Downloads or /Applications";
+
+/* ExplorerView.swift:216 */
+"Search results" = "Search results";
+
+/* ExplorerView.swift:278 */
+"Show the folders inside" = "Show the folders inside";
+
+/* ExplorerView.swift:317 */
+"No folders inside" = "No folders inside";
+
+/* ExplorerView.swift:333 */
+"This week" = "This week";
+
+/* ExplorerView.swift:333, ListData.swift:198 */
+"Today" = "Today";
+
+/* ExplorerView.swift:333, ListData.swift:199 */
+"Yesterday" = "Yesterday";
+
+/* ExplorerView.swift:334, ListData.swift:205 */
+"Last month" = "Last month";
+
+/* ExplorerView.swift:334, ListData.swift:202 */
+"Last week" = "Last week";
+
+/* ExplorerView.swift:334 */
+"This month" = "This month";
+
+/* ExplorerView.swift:335 */
+"Last 7 days" = "Last 7 days";
+
+/* ExplorerView.swift:335 */
+"Last year" = "Last year";
+
+/* ExplorerView.swift:335 */
+"This year" = "This year";
+
+/* ExplorerView.swift:336 */
+"Last 30 days" = "Last 30 days";
+
+/* ExplorerView.swift:364 */
+"Clear the search (Esc)" = "Clear the search (Esc)";
+
+/* ExplorerView.swift:392 */
+"Search in" = "Search in";
+
+/* ExplorerView.swift:393 */
+"This Mac (every file)" = "This Mac (every file)";
+
+/* ExplorerView.swift:394 */
+"Current folder and subfolders" = "Current folder and subfolders";
+
+/* ExplorerView.swift:397 */
+"Look at" = "Look at";
+
+/* ExplorerView.swift:403 */
+"Match Inside Words" = "Match Inside Words";
+
+/* ExplorerView.swift:404 */
+"Match Full Path" = "Match Full Path";
+
+/* ExplorerView.swift:405 */
+"Include Hidden Files" = "Include Hidden Files";
+
+/* ExplorerView.swift:406 */
+"Include System and Library Files" = "Include System and Library Files";
+
+/* ExplorerView.swift:408 */
+"Kind" = "Kind";
+
+/* ExplorerView.swift:423 */
+"Tag" = "Tag";
+
+/* ExplorerView.swift:433, ExplorerView.swift:866, FileItem.swift:261, FileItem.swift:290 */
+"Size" = "Size";
+
+/* ExplorerView.swift:434 */
+"Empty (0 KB)" = "Empty (0 KB)";
+
+/* ExplorerView.swift:434 */
+"Small (10 – 100 KB)" = "Small (10 – 100 KB)";
+
+/* ExplorerView.swift:434 */
+"Tiny (0 – 10 KB)" = "Tiny (0 – 10 KB)";
+
+/* ExplorerView.swift:435 */
+"Large (1 – 16 MB)" = "Large (1 – 16 MB)";
+
+/* ExplorerView.swift:435 */
+"Medium (100 KB – 1 MB)" = "Medium (100 KB – 1 MB)";
+
+/* ExplorerView.swift:436 */
+"Gigantic (> 128 MB)" = "Gigantic (> 128 MB)";
+
+/* ExplorerView.swift:436 */
+"Huge (16 – 128 MB)" = "Huge (16 – 128 MB)";
+
+/* ExplorerView.swift:437 */
+"Over 1 GB" = "Over 1 GB";
+
+/* ExplorerView.swift:442 */
+"Recent Searches" = "Recent Searches";
+
+/* ExplorerView.swift:447 */
+"Clear Recent Searches" = "Clear Recent Searches";
+
+/* ExplorerView.swift:450 */
+"Save Search…" = "Save Search…";
+
+/* ExplorerView.swift:453 */
+"Search Tips…" = "Search Tips…";
+
+/* ExplorerView.swift:460 */
+"Search options and filters" = "Search options and filters";
+
+/* ExplorerView.swift:475, FileItem.swift:120, FileItem.swift:154, FileItem.swift:258 */
+"Folder" = "Folder";
+
+/* ExplorerView.swift:476, MenuBuilder.swift:114 */
+"Text Document" = "Text Document";
+
+/* ExplorerView.swift:478, MenuBuilder.swift:110 */
+"New" = "New";
+
+/* ExplorerView.swift:483 */
+"New folder (⇧⌘N) or text document" = "New folder (⇧⌘N) or text document";
+
+/* ExplorerView.swift:487 */
+"Cut (⌘X)" = "Cut (⌘X)";
+
+/* ExplorerView.swift:488 */
+"Copy (⌘C)" = "Copy (⌘C)";
+
+/* ExplorerView.swift:489 */
+"Paste (⌘V)" = "Paste (⌘V)";
+
+/* ExplorerView.swift:490 */
+"Rename (F2)" = "Rename (F2)";
+
+/* ExplorerView.swift:496, ExplorerView.swift:498 */
+"Share" = "Share";
+
+/* ExplorerView.swift:500 */
+"Move to Trash (Delete)" = "Move to Trash (Delete)";
+
+/* ExplorerView.swift:518, ExplorerView.swift:518, MenuBuilder.swift:138 */
+"Ascending" = "Ascending";
+
+/* ExplorerView.swift:521, ExplorerView.swift:521, MenuBuilder.swift:140 */
+"Descending" = "Descending";
+
+/* ExplorerView.swift:525 */
+"Group by Folder" = "Group by Folder";
+
+/* ExplorerView.swift:538 */
+"Sort" = "Sort";
+
+/* ExplorerView.swift:551 */
+"Preview Pane" = "Preview Pane";
+
+/* ExplorerView.swift:552 */
+"Details Pane" = "Details Pane";
+
+/* ExplorerView.swift:554 */
+"File Name Extensions" = "File Name Extensions";
+
+/* ExplorerView.swift:555 */
+"Hidden Items" = "Hidden Items";
+
+/* ExplorerView.swift:557, MenuBuilder.swift:92, SettingsView.swift:199 */
+"View" = "View";
+
+/* ExplorerView.swift:563, SettingsView.swift:196 */
+"Undo" = "Undo";
+
+/* ExplorerView.swift:565 */
+"Select All" = "Select All";
+
+/* ExplorerView.swift:571, MenuBuilder.swift:66 */
+"Create Shortcut (Alias)" = "Create Shortcut (Alias)";
+
+/* ExplorerView.swift:573, MenuBuilder.swift:85, MenuBuilder.swift:119, SidebarView.swift:176 */
+"Open in Terminal" = "Open in Terminal";
+
+/* ExplorerView.swift:574 */
+"Pin Folder to Quick Access" = "Pin Folder to Quick Access";
+
+/* ExplorerView.swift:574 */
+"Unpin Folder from Quick Access" = "Unpin Folder from Quick Access";
+
+/* ExplorerView.swift:583 */
+"Options…" = "Options…";
+
+/* ExplorerView.swift:590 */
+"More" = "More";
+
+/* ExplorerView.swift:594 */
+"Details pane (⌥⇧P)" = "Details pane (⌥⇧P)";
+
+/* ExplorerView.swift:597 */
+"Preview pane (⌥P)" = "Preview pane (⌥P)";
+
+/* ExplorerView.swift:635 */
+"%@ drive" = "%@ drive";
+
+/* ExplorerView.swift:635 */
+"%@ drives" = "%@ drives";
+
+/* ExplorerView.swift:637 */
+"%@ result" = "%@ result";
+
+/* ExplorerView.swift:637 */
+"%@ results" = "%@ results";
+
+/* ExplorerView.swift:643, ExplorerView.swift:836 */
+"%@ item selected" = "%@ item selected";
+
+/* ExplorerView.swift:643, ExplorerView.swift:836 */
+"%@ items selected" = "%@ items selected";
+
+/* ExplorerView.swift:660, FileOperations.swift:379 */
+"Stop" = "Stop";
+
+/* ExplorerView.swift:666 */
+"Details (⌘6)" = "Details (⌘6)";
+
+/* ExplorerView.swift:669 */
+"Large icons (⌘2)" = "Large icons (⌘2)";
+
+/* ExplorerView.swift:691 */
+"Loading index…" = "Loading index…";
+
+/* ExplorerView.swift:694 */
+"Indexing… %@ item" = "Indexing… %@ item";
+
+/* ExplorerView.swift:694 */
+"Indexing… %@ items" = "Indexing… %@ items";
+
+/* ExplorerView.swift:697 */
+"Adding Desktop, Documents and Downloads…" = "Adding Desktop, Documents and Downloads…";
+
+/* ExplorerView.swift:701 */
+"%@ item indexed" = "%@ item indexed";
+
+/* ExplorerView.swift:701 */
+"%@ items indexed" = "%@ items indexed";
+
+/* ExplorerView.swift:704 */
+"Index error" = "Index error";
+
+/* ExplorerView.swift:708 */
+"Without Full Disk Access, some protected folders aren't searched." = "Without Full Disk Access, some protected folders aren't searched.";
+
+/* ExplorerView.swift:718 */
+"Search index. Click to open settings." = "Search index. Click to open settings.";
+
+/* ExplorerView.swift:719 */
+"macOS may be asking whether this app can see some folders." = "macOS may be asking whether this app can see some folders.";
+
+/* ExplorerView.swift:720 */
+"Built %@." = "Built %@.";
+
+/* ExplorerView.swift:721 */
+"Last change seen %@." = "Last change seen %@.";
+
+/* ExplorerView.swift:741 */
+"Search can't see some of your files yet." = "Search can't see some of your files yet.";
+
+/* ExplorerView.swift:742 */
+"Allow Full Disk Access, then come back here, so every file can be found." = "Allow Full Disk Access, then come back here, so every file can be found.";
+
+/* ExplorerView.swift:746, SidebarView.swift:300 */
+"Allow Full Disk Access…" = "Allow Full Disk Access…";
+
+/* ExplorerView.swift:748 */
+"Not Now" = "Not Now";
+
+/* ExplorerView.swift:750 */
+"Don't Remind Me Again" = "Don't Remind Me Again";
+
+/* ExplorerView.swift:756 */
+"More options" = "More options";
+
+/* ExplorerView.swift:779, FileListController.swift:1009 */
+"This file is only in the cloud." = "This file is only in the cloud.";
+
+/* ExplorerView.swift:780 */
+"Download it to see a preview." = "Download it to see a preview.";
+
+/* ExplorerView.swift:781, MenuBuilder.swift:35 */
+"Download Now" = "Download Now";
+
+/* ExplorerView.swift:791 */
+"Select a file to preview." = "Select a file to preview.";
+
+/* ExplorerView.swift:837 */
+"Total size" = "Total size";
+
+/* ExplorerView.swift:842 */
+"Items" = "Items";
+
+/* ExplorerView.swift:843, ExplorerView.swift:871, PropertiesView.swift:60, PropertiesView.swift:94 */
+"Location" = "Location";
+
+/* ExplorerView.swift:845 */
+"Select an item to see its details." = "Select an item to see its details.";
+
+/* ExplorerView.swift:866, PropertiesView.swift:104 */
+"%@ (%@ bytes)" = "%@ (%@ bytes)";
+
+/* ExplorerView.swift:867 */
+"Date modified" = "Date modified";
+
+/* ExplorerView.swift:868 */
+"Date created" = "Date created";
+
+/* ExplorerView.swift:880 */
+"Open the folder that holds this item" = "Open the folder that holds this item";
+
+/* ExplorerView.swift:883, FileListController.swift:788 */
+"This item no longer exists." = "This item no longer exists.";
+
 /* FileItem.swift:121 */
-"Symbolic link" = "Symbolic link";
-
-/* FileItem.swift:143 */
-"Extra Large Icons" = "Extra Large Icons";
-
-/* FileItem.swift:144 */
-"Large Icons" = "Large Icons";
-
-/* FileItem.swift:145 */
-"Medium Icons" = "Medium Icons";
-
-/* FileItem.swift:146 */
-"Small Icons" = "Small Icons";
-
-/* FileItem.swift:147 */
-"List" = "List";
-
-/* FileItem.swift:148 */
-"Details" = "Details";
-
-/* FileItem.swift:149 */
-"Tiles" = "Tiles";
-
-/* FileItem.swift:150 */
-"Content" = "Content";
-
-/* FileItem.swift:211 */
-"Relevance" = "Relevance";
-
-/* FileItem.swift:215, FileItem.swift:243, FileListController.swift:47 */
-"Type" = "Type";
-
-/* FileItem.swift:218, FileListController.swift:50 */
-"Extension" = "Extension";
-
-/* FileItem.swift:241 */
-"(None)" = "(None)";
-
-/* FileItem.swift:263 */
-"You don't have permission to open “%@”. macOS protects this folder. Allow Full Disk Access in System Settings to see it." = "You don't have permission to open “%@”. macOS protects this folder. Allow Full Disk Access in System Settings to see it.";
-
-/* FileItem.swift:264 */
-"“%@” no longer exists." = "“%@” no longer exists.";
-
-/* FileItem.swift:306, Localization.swift:139 */
-"Document" = "Document";
-
-/* FileItem.swift:306 */
-"Package" = "Package";
-
-/* FileItem.swift:307 */
-"Application" = "Application";
-
-/* FileItem.swift:309 */
-"%@ File" = "%@ File";
-
-/* FileItem.swift:358 */
-"Link" = "Link";
-
-/* FileItem.swift:440 */
-"%@ KB" = "%@ KB";
-
-/* FileItem.swift:466 */
-"%@ item" = "%@ item";
-
-/* FileItem.swift:466 */
-"%@ items" = "%@ items";
-
-/* FileItem.swift:93 */
 "%@ (symbolic link)" = "%@ (symbolic link)";
 
-/* FileListController.swift:1159 */
+/* FileItem.swift:155 */
+"Symbolic link" = "Symbolic link";
+
+/* FileItem.swift:180 */
+"Extra Large Icons" = "Extra Large Icons";
+
+/* FileItem.swift:181 */
+"Large Icons" = "Large Icons";
+
+/* FileItem.swift:182 */
+"Medium Icons" = "Medium Icons";
+
+/* FileItem.swift:183 */
+"Small Icons" = "Small Icons";
+
+/* FileItem.swift:184 */
+"List" = "List";
+
+/* FileItem.swift:185 */
+"Details" = "Details";
+
+/* FileItem.swift:186 */
+"Tiles" = "Tiles";
+
+/* FileItem.swift:187 */
+"Content" = "Content";
+
+/* FileItem.swift:188, SettingsView.swift:201 */
+"Columns" = "Columns";
+
+/* FileItem.swift:256 */
+"Relevance" = "Relevance";
+
+/* FileItem.swift:260, FileItem.swift:288, FileListController.swift:62 */
+"Type" = "Type";
+
+/* FileItem.swift:263, FileListController.swift:65 */
+"Extension" = "Extension";
+
+/* FileItem.swift:286 */
+"(None)" = "(None)";
+
+/* FileItem.swift:308 */
+"You don't have permission to open “%@”. macOS protects this folder. Allow Full Disk Access in System Settings to see it." = "You don't have permission to open “%@”. macOS protects this folder. Allow Full Disk Access in System Settings to see it.";
+
+/* FileItem.swift:309 */
+"“%@” no longer exists." = "“%@” no longer exists.";
+
+/* FileItem.swift:351, Localization.swift:157 */
+"Document" = "Document";
+
+/* FileItem.swift:351 */
+"Package" = "Package";
+
+/* FileItem.swift:352 */
+"Application" = "Application";
+
+/* FileItem.swift:354 */
+"%@ File" = "%@ File";
+
+/* FileItem.swift:403 */
+"Link" = "Link";
+
+/* FileItem.swift:487 */
+"%@ KB" = "%@ KB";
+
+/* FileItem.swift:513 */
+"%@ item" = "%@ item";
+
+/* FileItem.swift:513 */
+"%@ items" = "%@ items";
+
+/* FileListController.swift:1172, FileListController.swift:1179 */
+"Only in the cloud" = "Only in the cloud";
+
+/* FileListController.swift:1362 */
 "Modified %@" = "Modified %@";
 
-/* FileListController.swift:232 */
+/* FileListController.swift:344 */
 "No items match your search." = "No items match your search.";
 
-/* FileListController.swift:232 */
+/* FileListController.swift:344, JumpPalette.swift:334 */
 "Searching…" = "Searching…";
 
-/* FileListController.swift:234 */
+/* FileListController.swift:346 */
 "This folder is empty." = "This folder is empty.";
 
-/* FileListController.swift:661 */
+/* FileListController.swift:789 */
+"Only in the cloud. Opening it downloads it." = "Only in the cloud. Opening it downloads it.";
+
+/* FileListController.swift:812 */
 "macOS hasn't let the app read all of this folder, so its full size is unknown. Allow Full Disk Access to see it." = "macOS hasn't let the app read all of this folder, so its full size is unknown. Allow Full Disk Access to see it.";
 
-/* FileOperations.swift:100 */
-"“%@” can't be put inside itself." = "“%@” can't be put inside itself.";
-
-/* FileOperations.swift:104 */
-"“%@” is inside the “%@” it would replace, so it was left where it is." = "“%@” is inside the “%@” it would replace, so it was left where it is.";
-
-/* FileOperations.swift:159 */
-"“%@”: some files inside couldn't be moved, so the original was kept." = "“%@”: some files inside couldn't be moved, so the original was kept.";
-
-/* FileOperations.swift:165 */
-"“%@” was copied, but the original couldn't be removed: %@" = "“%@” was copied, but the original couldn't be removed: %@";
-
-/* FileOperations.swift:170 */
-"“%@”: some files inside couldn't be copied." = "“%@”: some files inside couldn't be copied.";
-
-/* FileOperations.swift:174, FileOperations.swift:479, FileOperations.swift:516 */
-"“%@”: %@" = "“%@”: %@";
-
-/* FileOperations.swift:177 */
-"%@: %@" = "%@: %@";
-
-/* FileOperations.swift:223, FileOperations.swift:236 */
-"%@ of %@" = "%@ of %@";
-
-/* FileOperations.swift:240 */
-"%@/s" = "%@/s";
-
-/* FileOperations.swift:242 */
-"about %@ left" = "about %@ left";
-
-/* FileOperations.swift:279 */
-"Some items couldn't be copied." = "Some items couldn't be copied.";
-
-/* FileOperations.swift:279 */
-"Some items couldn't be moved." = "Some items couldn't be moved.";
-
-/* FileOperations.swift:281 */
-"…and %@ more." = "…and %@ more.";
-
-/* FileOperations.swift:283 */
-"OK" = "OK";
-
-/* FileOperations.swift:284 */
-"Copy List" = "Copy List";
-
-/* FileOperations.swift:297 */
-"folder, modified %@" = "folder, modified %@";
-
-/* FileOperations.swift:298 */
-"%@, modified %@" = "%@, modified %@";
-
-/* FileOperations.swift:301 */
-"“%@” already exists in “%@”." = "“%@” already exists in “%@”.";
-
-/* FileOperations.swift:303 */
-"Already there: %@\nNew one: %@\n\nReplace moves the one already there to the Trash." = "Already there: %@\nNew one: %@\n\nReplace moves the one already there to the Trash.";
-
-/* FileOperations.swift:305 */
-"Keep Both" = "Keep Both";
-
-/* FileOperations.swift:306 */
-"Replace" = "Replace";
-
-/* FileOperations.swift:308 */
-"Skip" = "Skip";
-
-/* FileOperations.swift:311 */
-"Do this for all remaining conflicts" = "Do this for all remaining conflicts";
-
-/* FileOperations.swift:339 */
-"%@ - Copy" = "%@ - Copy";
-
-/* FileOperations.swift:342 */
-"%@ - Copy (%@)" = "%@ - Copy (%@)";
-
-/* FileOperations.swift:359 */
-"You don't have permission." = "You don't have permission.";
-
-/* FileOperations.swift:375; meaning: file name */
-"New folder|file name" = "New folder";
-
-/* FileOperations.swift:378; meaning: undo */
-"New Folder|undo" = "New Folder";
-
-/* FileOperations.swift:381 */
-"Couldn't create a folder here." = "Couldn't create a folder here.";
-
-/* FileOperations.swift:387; meaning: file name */
-"New Text Document|file name" = "New Text Document";
-
-/* FileOperations.swift:389 */
-"Couldn't create a file here." = "Couldn't create a file here.";
-
-/* FileOperations.swift:392; meaning: undo */
-"New Text Document|undo" = "New Text Document";
-
-/* FileOperations.swift:412 */
-"A file name can't contain “/”." = "A file name can't contain “/”.";
-
-/* FileOperations.swift:42 */
-"Moving %@ item to “%@”" = "Moving %@ item to “%@”";
-
-/* FileOperations.swift:42 */
-"Moving %@ items to “%@”" = "Moving %@ items to “%@”";
-
-/* FileOperations.swift:421 */
-"Remove the extension “.%@”?" = "Remove the extension “.%@”?";
-
-/* FileOperations.swift:422 */
-"Change the extension from “.%@” to “.%@”?" = "Change the extension from “.%@” to “.%@”?";
-
-/* FileOperations.swift:423 */
-"If you change a file name extension, the file might open in a different app or become unusable." = "If you change a file name extension, the file might open in a different app or become unusable.";
-
-/* FileOperations.swift:424 */
-"Change" = "Change";
-
-/* FileOperations.swift:429 */
-"There is already an item named “%@” in this folder." = "There is already an item named “%@” in this folder.";
-
-/* FileOperations.swift:43 */
-"Copying %@ item to “%@”" = "Copying %@ item to “%@”";
-
-/* FileOperations.swift:43 */
-"Copying %@ items to “%@”" = "Copying %@ items to “%@”";
-
-/* FileOperations.swift:430 */
-"Choose a different name." = "Choose a different name.";
-
-/* FileOperations.swift:439 */
-"Couldn't rename “%@”." = "Couldn't rename “%@”.";
-
-/* FileOperations.swift:463 */
-"Move %@ item to the Trash?" = "Move %@ item to the Trash?";
-
-/* FileOperations.swift:463 */
-"Move %@ items to the Trash?" = "Move %@ items to the Trash?";
-
-/* FileOperations.swift:465 */
-"These are search results, so they may be in many different folders." = "These are search results, so they may be in many different folders.";
-
-/* FileOperations.swift:466 */
-"You can undo this, or take them back out of the Trash." = "You can undo this, or take them back out of the Trash.";
-
-/* FileOperations.swift:492; meaning: undo */
-"Move to Trash|undo" = "Move to Trash";
-
-/* FileOperations.swift:494 */
-"Some items couldn't be moved to the Trash." = "Some items couldn't be moved to the Trash.";
-
-/* FileOperations.swift:504 */
-"Permanently delete “%@”?" = "Permanently delete “%@”?";
-
-/* FileOperations.swift:505 */
-"Permanently delete these %@ items?" = "Permanently delete these %@ items?";
-
-/* FileOperations.swift:506 */
-"This can't be undone. The items won't go to the Trash." = "This can't be undone. The items won't go to the Trash.";
-
-/* FileOperations.swift:507 */
-"Delete" = "Delete";
-
-/* FileOperations.swift:518 */
-"Some items couldn't be deleted." = "Some items couldn't be deleted.";
-
-/* FileOperations.swift:571; meaning: undo */
-"Rename|undo" = "Rename";
-
-/* FileOperations.swift:585; meaning: undo */
-"Move|undo" = "Move";
-
-/* FileOperations.swift:593; meaning: undo */
-"Copy|undo" = "Copy";
-
-/* FileOperations.swift:613 */
-"Some items no longer exist." = "Some items no longer exist.";
-
-/* FileOperations.swift:618; meaning: file name */
-"Archive|file name" = "Archive";
-
-/* FileOperations.swift:622 */
-"Couldn't compress." = "Couldn't compress.";
-
-/* FileOperations.swift:630, FileOperations.swift:634, FileOperations.swift:650 */
-"Compressing…" = "Compressing…";
-
-/* FileOperations.swift:64 */
-"Getting ready…" = "Getting ready…";
-
-/* FileOperations.swift:640 */
-"Couldn't prepare the archive." = "Couldn't prepare the archive.";
-
-/* FileOperations.swift:666 */
-"Couldn't create “%@”." = "Couldn't create “%@”.";
-
-/* FileOperations.swift:672 */
-"Extracting…" = "Extracting…";
-
-/* FileOperations.swift:674 */
-"Couldn't extract “%@”." = "Couldn't extract “%@”.";
-
-/* FileOperations.swift:748 */
-"%@ alias" = "%@ alias";
-
-/* FileOperations.swift:755 */
-"Couldn't make an alias of “%@”." = "Couldn't make an alias of “%@”.";
-
-/* FileOperations.swift:781 */
-"Choose an app to open the selected items" = "Choose an app to open the selected items";
-
-/* FileOperations.swift:787 */
-"Connect to Server" = "Connect to Server";
-
-/* FileOperations.swift:788 */
-"Enter a server address, for example smb://server/share or afp://server." = "Enter a server address, for example smb://server/share or afp://server.";
-
-/* FileOperations.swift:792 */
+/* FileOperations.swift:1000 */
 "Connect" = "Connect";
 
-/* FileOperations.swift:799 */
+/* FileOperations.swift:1007 */
 "That isn't a server address." = "That isn't a server address.";
 
-/* FileOperations.swift:799 */
+/* FileOperations.swift:1007 */
 "Use a form like smb://server/share." = "Use a form like smb://server/share.";
 
-/* GlobalShortcut.swift:15, SettingsView.swift:187 */
+/* FileOperations.swift:120 */
+"The item it would have replaced is in the Trash." = "The item it would have replaced is in the Trash.";
+
+/* FileOperations.swift:156 */
+"“%@” can't be put inside itself." = "“%@” can't be put inside itself.";
+
+/* FileOperations.swift:160 */
+"“%@” is inside the “%@” it would replace, so it was left where it is." = "“%@” is inside the “%@” it would replace, so it was left where it is.";
+
+/* FileOperations.swift:203 */
+"“%@”: some files inside couldn't be moved, so the original was kept." = "“%@”: some files inside couldn't be moved, so the original was kept.";
+
+/* FileOperations.swift:213 */
+"“%@” was copied, but “%@” in the original changed meanwhile, so what's left of the original was kept." = "“%@” was copied, but “%@” in the original changed meanwhile, so what's left of the original was kept.";
+
+/* FileOperations.swift:216, FileOperations.swift:220 */
+"“%@” was copied, but the original couldn't be removed: %@" = "“%@” was copied, but the original couldn't be removed: %@";
+
+/* FileOperations.swift:223 */
+"“%@”: some files inside couldn't be copied." = "“%@”: some files inside couldn't be copied.";
+
+/* FileOperations.swift:229, FileOperations.swift:835 */
+"%@: %@" = "%@: %@";
+
+/* FileOperations.swift:275, FileOperations.swift:288 */
+"%@ of %@" = "%@ of %@";
+
+/* FileOperations.swift:292 */
+"%@/s" = "%@/s";
+
+/* FileOperations.swift:294 */
+"about %@ left" = "about %@ left";
+
+/* FileOperations.swift:331 */
+"Some items couldn't be copied." = "Some items couldn't be copied.";
+
+/* FileOperations.swift:331 */
+"Some items couldn't be moved." = "Some items couldn't be moved.";
+
+/* FileOperations.swift:333 */
+"…and %@ more." = "…and %@ more.";
+
+/* FileOperations.swift:335 */
+"OK" = "OK";
+
+/* FileOperations.swift:336 */
+"Copy List" = "Copy List";
+
+/* FileOperations.swift:353 */
+"Moving downloads %@ item from the cloud." = "Moving downloads %@ item from the cloud.";
+
+/* FileOperations.swift:353 */
+"Moving downloads %@ items from the cloud." = "Moving downloads %@ items from the cloud.";
+
+/* FileOperations.swift:354 */
+"Copying downloads %@ item from the cloud." = "Copying downloads %@ item from the cloud.";
+
+/* FileOperations.swift:354 */
+"Copying downloads %@ items from the cloud." = "Copying downloads %@ items from the cloud.";
+
+/* FileOperations.swift:355 */
+"They're only in the cloud now, so they're downloaded to this Mac first." = "They're only in the cloud now, so they're downloaded to this Mac first.";
+
+/* FileOperations.swift:356, MenuBuilder.swift:43 */
+"Copy" = "Copy";
+
+/* FileOperations.swift:356 */
+"Move" = "Move";
+
+/* FileOperations.swift:367 */
+"folder, modified %@" = "folder, modified %@";
+
+/* FileOperations.swift:368 */
+"%@, modified %@" = "%@, modified %@";
+
+/* FileOperations.swift:371 */
+"“%@” already exists in “%@”." = "“%@” already exists in “%@”.";
+
+/* FileOperations.swift:373 */
+"Already there: %@\nNew one: %@\n\nReplace moves the one already there to the Trash." = "Already there: %@\nNew one: %@\n\nReplace moves the one already there to the Trash.";
+
+/* FileOperations.swift:375 */
+"Keep Both" = "Keep Both";
+
+/* FileOperations.swift:376 */
+"Replace" = "Replace";
+
+/* FileOperations.swift:378 */
+"Skip" = "Skip";
+
+/* FileOperations.swift:381 */
+"Do this for all remaining conflicts" = "Do this for all remaining conflicts";
+
+/* FileOperations.swift:410 */
+"%@ - Copy" = "%@ - Copy";
+
+/* FileOperations.swift:413 */
+"%@ - Copy (%@)" = "%@ - Copy (%@)";
+
+/* FileOperations.swift:430 */
+"Your Mac or your account needs this folder, so it can't be moved or deleted here." = "Your Mac or your account needs this folder, so it can't be moved or deleted here.";
+
+/* FileOperations.swift:431 */
+"Another drive is inside this folder. Eject it first." = "Another drive is inside this folder. Eject it first.";
+
+/* FileOperations.swift:432 */
+"It isn't the same item any more, so it was left alone." = "It isn't the same item any more, so it was left alone.";
+
+/* FileOperations.swift:435 */
+"Something else has that name now, so nothing was replaced." = "Something else has that name now, so nothing was replaced.";
+
+/* FileOperations.swift:438 */
+"You don't have permission." = "You don't have permission.";
+
+/* FileOperations.swift:454; meaning: file name */
+"New folder|file name" = "New folder";
+
+/* FileOperations.swift:457; meaning: undo */
+"New Folder|undo" = "New Folder";
+
+/* FileOperations.swift:460 */
+"Couldn't create a folder here." = "Couldn't create a folder here.";
+
+/* FileOperations.swift:466; meaning: file name */
+"New Text Document|file name" = "New Text Document";
+
+/* FileOperations.swift:468 */
+"Couldn't create a file here." = "Couldn't create a file here.";
+
+/* FileOperations.swift:471; meaning: undo */
+"New Text Document|undo" = "New Text Document";
+
+/* FileOperations.swift:491 */
+"A file name can't contain “/”." = "A file name can't contain “/”.";
+
+/* FileOperations.swift:500 */
+"Remove the extension “.%@”?" = "Remove the extension “.%@”?";
+
+/* FileOperations.swift:501 */
+"Change the extension from “.%@” to “.%@”?" = "Change the extension from “.%@” to “.%@”?";
+
+/* FileOperations.swift:502 */
+"If you change a file name extension, the file might open in a different app or become unusable." = "If you change a file name extension, the file might open in a different app or become unusable.";
+
+/* FileOperations.swift:503 */
+"Change" = "Change";
+
+/* FileOperations.swift:513 */
+"There is already an item named “%@” in this folder." = "There is already an item named “%@” in this folder.";
+
+/* FileOperations.swift:514 */
+"Choose a different name." = "Choose a different name.";
+
+/* FileOperations.swift:517 */
+"Couldn't rename “%@”." = "Couldn't rename “%@”.";
+
+/* FileOperations.swift:546 */
+"Move %@ item to the Trash?" = "Move %@ item to the Trash?";
+
+/* FileOperations.swift:546 */
+"Move %@ items to the Trash?" = "Move %@ items to the Trash?";
+
+/* FileOperations.swift:548 */
+"These are search results, so they may be in many different folders." = "These are search results, so they may be in many different folders.";
+
+/* FileOperations.swift:549 */
+"You can undo this, or take them back out of the Trash." = "You can undo this, or take them back out of the Trash.";
+
+/* FileOperations.swift:573; meaning: undo */
+"Move to Trash|undo" = "Move to Trash";
+
+/* FileOperations.swift:575 */
+"Some items couldn't be moved to the Trash." = "Some items couldn't be moved to the Trash.";
+
+/* FileOperations.swift:581 */
+"and %@ more" = "and %@ more";
+
+/* FileOperations.swift:597, FileOperations.swift:621 */
+"Some items couldn't be deleted." = "Some items couldn't be deleted.";
+
+/* FileOperations.swift:603 */
+"Permanently delete “%@”?" = "Permanently delete “%@”?";
+
+/* FileOperations.swift:604 */
+"Permanently delete these %@ items?" = "Permanently delete these %@ items?";
+
+/* FileOperations.swift:606 */
+"This can't be undone. The items won't go to the Trash." = "This can't be undone. The items won't go to the Trash.";
+
+/* FileOperations.swift:607 */
+"Delete" = "Delete";
+
+/* FileOperations.swift:64 */
+"Moving %@ item to “%@”" = "Moving %@ item to “%@”";
+
+/* FileOperations.swift:64 */
+"Moving %@ items to “%@”" = "Moving %@ items to “%@”";
+
+/* FileOperations.swift:65 */
+"Copying %@ item to “%@”" = "Copying %@ item to “%@”";
+
+/* FileOperations.swift:65 */
+"Copying %@ items to “%@”" = "Copying %@ items to “%@”";
+
+/* FileOperations.swift:711, FileOperations.swift:737; meaning: undo */
+"Move|undo" = "Move";
+
+/* FileOperations.swift:754 */
+"Some items couldn't be undone, so they were left where they are." = "Some items couldn't be undone, so they were left where they are.";
+
+/* FileOperations.swift:757; meaning: undo */
+"Copy|undo" = "Copy";
+
+/* FileOperations.swift:768 */
+"“%@” isn't empty any more, so it was left where it is." = "“%@” isn't empty any more, so it was left where it is.";
+
+/* FileOperations.swift:788 */
+"Some items no longer exist." = "Some items no longer exist.";
+
+/* FileOperations.swift:793, FileOperations.swift:852; meaning: file name */
+"Archive|file name" = "Archive";
+
+/* FileOperations.swift:798, FileOperations.swift:809 */
+"Couldn't compress." = "Couldn't compress.";
+
+/* FileOperations.swift:817, FileOperations.swift:821, FileOperations.swift:839 */
+"Compressing…" = "Compressing…";
+
+/* FileOperations.swift:85 */
+"Getting ready…" = "Getting ready…";
+
+/* FileOperations.swift:858, FileOperations.swift:876 */
+"Couldn't extract “%@”." = "Couldn't extract “%@”.";
+
+/* FileOperations.swift:874 */
+"Extracting…" = "Extracting…";
+
+/* FileOperations.swift:957 */
+"%@ alias" = "%@ alias";
+
+/* FileOperations.swift:963 */
+"Couldn't make an alias of “%@”." = "Couldn't make an alias of “%@”.";
+
+/* FileOperations.swift:989 */
+"Choose an app to open the selected items" = "Choose an app to open the selected items";
+
+/* FileOperations.swift:995 */
+"Connect to Server" = "Connect to Server";
+
+/* FileOperations.swift:996 */
+"Enter a server address, for example smb://server/share or afp://server." = "Enter a server address, for example smb://server/share or afp://server.";
+
+/* GlobalShortcut.swift:15, SettingsView.swift:188 */
 "⌃⌥Space" = "⌃⌥Space";
 
 /* GlobalShortcut.swift:16 */
@@ -869,226 +1145,247 @@
 /* GlobalShortcut.swift:18 */
 "Off" = "Off";
 
-/* ListData.swift:172, ListData.swift:178 */
-"Other" = "Other";
+/* JumpPalette.swift:28 */
+"Jump to Folder or Command…" = "Jump to Folder or Command…";
 
-/* ListData.swift:183 */
-"Unknown" = "Unknown";
+/* JumpPalette.swift:326 */
+"Folder name, or > for commands" = "Folder name, or > for commands";
 
-/* ListData.swift:186 */
-"In the future" = "In the future";
+/* JumpPalette.swift:334 */
+"No folders or commands match." = "No folders or commands match.";
 
-/* ListData.swift:189 */
-"Earlier this week" = "Earlier this week";
-
-/* ListData.swift:192 */
-"Earlier this month" = "Earlier this month";
-
-/* ListData.swift:195 */
-"Earlier this year" = "Earlier this year";
-
-/* ListData.swift:196 */
-"A long time ago" = "A long time ago";
-
-/* ListData.swift:198, SidebarView.swift:262 */
+/* JumpPalette.swift:342, ListData.swift:209, SidebarView.swift:254 */
 "Folders" = "Folders";
 
-/* ListData.swift:201 */
-"Empty" = "Empty";
+/* JumpPalette.swift:346 */
+"Commands" = "Commands";
 
-/* ListData.swift:202 */
-"Tiny (0 – 16 KB)" = "Tiny (0 – 16 KB)";
+/* JumpPalette.swift:404 */
+"Not available right now" = "Not available right now";
+
+/* ListData.swift:183, ListData.swift:189 */
+"Other" = "Other";
+
+/* ListData.swift:194 */
+"Unknown" = "Unknown";
+
+/* ListData.swift:197 */
+"In the future" = "In the future";
+
+/* ListData.swift:200 */
+"Earlier this week" = "Earlier this week";
 
 /* ListData.swift:203 */
-"Small (16 KB – 1 MB)" = "Small (16 KB – 1 MB)";
-
-/* ListData.swift:204 */
-"Medium (1 – 128 MB)" = "Medium (1 – 128 MB)";
-
-/* ListData.swift:205 */
-"Large (128 MB – 1 GB)" = "Large (128 MB – 1 GB)";
+"Earlier this month" = "Earlier this month";
 
 /* ListData.swift:206 */
-"Huge (1 – 4 GB)" = "Huge (1 – 4 GB)";
+"Earlier this year" = "Earlier this year";
 
 /* ListData.swift:207 */
+"A long time ago" = "A long time ago";
+
+/* ListData.swift:212 */
+"Empty" = "Empty";
+
+/* ListData.swift:213 */
+"Tiny (0 – 16 KB)" = "Tiny (0 – 16 KB)";
+
+/* ListData.swift:214 */
+"Small (16 KB – 1 MB)" = "Small (16 KB – 1 MB)";
+
+/* ListData.swift:215 */
+"Medium (1 – 128 MB)" = "Medium (1 – 128 MB)";
+
+/* ListData.swift:216 */
+"Large (128 MB – 1 GB)" = "Large (128 MB – 1 GB)";
+
+/* ListData.swift:217 */
+"Huge (1 – 4 GB)" = "Huge (1 – 4 GB)";
+
+/* ListData.swift:218 */
 "Gigantic (> 4 GB)" = "Gigantic (> 4 GB)";
 
-/* Localization.swift:135 */
+/* Localization.swift:153 */
 "File" = "File";
 
-/* Localization.swift:136 */
+/* Localization.swift:154 */
 "Image" = "Image";
 
-/* Localization.swift:137 */
+/* Localization.swift:155 */
 "Video" = "Video";
 
-/* Localization.swift:138 */
+/* Localization.swift:156 */
 "Audio" = "Audio";
 
-/* Localization.swift:140 */
+/* Localization.swift:158 */
 "Archive" = "Archive";
 
-/* Localization.swift:141 */
+/* Localization.swift:159 */
 "App" = "App";
 
-/* Localization.swift:142 */
+/* Localization.swift:160 */
 "Code" = "Code";
 
-/* Localization.swift:143 */
+/* Localization.swift:161 */
 "PDF" = "PDF";
 
-/* Localization.swift:144 */
-"Text" = "Text";
-
-/* Localization.swift:153 */
+/* Localization.swift:171 */
 "ext: needs a value, such as ext:pdf" = "ext: needs a value, such as ext:pdf";
 
-/* Localization.swift:154 */
+/* Localization.swift:172 */
 "Unknown kind “%@”" = "Unknown kind “%@”";
 
-/* Localization.swift:155 */
+/* Localization.swift:173 */
 "Can't read the size “%@”" = "Can't read the size “%@”";
 
-/* Localization.swift:156 */
+/* Localization.swift:174 */
 "Can't read the date “%@”" = "Can't read the date “%@”";
 
-/* Localization.swift:157 */
+/* Localization.swift:175 */
 "regex: needs a pattern" = "regex: needs a pattern";
 
-/* Localization.swift:158 */
+/* Localization.swift:176 */
 "Can't read the pattern “%@”: %@" = "Can't read the pattern “%@”: %@";
 
-/* Localization.swift:159 */
+/* Localization.swift:177 */
 "This search is too complex, so part of it was left out." = "This search is too complex, so part of it was left out.";
 
-/* Localization.swift:160 */
+/* Localization.swift:178 */
 "The folder %@ is not in the index." = "The folder %@ is not in the index.";
 
-/* Localization.swift:174 */
-"Language" = "Language";
-
 /* Localization.swift:179 */
-"Files are still being copied or moved." = "Files are still being copied or moved.";
+"tag: needs a tag name, such as tag:red" = "tag: needs a tag name, such as tag:red";
 
 /* Localization.swift:180 */
+"Spotlight didn't list every tagged item, so tag: results may be incomplete." = "Spotlight didn't list every tagged item, so tag: results may be incomplete.";
+
+/* Localization.swift:194 */
+"Language" = "Language";
+
+/* Localization.swift:200 */
 "Change the language when they're done, because the app restarts to switch." = "Change the language when they're done, because the app restarts to switch.";
 
-/* MenuBuilder.swift:146 */
-"Open With" = "Open With";
-
-/* MenuBuilder.swift:159 */
-"%@ (default)" = "%@ (default)";
-
-/* MenuBuilder.swift:169 */
-"Other…" = "Other…";
-
-/* MenuBuilder.swift:17, SidebarView.swift:166 */
-"Open in New Tab" = "Open in New Tab";
-
-/* MenuBuilder.swift:20, SidebarView.swift:167 */
-"Open in New Window" = "Open in New Window";
-
-/* MenuBuilder.swift:32 */
-"Cut" = "Cut";
-
-/* MenuBuilder.swift:33 */
-"Copy" = "Copy";
-
-/* MenuBuilder.swift:36 */
-"Paste into Folder" = "Paste into Folder";
-
-/* MenuBuilder.swift:50 */
-"Extract All" = "Extract All";
-
-/* MenuBuilder.swift:56, SidebarView.swift:170 */
-"Unpin from Quick Access" = "Unpin from Quick Access";
-
-/* MenuBuilder.swift:60, MenuBuilder.swift:107, SidebarView.swift:172 */
-"Pin to Quick Access" = "Pin to Quick Access";
-
-/* MenuBuilder.swift:72, MenuBuilder.swift:105, PropertiesView.swift:26, SidebarView.swift:176 */
-"Show in Finder" = "Show in Finder";
-
-/* MenuBuilder.swift:92 */
+/* MenuBuilder.swift:107 */
 "Paste" = "Paste";
 
-/* PropertiesView.swift:122 */
+/* MenuBuilder.swift:161 */
+"Open With" = "Open With";
+
+/* MenuBuilder.swift:17, SidebarView.swift:167 */
+"Open in New Tab" = "Open in New Tab";
+
+/* MenuBuilder.swift:174 */
+"%@ (default)" = "%@ (default)";
+
+/* MenuBuilder.swift:184 */
+"Other…" = "Other…";
+
+/* MenuBuilder.swift:20, SidebarView.swift:168 */
+"Open in New Window" = "Open in New Window";
+
+/* MenuBuilder.swift:38 */
+"Remove Download" = "Remove Download";
+
+/* MenuBuilder.swift:42 */
+"Cut" = "Cut";
+
+/* MenuBuilder.swift:46 */
+"Paste into Folder" = "Paste into Folder";
+
+/* MenuBuilder.swift:54 */
+"Rename %@ Items…" = "Rename %@ Items…";
+
+/* MenuBuilder.swift:54 */
+"Rename %@ Item…" = "Rename %@ Item…";
+
+/* MenuBuilder.swift:64 */
+"Extract All" = "Extract All";
+
+/* MenuBuilder.swift:70, SidebarView.swift:171 */
+"Unpin from Quick Access" = "Unpin from Quick Access";
+
+/* MenuBuilder.swift:74, MenuBuilder.swift:122, SidebarView.swift:173 */
+"Pin to Quick Access" = "Pin to Quick Access";
+
+/* MenuBuilder.swift:87, MenuBuilder.swift:120, PropertiesView.swift:27, SidebarView.swift:177 */
+"Show in Finder" = "Show in Finder";
+
+/* PropertiesView.swift:126 */
 "No access" = "No access";
 
-/* PropertiesView.swift:122 */
+/* PropertiesView.swift:126 */
 "Read & Write" = "Read & Write";
 
-/* PropertiesView.swift:122 */
+/* PropertiesView.swift:126 */
 "Read only" = "Read only";
 
-/* PropertiesView.swift:124 */
+/* PropertiesView.swift:128 */
 "%@   You (owner): %@ · Group: %@ · Everyone: %@" = "%@   You (owner): %@ · Group: %@ · Everyone: %@";
 
-/* PropertiesView.swift:143 */
+/* PropertiesView.swift:147 */
 "The Hidden attribute couldn't be changed." = "The Hidden attribute couldn't be changed.";
 
-/* PropertiesView.swift:153 */
+/* PropertiesView.swift:157 */
 "The Locked attribute couldn't be changed." = "The Locked attribute couldn't be changed.";
 
-/* PropertiesView.swift:29, SettingsView.swift:259 */
+/* PropertiesView.swift:30, SettingsView.swift:262 */
 "Done" = "Done";
 
-/* PropertiesView.swift:61, PropertiesView.swift:93 */
+/* PropertiesView.swift:62, PropertiesView.swift:96 */
 "Size on disk" = "Size on disk";
 
-/* PropertiesView.swift:63, PropertiesView.swift:94 */
+/* PropertiesView.swift:66, PropertiesView.swift:97 */
 "%@ file" = "%@ file";
 
-/* PropertiesView.swift:63, PropertiesView.swift:94 */
+/* PropertiesView.swift:66, PropertiesView.swift:97 */
 "%@ files" = "%@ files";
 
-/* PropertiesView.swift:63, PropertiesView.swift:94 */
+/* PropertiesView.swift:66, PropertiesView.swift:97 */
 "%@, %@" = "%@, %@";
 
-/* PropertiesView.swift:63, PropertiesView.swift:94 */
+/* PropertiesView.swift:66, PropertiesView.swift:97 */
 "Contains" = "Contains";
 
-/* PropertiesView.swift:64, PropertiesView.swift:95 */
+/* PropertiesView.swift:67, PropertiesView.swift:98 */
 "%@ folder" = "%@ folder";
 
-/* PropertiesView.swift:64, PropertiesView.swift:95 */
+/* PropertiesView.swift:67, PropertiesView.swift:98 */
 "%@ folders" = "%@ folders";
 
-/* PropertiesView.swift:67 */
+/* PropertiesView.swift:70 */
 "Created" = "Created";
 
-/* PropertiesView.swift:68 */
+/* PropertiesView.swift:71 */
 "Modified" = "Modified";
 
-/* PropertiesView.swift:69 */
+/* PropertiesView.swift:72 */
 "Accessed" = "Accessed";
 
-/* PropertiesView.swift:72 */
+/* PropertiesView.swift:75 */
 "Opens with" = "Opens with";
 
-/* PropertiesView.swift:74 */
+/* PropertiesView.swift:77 */
 "Owner" = "Owner";
 
-/* PropertiesView.swift:75 */
+/* PropertiesView.swift:78 */
 "Group" = "Group";
 
-/* PropertiesView.swift:76 */
+/* PropertiesView.swift:79 */
 "Permissions" = "Permissions";
 
-/* PropertiesView.swift:78 */
+/* PropertiesView.swift:81 */
 "Attributes" = "Attributes";
 
-/* PropertiesView.swift:80 */
+/* PropertiesView.swift:83 */
 "Locked (read-only)" = "Locked (read-only)";
 
-/* PropertiesView.swift:81 */
+/* PropertiesView.swift:84 */
 "Hidden" = "Hidden";
 
-/* PropertiesView.swift:91 */
+/* PropertiesView.swift:94 */
 "Various folders" = "Various folders";
 
-/* SettingsView.swift:100, SettingsView.swift:186; meaning: heading */
+/* SettingsView.swift:100, SettingsView.swift:187; meaning: heading */
 "Search|heading" = "Search";
 
 /* SettingsView.swift:101 */
@@ -1184,193 +1481,202 @@
 /* SettingsView.swift:184 */
 "Type in the address bar" = "Type in the address bar";
 
-/* SettingsView.swift:187 */
-"Clear the search" = "Clear the search";
-
-/* SettingsView.swift:187 */
-"Esc" = "Esc";
-
-/* SettingsView.swift:187, SidebarView.swift:316 */
-"Search" = "Search";
-
-/* SettingsView.swift:187 */
-"Search from any app (Settings › General)" = "Search from any app (Settings › General)";
-
-/* SettingsView.swift:187 */
-"⌘F  or  ⌘E" = "⌘F  or  ⌘E";
+/* SettingsView.swift:185 */
+"Jump to a folder or command" = "Jump to a folder or command";
 
 /* SettingsView.swift:188 */
+"Clear the search" = "Clear the search";
+
+/* SettingsView.swift:188 */
+"Esc" = "Esc";
+
+/* SettingsView.swift:188, SidebarView.swift:308 */
+"Search" = "Search";
+
+/* SettingsView.swift:188 */
+"Search from any app (Settings › General)" = "Search from any app (Settings › General)";
+
+/* SettingsView.swift:188 */
+"⌘F  or  ⌘E" = "⌘F  or  ⌘E";
+
+/* SettingsView.swift:189 */
 "Open file location" = "Open file location";
 
-/* SettingsView.swift:190 */
+/* SettingsView.swift:191 */
 "Files" = "Files";
 
-/* SettingsView.swift:191 */
+/* SettingsView.swift:192 */
 "F2  or  ⇧⌘Return" = "F2  or  ⇧⌘Return";
 
-/* SettingsView.swift:191 */
+/* SettingsView.swift:192 */
 "Quick Look" = "Quick Look";
 
-/* SettingsView.swift:191 */
+/* SettingsView.swift:192 */
 "Return" = "Return";
 
-/* SettingsView.swift:191 */
+/* SettingsView.swift:192 */
 "Space" = "Space";
 
-/* SettingsView.swift:192 */
+/* SettingsView.swift:193 */
 "Tab  /  ⇧Tab" = "Tab  /  ⇧Tab";
 
-/* SettingsView.swift:192 */
+/* SettingsView.swift:193 */
 "While renaming: save and rename the next or previous item" = "While renaming: save and rename the next or previous item";
 
-/* SettingsView.swift:193 */
+/* SettingsView.swift:194 */
 "New folder" = "New folder";
 
-/* SettingsView.swift:194 */
+/* SettingsView.swift:195 */
 "Copy / cut / paste" = "Copy / cut / paste";
 
-/* SettingsView.swift:194 */
+/* SettingsView.swift:195 */
 "Delete  or  ⌘⌫" = "Delete  or  ⌘⌫";
 
-/* SettingsView.swift:195 */
+/* SettingsView.swift:196 */
 "Copy as path" = "Copy as path";
 
-/* SettingsView.swift:195 */
+/* SettingsView.swift:196 */
 "Delete permanently" = "Delete permanently";
 
-/* SettingsView.swift:195 */
+/* SettingsView.swift:196 */
 "⇧Delete  or  ⇧⌘⌫" = "⇧Delete  or  ⇧⌘⌫";
 
-/* SettingsView.swift:196 */
+/* SettingsView.swift:197 */
 "Select all" = "Select all";
 
-/* SettingsView.swift:199 */
+/* SettingsView.swift:200 */
 "Bigger / smaller icons" = "Bigger / smaller icons";
 
-/* SettingsView.swift:199 */
+/* SettingsView.swift:200 */
 "Extra large icons … Content" = "Extra large icons … Content";
 
-/* SettingsView.swift:200 */
+/* SettingsView.swift:201 */
+"In Columns: back a column, or into the selected folder" = "In Columns: back a column, or into the selected folder";
+
+/* SettingsView.swift:202 */
 "Details pane" = "Details pane";
 
-/* SettingsView.swift:200 */
+/* SettingsView.swift:202 */
 "Preview pane" = "Preview pane";
 
-/* SettingsView.swift:200 */
+/* SettingsView.swift:202 */
 "⌘R  or  F5" = "⌘R  or  F5";
 
-/* SettingsView.swift:224 */
+/* SettingsView.swift:226 */
 "Names with a word that starts with “report”, anywhere on this Mac" = "Names with a word that starts with “report”, anywhere on this Mac";
 
-/* SettingsView.swift:225 */
+/* SettingsView.swift:227 */
 "Both words, in any order" = "Both words, in any order";
 
-/* SettingsView.swift:226 */
+/* SettingsView.swift:228 */
 "The exact phrase" = "The exact phrase";
 
-/* SettingsView.swift:227 */
+/* SettingsView.swift:229 */
 "Either word (OR also works)" = "Either word (OR also works)";
 
-/* SettingsView.swift:228 */
+/* SettingsView.swift:230 */
 "Parentheses group words" = "Parentheses group words";
 
-/* SettingsView.swift:229 */
+/* SettingsView.swift:231 */
 "Leave out names with “thumb” (or NOT, !)" = "Leave out names with “thumb” (or NOT, !)";
 
-/* SettingsView.swift:230 */
+/* SettingsView.swift:232 */
 "Wildcards: * is any text, ? is one character" = "Wildcards: * is any text, ? is one character";
 
-/* SettingsView.swift:231 */
+/* SettingsView.swift:233 */
 "By extension" = "By extension";
 
-/* SettingsView.swift:232 */
+/* SettingsView.swift:234 */
 "By kind: folder, file, image, video, audio, document, archive, app, code, pdf, text" = "By kind: folder, file, image, video, audio, document, archive, app, code, pdf, text";
 
-/* SettingsView.swift:233 */
+/* SettingsView.swift:235 */
 "By size: empty, tiny, small, medium, large, huge, gigantic" = "By size: empty, tiny, small, medium, large, huge, gigantic";
 
-/* SettingsView.swift:234 */
+/* SettingsView.swift:236 */
 "By date modified, also dm:>2024-01-01 or ranges with .." = "By date modified, also dm:>2024-01-01 or ranges with ..";
 
-/* SettingsView.swift:235 */
+/* SettingsView.swift:237 */
 "By date created, with the same date words" = "By date created, with the same date words";
 
-/* SettingsView.swift:236 */
+/* SettingsView.swift:238 */
 "Only inside a folder" = "Only inside a folder";
 
-/* SettingsView.swift:237 */
+/* SettingsView.swift:239 */
 "A / matches the folder path, too" = "A / matches the folder path, too";
 
-/* SettingsView.swift:238 */
+/* SettingsView.swift:240 */
 "Only folders, or only files" = "Only folders, or only files";
 
-/* SettingsView.swift:239 */
+/* SettingsView.swift:241 */
 "A pattern (regular expression) for the name" = "A pattern (regular expression) for the name";
 
-/* SettingsView.swift:244 */
+/* SettingsView.swift:242 */
+"By Finder tag, from Spotlight" = "By Finder tag, from Spotlight";
+
+/* SettingsView.swift:247 */
 "Search tips" = "Search tips";
 
-/* SettingsView.swift:245 */
+/* SettingsView.swift:248 */
 "Search looks at the names of every file and folder on this Mac. Combine words and filters as you like." = "Search looks at the names of every file and folder on this Mac. Combine words and filters as you like.";
 
-/* SettingsView.swift:255 */
+/* SettingsView.swift:258 */
 "A word matches where a word in the name starts: “plan” finds “Site Plan.pdf” and “floorPlan”, not “explanation”. Capital letters and accents don't matter: “deja” finds “Déjà vu”. Turn on Match Inside Words in the filter menu to match anywhere. To search inside files instead, choose “File contents (Spotlight)”." = "A word matches where a word in the name starts: “plan” finds “Site Plan.pdf” and “floorPlan”, not “explanation”. Capital letters and accents don't matter: “deja” finds “Déjà vu”. Turn on Match Inside Words in the filter menu to match anywhere. To search inside files instead, choose “File contents (Spotlight)”.";
 
-/* SettingsView.swift:278 */
+/* SettingsView.swift:281 */
 "Give search access to your files" = "Give search access to your files";
 
-/* SettingsView.swift:280 */
+/* SettingsView.swift:283 */
 "Allow Full Disk Access" = "Allow Full Disk Access";
 
-/* SettingsView.swift:280 */
+/* SettingsView.swift:283 */
 "Recommended" = "Recommended";
 
-/* SettingsView.swift:281 */
+/* SettingsView.swift:284 */
 "So search can see every file, and macOS stops asking about each folder." = "So search can see every file, and macOS stops asking about each folder.";
 
-/* SettingsView.swift:287 */
+/* SettingsView.swift:290 */
 "Open Full Disk Access Settings" = "Open Full Disk Access Settings";
 
-/* SettingsView.swift:290 */
+/* SettingsView.swift:293 */
 "Not allowed yet" = "Not allowed yet";
 
-/* SettingsView.swift:294 */
+/* SettingsView.swift:297 */
 "In the list, turn on Mac File Explorer. If it isn't there, click +, then choose it in Applications. Then come back to this window. If it still says “Not allowed yet”, quit and reopen Mac File Explorer." = "In the list, turn on Mac File Explorer. If it isn't there, click +, then choose it in Applications. Then come back to this window. If it still says “Not allowed yet”, quit and reopen Mac File Explorer.";
 
-/* SettingsView.swift:298 */
+/* SettingsView.swift:301 */
 "Or answer the folder questions" = "Or answer the folder questions";
 
-/* SettingsView.swift:299 */
+/* SettingsView.swift:302 */
 "Not needed: Full Disk Access covers every folder." = "Not needed: Full Disk Access covers every folder.";
 
-/* SettingsView.swift:300 */
+/* SettingsView.swift:303 */
 "Without Full Disk Access, macOS asks about Desktop, Documents, Downloads and cloud folders such as iCloud Drive after you continue. Click Allow for each, or those folders can't be searched." = "Without Full Disk Access, macOS asks about Desktop, Documents, Downloads and cloud folders such as iCloud Drive after you continue. Click Allow for each, or those folders can't be searched.";
 
 /* SettingsView.swift:32 */
 "Changing the language restarts the app." = "Changing the language restarts the app.";
 
-/* SettingsView.swift:345 */
+/* SettingsView.swift:348 */
 "Optional. The app restarts in the language you pick." = "Optional. The app restarts in the language you pick.";
 
 /* SettingsView.swift:35 */
 "Open new windows to" = "Open new windows to";
 
-/* SettingsView.swift:351 */
+/* SettingsView.swift:354 */
 "Welcome to Mac File Explorer" = "Welcome to Mac File Explorer";
 
-/* SettingsView.swift:353 */
+/* SettingsView.swift:356 */
 "Find any file on this Mac as you type, and see the folder it's in." = "Find any file on this Mac as you type, and see the folder it's in.";
 
-/* SettingsView.swift:360 */
+/* SettingsView.swift:363 */
 "Your data stays here" = "Your data stays here";
 
-/* SettingsView.swift:361 */
+/* SettingsView.swift:364 */
 "The list of file names is saved encrypted on this Mac, with the key in your Keychain. The app makes no network connections." = "The list of file names is saved encrypted on this Mac, with the key in your Keychain. The app makes no network connections.";
 
-/* SettingsView.swift:366 */
+/* SettingsView.swift:369 */
 "Get Started" = "Get Started";
 
-/* SettingsView.swift:371 */
+/* SettingsView.swift:374 */
 "Continue Without Full Disk Access" = "Continue Without Full Disk Access";
 
 /* SettingsView.swift:42 */
@@ -1379,7 +1685,7 @@
 /* SettingsView.swift:45 */
 "Show file name extensions" = "Show file name extensions";
 
-/* SettingsView.swift:46, SettingsView.swift:200 */
+/* SettingsView.swift:46, SettingsView.swift:202 */
 "Show hidden items" = "Show hidden items";
 
 /* SettingsView.swift:47 */
@@ -1403,7 +1709,7 @@
 /* SettingsView.swift:78 */
 "Full Disk Access" = "Full Disk Access";
 
-/* SettingsView.swift:80, SettingsView.swift:284 */
+/* SettingsView.swift:80, SettingsView.swift:287 */
 "Allowed" = "Allowed";
 
 /* SettingsView.swift:83 */
@@ -1421,55 +1727,55 @@
 /* SettingsView.swift:96 */
 "Rebuild Index" = "Rebuild Index";
 
-/* SidebarView.swift:179 */
-"Empty Trash…" = "Empty Trash…";
-
 /* SidebarView.swift:18 */
 "Quick access" = "Quick access";
 
-/* SidebarView.swift:183 */
+/* SidebarView.swift:180 */
+"Empty Trash…" = "Empty Trash…";
+
+/* SidebarView.swift:184 */
 "Eject" = "Eject";
 
-/* SidebarView.swift:200 */
+/* SidebarView.swift:201 */
 "“%@” couldn't be ejected." = "“%@” couldn't be ejected.";
 
-/* SidebarView.swift:209 */
+/* SidebarView.swift:210 */
 "Permanently erase the items in the Trash?" = "Permanently erase the items in the Trash?";
 
-/* SidebarView.swift:210 */
-"You can't undo this." = "You can't undo this.";
-
 /* SidebarView.swift:211 */
+"This includes the Trash of every connected drive. You can't undo this." = "This includes the Trash of every connected drive. You can't undo this.";
+
+/* SidebarView.swift:212 */
 "Empty Trash" = "Empty Trash";
 
-/* SidebarView.swift:237 */
+/* SidebarView.swift:229 */
 "The Trash couldn't be read." = "The Trash couldn't be read.";
 
-/* SidebarView.swift:238 */
+/* SidebarView.swift:230 */
 "macOS protects the Trash. Allow Full Disk Access in Settings, or empty the Trash in Finder." = "macOS protects the Trash. Allow Full Disk Access in Settings, or empty the Trash in Finder.";
 
-/* SidebarView.swift:241 */
+/* SidebarView.swift:233 */
 "%@ item couldn't be erased." = "%@ item couldn't be erased.";
 
-/* SidebarView.swift:241 */
+/* SidebarView.swift:233 */
 "%@ items couldn't be erased." = "%@ items couldn't be erased.";
 
-/* SidebarView.swift:242 */
+/* SidebarView.swift:234 */
 "Some items may be in use or protected. Try emptying the Trash in Finder." = "Some items may be in use or protected. Try emptying the Trash in Finder.";
 
 /* SidebarView.swift:27 */
 "Saved searches" = "Saved searches";
 
-/* SidebarView.swift:299 */
+/* SidebarView.swift:291 */
 "Find any file on this Mac" = "Find any file on this Mac";
 
-/* SidebarView.swift:300 */
+/* SidebarView.swift:292 */
 "Type a word from a file's name in the search box (⌘F). Results appear as you type and show the folder each file is in. Try ext:pdf, kind:image, size:>100mb or dm:thisweek." = "Type a word from a file's name in the search box (⌘F). Results appear as you type and show the folder each file is in. Try ext:pdf, kind:image, size:>100mb or dm:thisweek.";
 
-/* SidebarView.swift:307 */
+/* SidebarView.swift:299 */
 "Some protected folders, such as Mail and Messages data, aren't searched yet." = "Some protected folders, such as Mail and Messages data, aren't searched yet.";
 
-/* SidebarView.swift:336 */
+/* SidebarView.swift:328 */
 "%@ free of %@" = "%@ free of %@";
 
 /* SidebarView.swift:35 */
@@ -1484,9 +1790,36 @@
 /* SidebarView.swift:44 */
 "iCloud Drive" = "iCloud Drive";
 
-/* SidebarView.swift:55, SidebarView.swift:271 */
+/* SidebarView.swift:55, SidebarView.swift:263 */
 "Drives" = "Drives";
 
-/* SidebarView.swift:62 */
+/* SidebarView.swift:63 */
 "Trash" = "Trash";
+
+/* Tags.swift:151 */
+"Add a tag to %@ item" = "Add a tag to %@ item";
+
+/* Tags.swift:151 */
+"Add a tag to %@ items" = "Add a tag to %@ items";
+
+/* Tags.swift:152 */
+"Type a name for the tag. Finder shows it too." = "Type a name for the tag. Finder shows it too.";
+
+/* Tags.swift:154 */
+"Tag name" = "Tag name";
+
+/* Tags.swift:156 */
+"Add Tag" = "Add Tag";
+
+/* Tags.swift:215 */
+"Some tags couldn't be changed." = "Some tags couldn't be changed.";
+
+/* Tags.swift:240; meaning: undo */
+"Change Tags|undo" = "Change Tags";
+
+/* Tags.swift:273 */
+"Find everything tagged “%@”" = "Find everything tagged “%@”";
+
+/* Tags.swift:75 */
+"Tags: %@" = "Tags: %@";
 

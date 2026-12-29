@@ -50,6 +50,8 @@ public enum SearchWarning: Sendable, Hashable {
     case badPattern(String, reason: String)
     case tooComplex
     case folderNotIndexed(String)
+    case tagNeedsName
+    case tagsIncomplete
 
     /// In English, for the command-line tool and tests.
     public var english: String {
@@ -62,6 +64,8 @@ public enum SearchWarning: Sendable, Hashable {
         case let .badPattern(v, reason): return "Can't read pattern \"\(v)\": \(reason)"
         case .tooComplex: return "This search is too complex, so part of it was left out."
         case let .folderNotIndexed(path): return "The folder \(path) is not in the index."
+        case .tagNeedsName: return "tag: needs a tag name"
+        case .tagsIncomplete: return "Spotlight didn't list every tagged item, so tag: results may be incomplete."
         }
     }
 }
@@ -80,6 +84,8 @@ public struct SearchQuery: Sendable {
         case created(ClosedRange<Int64>)
         /// A regular expression matched against the name.
         case regex(String)
+        /// A Finder tag, folded; `*` and `?` are wildcards.
+        case tag(String)
     }
 
     public struct Atom: Sendable {
@@ -94,6 +100,18 @@ public struct SearchQuery: Sendable {
     public var warnings: [SearchWarning] = []
 
     public var isEmpty: Bool { groups.isEmpty && scopePath == nil }
+
+    /// The tags the query asks about (folded), each once, to look up in
+    /// Spotlight before it runs.
+    public var tagPatterns: [String] {
+        var out: [String] = []
+        for g in groups {
+            for a in g {
+                if case let .tag(p) = a.test, !out.contains(p) { out.append(p) }
+            }
+        }
+        return out
+    }
 
     /// The words a result's name was matched on, as typed, for highlighting.
     /// Excluded words and filters aren't included; wildcards split a word into
@@ -120,6 +138,19 @@ public struct SearchQuery: Sendable {
         var text: String
         var quoted: Bool
         var mark: Mark = .none
+        /// A filter whose value was in quotes, as in tag:"Q1, 2024".
+        var quotedValue = false
+    }
+
+    /// A filter value in quotes that's read back exactly as it is.
+    public static func quoted(_ value: String) -> String {
+        var out = "", slashes = 0
+        for c in value {
+            if c == "\"" { out += String(repeating: "\\", count: slashes + 1) }
+            slashes = c == "\\" ? slashes + 1 : 0
+            out.append(c)
+        }
+        return "\"" + out + String(repeating: "\\", count: slashes) + "\""
     }
 
     static func tokenize(_ s: String) -> [Token] {
@@ -128,17 +159,33 @@ public struct SearchQuery: Sendable {
         var quoted = false
         var inQuote = false
         var valueQuote = false
+        var hadValueQuote = false
         var depth = 0
         func flush() {
-            if !cur.isEmpty || quoted { tokens.append(Token(text: cur, quoted: quoted)) }
+            if !cur.isEmpty || quoted { tokens.append(Token(text: cur, quoted: quoted, quotedValue: hadValueQuote)) }
             cur = ""
             quoted = false
+            hadValueQuote = false
         }
-        for ch in s {
+        let chars = Array(s)
+        for (at, ch) in chars.enumerated() {
             if ch == "\"" || ch == "\u{201C}" || ch == "\u{201D}" {
                 // Quotes after a filter's colon hold its value, as in
                 // in:"~/Work Files"; elsewhere they make an exact phrase.
                 if valueQuote {
+                    // \" inside a quoted value is a quote mark in it:
+                    // tag:"Say \"hi\"".
+                    // Backslashes before it count in pairs, so one that
+                    // belongs to the value is written \\.
+                    let slashes = cur.reversed().prefix { $0 == "\\" }.count
+                    if ch == "\"" && slashes > 0 {
+                        let mark = slashes % 2 == 1 && chars[(at + 1)...].contains("\"")
+                        if mark || slashes % 2 == 0 { cur.removeLast(slashes - slashes / 2) }
+                        if mark {
+                            cur.append("\"")
+                            continue
+                        }
+                    }
                     inQuote = false
                     valueQuote = false
                     continue
@@ -146,6 +193,7 @@ public struct SearchQuery: Sendable {
                 if !inQuote && cur.contains(":") && !quoted {
                     inQuote = true
                     valueQuote = true
+                    hadValueQuote = true
                     continue
                 }
                 inQuote.toggle()
@@ -318,8 +366,13 @@ public struct SearchQuery: Sendable {
         }
         let key = t[..<colon].lowercased()
         var value = String(t[t.index(after: colon)...])
-        if value.hasPrefix("\"") { value.removeFirst() }
-        if value.hasSuffix("\"") { value.removeLast() }
+        let quotedValue = token.quotedValue || value.hasPrefix("\"")
+        // Quotes the tokenizer already took off are gone; a quote mark left
+        // in a value it read that way belongs to the value.
+        if !token.quotedValue {
+            if value.hasPrefix("\"") { value.removeFirst() }
+            if value.hasSuffix("\"") { value.removeLast() }
+        }
         switch key {
         case "ext", "extension":
             let exts = value.split(whereSeparator: { ";,|".contains($0) }).map { part -> [UInt8] in
@@ -356,6 +409,16 @@ public struct SearchQuery: Sendable {
                 return nil
             }
             return [[Atom(test: .regex(value), negated: negated)]]
+        case "tag", "tags":
+            // A quoted name is one name, taken as it is: tag:"Q1, 2024".
+            let names = quotedValue
+                ? [FinderTags.literal(FinderTags.fold(value.trimmingCharacters(in: .whitespaces)))].filter { !$0.isEmpty }
+                : value.split(whereSeparator: { ";,|".contains($0) })
+                    .map { FinderTags.fold($0.trimmingCharacters(in: .whitespaces)) }.filter { !$0.isEmpty }
+            if names.isEmpty { q.warnings.append(.tagNeedsName); return nil }
+            // As with kind:, several tags in one filter mean any of them.
+            let atoms = names.map { Atom(test: .tag($0), negated: negated) }
+            return negated ? atoms.map { [$0] } : [atoms]
         case "folder", "folders":
             var out: [[Atom]] = [[Atom(test: .kind(.folder), negated: false)]]
             if !value.isEmpty { out.append([textAtom(value, negated: negated)]) }

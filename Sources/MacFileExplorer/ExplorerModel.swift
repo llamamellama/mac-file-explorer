@@ -19,7 +19,7 @@ enum SearchMode: String, CaseIterable, Identifiable {
 @MainActor @Observable
 final class ExplorerModel {
     // MARK: Navigation
-    private(set) var location: Location
+    private(set) var location: Location { didSet { MenuRefresh.soon() } }
     private(set) var backStack: [Location] = []
     private(set) var forwardStack: [Location] = []
 
@@ -28,7 +28,7 @@ final class ExplorerModel {
     private(set) var listData: ListData = .empty
     private(set) var loadError: String?
     private(set) var isLoading = false
-    var selectedRows = IndexSet()
+    var selectedRows = IndexSet() { didSet { if selectedRows != oldValue { MenuRefresh.soon() } } }
 
     // MARK: View
     var viewMode: ViewMode
@@ -51,7 +51,7 @@ final class ExplorerModel {
     var pane: DetailPane = .none
 
     // MARK: Search
-    var searchText = ""
+    var searchText = "" { didSet { if searchText.isEmpty != oldValue.isEmpty { MenuRefresh.soon() } } }
     var searchScope: SearchScope = .thisMac
     var searchMode: SearchMode = .names
     var searchOptions = SearchOptions()
@@ -70,6 +70,11 @@ final class ExplorerModel {
     var addressEditing = false
     var focusSearchToken = 0
     var propertiesTarget: PropertiesTarget?
+    var batchRenameTarget: BatchRenameTarget?
+    /// The jump-to-folder finder, while it's open.
+    var jumpPalette: JumpPaletteModel?
+    /// What was picked in it, done once it has closed.
+    @ObservationIgnored var pendingJump: JumpTarget?
     weak var window: NSWindow?
     weak var list: FileListController?
 
@@ -174,6 +179,21 @@ final class ExplorerModel {
         if isSearching { runSearch(force: true) } else { reload(select: selectedURLs) }
     }
 
+    /// Reads the rows again from disk, keeping the list and the selection,
+    /// as after tags change. A search keeps its results rather than asking
+    /// Spotlight again before it has caught up.
+    func refreshRows() {
+        if isSearching {
+            // Same results, same rows: keep the selected rows as they are.
+            let rows = selectedRows
+            listData = ListData(source: listData.source, sections: listData.sections)
+            selectedRows = rows.filteredIndexSet { $0 < listData.count }
+            list?.show(listData, selection: selectedRows)
+        } else {
+            reload(select: selectedURLs)
+        }
+    }
+
     /// Typed into the address bar. Accepts ~, ~/Downloads, absolute paths,
     /// "This Mac", and a path to a file (opens its folder and selects it).
     @discardableResult
@@ -246,6 +266,12 @@ final class ExplorerModel {
             let result = Result { try FolderLoader.load(url, showHidden: hidden) }
             await MainActor.run {
                 guard generation == self.loadGeneration else { return }
+                // A reload that overtook the folder's first load finishes
+                // that load's work too, so the folder keeps updating.
+                if self.isLoading {
+                    self.isLoading = false
+                    if self.watcher == nil { self.watcher = FolderWatcher(url: url) { [weak self] in self?.scheduleReload() } }
+                }
                 switch result {
                 case let .success(list):
                     self.items = list
@@ -392,7 +418,8 @@ final class ExplorerModel {
     /// isn't in an Applications folder, say what it really is and ask.
     /// Files from USB drives, network shares and archives often look like
     /// documents but aren't.
-    func confirmRunning(_ url: URL) -> Bool {
+    func confirmRunning(_ link: URL) -> Bool {
+        let url = link.resolvingSymlinksInPath()  // what opens
         guard FileItem.runsCode(url) else { return true }
         let path = url.resolvingSymlinksInPath().path
         let trusted = ["/Applications/", "/System/Applications/", "/System/Library/CoreServices/",
@@ -442,6 +469,33 @@ final class ExplorerModel {
     // MARK: - Search
 
     func focusSearch() { focusSearchToken += 1 }
+
+    // MARK: - Jump-to-folder finder
+
+    func showJumpPalette() {
+        guard jumpPalette == nil else { return }
+        // Read the menus now, while this window is in front, so the finder
+        // shows which commands work here.
+        jumpPalette = JumpPaletteModel(recent: backStack.reversed().compactMap(\.url).filter { $0 != currentFolder })
+    }
+
+    /// Runs what was picked once the finder has closed, so a command that
+    /// opens its own window or asks a question can.
+    func runPendingJump() {
+        guard let target = pendingJump else { return }
+        pendingJump = nil
+        switch target {
+        case let .folder(url):
+            navigate(to: url)
+        case let .command(c):
+            // Let the menus catch up with this window being in front again.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                MainActor.assumeIsolated {
+                    if !MenuCommands.run(c) { NSSound.beep() }
+                }
+            }
+        }
+    }
 
     func clearSearch(reload: Bool = true) {
         searchFlag?.cancel()
@@ -625,7 +679,7 @@ final class ExplorerModel {
         var query = trimmedSearch
         guard !query.isEmpty else { return }
         if searchScope == .currentFolder, let folder = currentFolder, !query.lowercased().contains("in:") {
-            query = "in:\"\(folder.path)\" " + query
+            query = "in:" + SearchQuery.quoted(folder.path) + " " + query
         }
         let alert = NSAlert()
         alert.messageText = L("Save this search")

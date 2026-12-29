@@ -804,11 +804,7 @@
 /* FileOperations.swift:64 */
 "Getting ready…" = "準備中…";
 
-/* FileOperations.swift:640 */
-"Couldn't prepare the archive." = "アーカイブを準備できませんでした。";
 
-/* FileOperations.swift:666 */
-"Couldn't create “%@”." = "“%@”を作成できませんでした。";
 
 /* FileOperations.swift:672 */
 "Extracting…" = "展開中…";
@@ -1404,8 +1400,6 @@
 /* SidebarView.swift:209 */
 "Permanently erase the items in the Trash?" = "ゴミ箱にある項目を完全に消去してもよろしいですか?";
 
-/* SidebarView.swift:210 */
-"You can't undo this." = "この操作は取り消せません。";
 
 /* SidebarView.swift:211 */
 "Empty Trash" = "ゴミ箱を空にする";
@@ -1489,3 +1483,352 @@
 /* a section heading */
 "Search|heading" = "検索";
 
+
+/* App.swift:223, ExplorerView.swift:868, PropertiesView.swift:64, Tags.swift:106 */
+"Tags" = "タグ";
+
+/* App.swift:232, Tags.swift:117 */
+"New Tag…" = "新規タグ…";
+
+/* App.swift:233, Tags.swift:118 */
+"Remove All Tags" = "すべてのタグを削除";
+
+/* App.swift:260 */
+"Rename Items…" = "項目の名称変更…";
+
+/* BatchRenameView.swift:122 */
+"Can't read the pattern “%@”." = "パターン“%@”を解釈できません。";
+
+/* BatchRenameView.swift:144 */
+"Rename %@ item" = "%@項目の名称変更";
+
+/* BatchRenameView.swift:144 */
+"Rename %@ items" = "%@項目の名称変更";
+
+/* BatchRenameView.swift:157 */
+"Add Rule" = "ルールを追加";
+
+/* BatchRenameView.swift:163 */
+"Change extensions too" = "拡張子も変更";
+
+/* BatchRenameView.swift:189 */
+"%@ name can't be used" = "%@件の名前は使用できません";
+
+/* BatchRenameView.swift:189 */
+"%@ names can't be used" = "%@件の名前は使用できません";
+
+/* BatchRenameView.swift:190 */
+"%@ name changes" = "%@件の名前が変更されます";
+
+/* BatchRenameView.swift:190 */
+"%@ names change" = "%@件の名前が変更されます";
+
+/* BatchRenameView.swift:205 */
+"No name" = "名前がありません";
+
+/* BatchRenameView.swift:206 */
+"Can't contain / or :" = "“/”や“:”は使用できません";
+
+/* BatchRenameView.swift:207 */
+"Too long" = "長すぎます";
+
+/* BatchRenameView.swift:208 */
+"Same as another" = "ほかの名前と重複しています";
+
+/* BatchRenameView.swift:209 */
+"Already in the folder" = "フォルダに同じ名前の項目があります";
+
+/* BatchRenameView.swift:239 */
+"Remove this rule" = "このルールを削除";
+
+/* BatchRenameView.swift:247 */
+"Replace with" = "置き換える文字列";
+
+/* BatchRenameView.swift:249 */
+"Pattern" = "パターン";
+
+/* BatchRenameView.swift:250 */
+"Find is a regular expression; Replace with can use $1, $2 for its groups." = "“検索”は正規表現として扱われます。“置き換える文字列”では、$1、$2でグループを参照できます。";
+
+/* BatchRenameView.swift:253 */
+"lowercase" = "すべて小文字";
+
+/* BatchRenameView.swift:254 */
+"UPPERCASE" = "すべて大文字";
+
+/* BatchRenameView.swift:255 */
+"Title Case" = "各単語の先頭を大文字";
+
+/* BatchRenameView.swift:256 */
+"Sentence case" = "先頭のみ大文字";
+
+/* BatchRenameView.swift:267 */
+"New name" = "新しい名前";
+
+/* BatchRenameView.swift:28 */
+"The items couldn't be renamed, so their names were left as they were." = "項目の名称を変更できなかったため、元の名前のままにしました。";
+
+/* BatchRenameView.swift:283 */
+"First %@ character" = "先頭の%@文字";
+
+/* BatchRenameView.swift:283 */
+"First %@ characters" = "先頭の%@文字";
+
+/* BatchRenameView.swift:285 */
+"Last %@ character" = "末尾の%@文字";
+
+/* BatchRenameView.swift:285 */
+"Last %@ characters" = "末尾の%@文字";
+
+/* BatchRenameView.swift:292 */
+"Before name" = "名前の前";
+
+/* BatchRenameView.swift:293 */
+"After name" = "名前の後";
+
+/* BatchRenameView.swift:299 */
+"Separator" = "区切り文字";
+
+/* BatchRenameView.swift:300 */
+"Goes between the name and what's added" = "名前と追加する内容の間に入ります";
+
+/* BatchRenameView.swift:304 */
+"Start at %@" = "%@から開始";
+
+/* BatchRenameView.swift:305 */
+"Count by %@" = "%@ずつ増加";
+
+/* BatchRenameView.swift:306 */
+"%@ digit" = "%@桁";
+
+/* BatchRenameView.swift:306 */
+"%@ digits" = "%@桁";
+
+/* BatchRenameView.swift:53 */
+"Replace Text" = "テキストを置き換える";
+
+/* BatchRenameView.swift:54 */
+"Change Case" = "大文字/小文字を変更";
+
+/* BatchRenameView.swift:55 */
+"Add Text" = "テキストを追加";
+
+/* BatchRenameView.swift:56 */
+"Add Number" = "連番を追加";
+
+/* BatchRenameView.swift:57 */
+"New Name and Number" = "新しい名前と連番";
+
+/* BatchRenameView.swift:58 */
+"Add Date" = "日付を追加";
+
+/* BatchRenameView.swift:59 */
+"Remove Characters" = "文字を削除";
+
+/* CloudFiles.swift:16 */
+"Download “%@”?" = "“%@”をダウンロードしますか?";
+
+/* CloudFiles.swift:17 */
+"Download %@ item?" = "%@項目をダウンロードしますか?";
+
+/* CloudFiles.swift:17 */
+"Download %@ items?" = "%@項目をダウンロードしますか?";
+
+/* CloudFiles.swift:18 */
+"It's only in the cloud. Previewing it downloads it to this Mac." = "クラウドにのみ保存されています。プレビューすると、このMacにダウンロードされます。";
+
+/* CloudFiles.swift:19 */
+"Download" = "ダウンロード";
+
+/* CloudFiles.swift:67 */
+"Some downloads couldn't be removed." = "一部の項目で、ダウンロードしたものを削除できませんでした。";
+
+
+/* ExplorerView.swift:423 */
+"Tag" = "タグ";
+
+/* ExplorerView.swift:778 */
+"This file is only in the cloud." = "このファイルはクラウドにのみ保存されています。";
+
+/* ExplorerView.swift:779 */
+"Download it to see a preview." = "プレビューするにはダウンロードしてください。";
+
+/* ExplorerView.swift:780, MenuBuilder.swift:34 */
+"Download Now" = "今すぐダウンロード";
+
+/* FileItem.swift:177, SettingsView.swift:201 */
+"Columns" = "カラム";
+
+/* FileListController.swift:1105 */
+"Only in the cloud" = "クラウドにのみ保存";
+
+/* FileListController.swift:729 */
+"Only in the cloud. Opening it downloads it." = "クラウドにのみ保存されています。開くとダウンロードされます。";
+
+/* JumpPalette.swift:24 */
+"Jump to Folder or Command…" = "フォルダまたはコマンドへジャンプ…";
+
+/* JumpPalette.swift:284 */
+"Folder name, or > for commands" = "フォルダ名を入力（>でコマンドを検索）";
+
+/* JumpPalette.swift:292 */
+"No folders or commands match." = "一致するフォルダやコマンドはありません。";
+
+/* JumpPalette.swift:304 */
+"Commands" = "コマンド";
+
+/* JumpPalette.swift:361 */
+"Not available right now" = "現在は使用できません";
+
+/* Localization.swift:161 */
+"tag: needs a tag name, such as tag:red" = "tag:の後にタグ名を指定してください（例: tag:red）";
+
+/* MenuBuilder.swift:37 */
+"Remove Download" = "ダウンロードしたものを削除";
+
+/* MenuBuilder.swift:53 */
+"Rename %@ Items…" = "%@項目の名称変更…";
+
+/* MenuBuilder.swift:53 */
+"Rename %@ Item…" = "%@項目の名称変更…";
+
+/* SettingsView.swift:185 */
+"Jump to a folder or command" = "フォルダまたはコマンドへジャンプ";
+
+/* SettingsView.swift:201 */
+"In Columns: back a column, or into the selected folder" = "カラム表示中: 1つ前のカラムに戻る、または選択したフォルダを開く";
+
+/* SettingsView.swift:242 */
+"By Finder tag, from Spotlight" = "Finderタグで絞り込む（Spotlightを使用）";
+
+/* Tags.swift:138 */
+"Add a tag to %@ item" = "%@項目にタグを追加";
+
+/* Tags.swift:138 */
+"Add a tag to %@ items" = "%@項目にタグを追加";
+
+/* Tags.swift:139 */
+"Type a name for the tag. Finder shows it too." = "タグの名前を入力してください。このタグはFinderにも表示されます。";
+
+/* Tags.swift:141 */
+"Tag name" = "タグ名";
+
+/* Tags.swift:143 */
+"Add Tag" = "タグを追加";
+
+/* Tags.swift:183; meaning: undo */
+"Change Tags|undo" = "タグを変更";
+
+/* Tags.swift:191 */
+"Some tags couldn't be changed." = "一部のタグを変更できませんでした。";
+
+/* Tags.swift:225 */
+"Find everything tagged “%@”" = "タグ“%@”が付いた項目をすべて検索";
+
+/* Tags.swift:75 */
+"Tags: %@" = "タグ: %@";
+
+/* BatchRenameView.swift:253 */
+"Renaming…" = "名称変更中…";
+
+/* BatchRenameView.swift:289 */
+"Starts with a dot, which hides it" = "“.”で始まるため非表示になります";
+
+
+/* BatchRenameView.swift:76 */
+"The items couldn't be renamed, and some couldn't be given their old names back." = "項目の名称を変更できませんでした。また、一部の項目は元の名前に戻せませんでした。";
+
+/* BatchRenameView.swift:77 */
+"These are where they are now:" = "現在の場所は次のとおりです:";
+
+/* CloudFiles.swift:47 */
+"Some items couldn't be downloaded." = "一部の項目をダウンロードできませんでした。";
+
+/* CloudFiles.swift:93 */
+"It has changes that aren't in the cloud yet." = "まだクラウドに反映されていない変更があります。";
+
+/* Localization.swift:180 */
+"Spotlight didn't list every tagged item, so tag: results may be incomplete." = "Spotlightがタグの付いた項目をすべて返さなかったため、tag:の結果が不完全な可能性があります。";
+
+
+
+
+
+
+/* FileOperations.swift:311 */
+"Moving downloads %@ item from the cloud." = "移動すると、%@項目がクラウドからダウンロードされます。";
+
+/* FileOperations.swift:311 */
+"Moving downloads %@ items from the cloud." = "移動すると、%@項目がクラウドからダウンロードされます。";
+
+/* FileOperations.swift:312 */
+"Copying downloads %@ item from the cloud." = "コピーすると、%@項目がクラウドからダウンロードされます。";
+
+/* FileOperations.swift:312 */
+"Copying downloads %@ items from the cloud." = "コピーすると、%@項目がクラウドからダウンロードされます。";
+
+/* FileOperations.swift:313 */
+"They're only in the cloud now, so they're downloaded to this Mac first." = "現在クラウドにのみ保存されているため、まずこのMacにダウンロードされます。";
+
+/* FileOperations.swift:314 */
+"Move" = "移動";
+
+/* App.swift:56 */
+"Quitting stops this. What's finished stays, and nothing is removed from where it was." = "終了するとこの処理は中止されます。完了した分はそのまま残り、元の場所から削除されるものはありません。";
+
+/* App.swift:57 */
+"Keep Going" = "続ける";
+
+/* App.swift:58 */
+"Stop and Quit" = "中止して終了";
+
+/* AppModel.swift:159 */
+"A batch rename was cut off the last time the app was open." = "前回アプリを開いていたときに一括名称変更が中断されました。";
+
+/* AppModel.swift:160 */
+"%@ item already has its new name. Give it its old name back?" = "%@項目はすでに新しい名前になっています。元の名前に戻しますか?";
+
+/* AppModel.swift:160 */
+"%@ items already have their new names. Give them their old names back?" = "%@項目はすでに新しい名前になっています。元の名前に戻しますか?";
+
+/* AppModel.swift:163 */
+"Put Old Names Back" = "元の名前に戻す";
+
+/* AppModel.swift:164 */
+"Keep New Names" = "新しい名前のままにする";
+
+/* AppModel.swift:171, FileOperations.swift:681 */
+"Some items couldn't be put back, so they were left where they are." = "一部の項目を元に戻せなかったため、現在の場所に残しました。";
+
+/* BatchRenameView.swift:79 */
+"Some items were moved, renamed or deleted since, or their old names are taken, so they keep the names they have now." = "一部の項目はその後移動、名称変更、または削除されたか、元の名前がすでに使われているため、現在の名前のままにしました。";
+
+/* FileOperations.swift:210 */
+"“%@” was copied, but “%@” in the original changed meanwhile, so what's left of the original was kept." = "“%@”はコピーされましたが、その間に元の項目内の“%@”が変更されたため、元の項目に残っている分は削除せずに残しました。";
+
+/* FileOperations.swift:427 */
+"Your Mac or your account needs this folder, so it can't be moved or deleted here." = "このフォルダはMacまたはユーザアカウントに必要なため、ここでは移動も削除もできません。";
+
+/* FileOperations.swift:428 */
+"Another drive is inside this folder. Eject it first." = "このフォルダ内に別のドライブがあります。先に取り出してください。";
+
+/* FileOperations.swift:429 */
+"It isn't the same item any more, so it was left alone." = "同じ項目ではなくなっているため、そのままにしました。";
+
+/* FileOperations.swift:432 */
+"Something else has that name now, so nothing was replaced." = "現在その名前はほかの項目が使用しているため、何も置き換えませんでした。";
+
+/* FileOperations.swift:578 */
+"and %@ more" = "ほか%@件";
+
+/* FileOperations.swift:742 */
+"Some items couldn't be undone, so they were left where they are." = "一部の項目は操作を取り消せなかったため、現在の場所に残しました。";
+
+/* FileOperations.swift:755 */
+"“%@” isn't empty any more, so it was left where it is." = "“%@”は空ではなくなったため、そのまま残しました。";
+
+/* SidebarView.swift:211 */
+"This includes the Trash of every connected drive. You can't undo this." = "接続しているすべてのドライブのゴミ箱も対象になります。この操作は取り消せません。";
+
+/* FileOperations.swift */
+"The item it would have replaced is in the Trash." = "置き換えられるはずだった項目はゴミ箱にあります。";

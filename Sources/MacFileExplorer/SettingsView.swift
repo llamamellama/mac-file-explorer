@@ -182,6 +182,7 @@ struct ShortcutsList: View {
         (L("Go"), [
             (L("⌘[  or  mouse back button"), L("Back")), (L("⌘]  or  mouse forward button"), L("Forward")), ("⌘↑", L("Up to parent folder")),
             ("⌘L", L("Type in the address bar")), ("⇧⌘G", L("Go to folder")), ("⇧⌘C", L("This Mac")), ("⇧⌘H", L("Home")),
+            ("⇧⌘P", L("Jump to a folder or command")),
         ]),
         (L("Search|heading"), [
             (L("⌘F  or  ⌘E"), L("Search")), (L("⌃⌥Space"), L("Search from any app (Settings › General)")), (L("Esc"), L("Clear the search")),
@@ -197,6 +198,7 @@ struct ShortcutsList: View {
         ]),
         (L("View"), [
             ("⌘1 … ⌘8", L("Extra large icons … Content")), ("⌘=  /  ⌘-", L("Bigger / smaller icons")),
+            ("⌘9", L("Columns")), ("←  /  →", L("In Columns: back a column, or into the selected folder")),
             ("⌥P", L("Preview pane")), ("⌥⇧P", L("Details pane")), ("⇧⌘.", L("Show hidden items")), (L("⌘R  or  F5"), L("Refresh")),
         ]),
     ]
@@ -237,6 +239,7 @@ struct SearchTipsView: View {
         ("projects/notes", L("A / matches the folder path, too")),
         ("folder:src  file:readme", L("Only folders, or only files")),
         ("regex:^IMG_\\d{4}", L("A pattern (regular expression) for the name")),
+        ("tag:red  tag:\"Project X\"  -tag:done", L("By Finder tag, from Spotlight")),
     ]
 
     var body: some View {

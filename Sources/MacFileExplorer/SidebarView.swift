@@ -58,6 +58,7 @@ struct SidebarView: View {
                     }
                 }
             }
+            SidebarTags(model: model)
             Section {
                 SidebarRow(url: AppModel.trash, model: model, title: L("Trash"))
             }
@@ -207,7 +208,7 @@ struct SidebarMenu: View {
         let a = NSAlert()
         a.alertStyle = .critical
         a.messageText = L("Permanently erase the items in the Trash?")
-        a.informativeText = L("You can't undo this.")
+        a.informativeText = L("This includes the Trash of every connected drive. You can't undo this.")
         let erase = a.addButton(withTitle: L("Empty Trash"))
         erase.hasDestructiveAction = true
         let cancel = a.addButton(withTitle: L("Cancel"))
@@ -216,20 +217,11 @@ struct SidebarMenu: View {
         guard a.runModal() == .alertFirstButtonReturn else { return }
 
         // Each drive keeps its own Trash, in .Trashes/<user ID>.
-        var trashes = [AppModel.trash]
-        for v in AppModel.shared.volumes where v.path != "/" {
-            trashes.append(v.appendingPathComponent(".Trashes/\(getuid())"))
-        }
         var unreadable = false
         var failed = 0
-        for (i, trash) in trashes.enumerated() {
-            guard let items = try? FileManager.default.contentsOfDirectory(at: trash, includingPropertiesForKeys: nil) else {
-                if i == 0 { unreadable = true }
-                continue
-            }
-            for item in items {
-                do { try FileManager.default.removeItem(at: item) } catch { failed += 1 }
-            }
+        do { failed = try SafeFile.emptyTrash(AppModel.trash.path, drive: AppModel.home.path) } catch { unreadable = true }
+        for v in AppModel.shared.volumes where v.path != "/" {
+            failed += (try? SafeFile.emptyTrash(v.appendingPathComponent(".Trashes/\(getuid())").path, drive: v.path)) ?? 0
         }
         // "Undo Move to Trash" can't work once the Trash is empty.
         model.undoManager?.removeAllActions()

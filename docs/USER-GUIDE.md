@@ -14,11 +14,15 @@ This guide covers:
 6. [Working with search results](#working-with-search-results)
 7. [When a file doesn't show up](#when-a-file-doesnt-show-up)
 8. [Browsing and managing files](#browsing-and-managing-files)
-9. [Views and panes](#views-and-panes)
-10. [Keyboard shortcuts](#keyboard-shortcuts)
-11. [Settings](#settings)
-12. [Privacy](#privacy)
-13. [Common questions](#common-questions)
+9. [Jumping to a folder or command](#jumping-to-a-folder-or-command)
+10. [Renaming many items at once](#renaming-many-items-at-once)
+11. [Tags](#tags)
+12. [Files in iCloud Drive and OneDrive](#files-in-icloud-drive-and-onedrive)
+13. [Views and panes](#views-and-panes)
+14. [Keyboard shortcuts](#keyboard-shortcuts)
+15. [Settings](#settings)
+16. [Privacy](#privacy)
+17. [Common questions](#common-questions)
 
 ## Getting started
 
@@ -120,6 +124,7 @@ A filter is a word, a colon and a value, with no space after the colon:
 | `name:` | The word must be in the name (the default) | `name:budget` |
 | `path:` | The word can be anywhere in the folder path | `path:clients` |
 | `regex:` | A pattern (regular expression) for the name. Quote it if it has spaces | `regex:^IMG_\d{4}\.jpg$` |
+| `tag:` | By Finder tag. Separate several with `;` for any of them; quote names with spaces. See [Tags](#tags) | `tag:red`, `tag:"Project X"`, `-tag:done` |
 | A `/` in a word | Matches folder and file name together | `projects/notes`, `2024/receipt` |
 
 **Kinds for `kind:`**
@@ -169,8 +174,8 @@ The button at the right end of the search box opens a menu with:
 - **Match Case**, **Match Inside Words**, **Match Full Path** (words can match
   anywhere in the file's path, not just its name), **Include Hidden Files**,
   and **Include System and Library Files**.
-- **Kind**, **Date Modified**, **Date Created** and **Size** menus, which type
-  a filter into the search box for you.
+- **Kind**, **Date Modified**, **Date Created**, **Tag** and **Size** menus,
+  which type a filter into the search box for you.
 - **Recent Searches**, your last 15 searches, and **Save Search…** (see
   below).
 - **Search Tips…**, a short version of this section.
@@ -280,7 +285,8 @@ Check these in order:
 ## Browsing and managing files
 
 The sidebar has **Quick access** (your main folders, plus any you pin),
-**iCloud Drive**, **This Mac** with your drives, and the **Trash**.
+**iCloud Drive**, **This Mac** with your drives, your **Tags**, and the
+**Trash**.
 Right-click a folder and choose **Pin to Quick Access** to add it.
 
 The address bar at the top shows where you are. Click any part to go there,
@@ -315,10 +321,11 @@ forward, as in a browser.
 ### Right-click menu
 
 Right-click a file or folder for: Open, Open With, Open File Location (in
-search results), Cut, Copy, Paste into Folder, Rename, Move to Trash, Delete
-Permanently, Compress to ZIP File, Extract All (for archives), Create Shortcut
-(Alias), Copy as Path, Pin to Quick Access, Open in Terminal, Show in Finder,
-Share and Properties.
+search results), Download Now and Remove Download (for cloud files), Cut,
+Copy, Paste into Folder, Rename (or Rename Items… for several), Move to Trash,
+Delete Permanently, Compress to ZIP File, Extract All (for archives), Create
+Shortcut (Alias), Copy as Path, Pin to Quick Access, Share, Tags, Open in
+Terminal, Show in Finder and Properties.
 
 **New** in the toolbar makes a new folder or a new text document.
 
@@ -373,6 +380,113 @@ password in your Keychain if you ask it to.
 Click **Trash** in the sidebar to see it. Right-click it and choose **Empty
 Trash…** to delete its contents for good. This asks first and can't be undone.
 
+## Jumping to a folder or command
+
+Press **⇧⌘P** (or **Go › Jump to Folder or Command…**) and type part of a
+folder's name. Folders from anywhere on the Mac appear as you type, the best
+match first: a name that's exactly what you typed, then names that start
+with it, nearer the top of the disk first. Press **↑** and **↓** to move
+and **Return** to go there; **Esc** closes the list.
+
+- **Before you type**, it lists the folders this window visited lately and
+  the sidebar's folders.
+- **Type a path** that starts with `/` or `~` to go there directly, such as
+  `~/Proj`. It lists the folders whose names start with what you typed.
+- **Commands are there too:** every command in the menu bar, with its
+  shortcut and the menu it's in. Type `larger` to find **Larger Icons**, or
+  start with `>` to see only commands (`> sort`). Commands that can't be
+  used right now are dimmed. With nothing typed, the list doubles as a
+  cheat sheet of every shortcut.
+
+## Renaming many items at once
+
+Select several items and press **F2** (or **Edit › Rename Items…**, or
+right-click › **Rename Items…**). A window lists every old name next to its
+new one, and updates as you change the rules.
+
+Rules run in order, top to bottom. **Add Rule** adds one; the **−** button
+removes it.
+
+| Rule | Does |
+|---|---|
+| **Replace Text** | Finds text and replaces it. Tick **Pattern** to find with a regular expression, the same kind `regex:` searches use; then **Replace with** can use `$1`, `$2` for its groups. Tick **Match Case** to tell capitals apart |
+| **Change Case** | lowercase, UPPERCASE, Title Case or Sentence case |
+| **Add Text** | Adds text before or after the name |
+| **Add Number** | Adds a counter before or after the name: where it starts, how much it goes up by, and how many digits (`001`) |
+| **New Name and Number** | Gives every item the same new name with a counter, such as `Holiday 01`, `Holiday 02` |
+| **Add Date** | Adds the date the item was created or last modified, in the format you choose |
+| **Remove Characters** | Removes a number of characters from the start or the end |
+
+The extension stays as it is unless you tick **Change extensions too**.
+
+**Nothing is renamed if a name can't be used.** A name in red says why:
+it's empty, contains `/` or `:`, is too long, is the same as another new
+name, is already used by something else in the folder, or would start with
+a dot (which hides the item). Fix the rules and **Rename** becomes
+available.
+
+Renaming happens all at once: if one item can't be renamed (it's locked, or
+it was moved meanwhile), every name is put back as it was. A rename never
+replaces anything, and names can swap (`A` to `B` and `B` to `A`). If the
+app quits in the middle, or the Mac loses power, it offers to put the old
+names back the next time it opens. **⌘Z** undoes the whole batch in one step; an item you
+moved, renamed or deleted since keeps what it has now, and the app says
+which.
+
+## Tags
+
+Mac File Explorer shows and changes the same tags as Finder.
+
+- **Colored dots** after a name show its tags (up to three). An empty circle
+  is a tag with no color. Point at the name to see every tag. The Details
+  pane and Properties list them too.
+- **Add or remove tags:** right-click › **Tags**, or **File › Tags**. In
+  the right-click menu, a check means every selected item has the tag and a
+  dash means some do. Choosing a tag adds it to all of them, or takes it off
+  all of them if they all have it. **New Tag…** adds a tag with a name you
+  type; **Remove All Tags** clears them. Other tags keep their colors.
+  **⌘Z** undoes the change.
+- **A symbolic link has tags of its own,** as in Finder: tagging the link
+  leaves the file it points to alone.
+- **The sidebar's Tags section** lists every tag in use on the Mac. Click one
+  to find everything with that tag.
+- **Search by tag** with `tag:`: `tag:red`, `tag:"Project X"`, `tag:work
+  report` (tagged Work and named report), `tag:red;orange` (either),
+  `-tag:done` (not tagged Done). `*` and `?` work in tag names:
+  `tag:proj*`. A name in quotes is taken exactly as it is, even with a comma
+  or `*` in it: `tag:"Q1, 2024"`. Write a quote mark inside it as `\"`:
+  `tag:"Say \"hi\""`. Clicking a tag in the sidebar does this for you.
+
+The index keeps file names, not tags, so `tag:` asks Spotlight which files
+have the tag. Files Spotlight doesn't index, such as on drives where
+Spotlight is off or in folders added to Spotlight's Privacy list, aren't
+found by tag. If Spotlight can't answer within 10 seconds, or lists more
+than 50,000 tagged items, a note under the search box says the results may
+be incomplete.
+
+## Files in iCloud Drive and OneDrive
+
+Files that are only in the cloud, not downloaded to this Mac, have a cloud
+mark after their name. Opening one downloads it first, as in Finder.
+
+- **Download Now** (right-click) downloads the selected files without
+  opening them; for a folder, every file in it that's only in the cloud.
+- **Remove Download** (right-click) frees the space a downloaded cloud file
+  takes; for a folder, every file in it. The file stays in the cloud, and
+  its name stays in the folder. It's refused for anything with changes that
+  haven't finished uploading, so nothing that exists only on this Mac is
+  lost.
+- **Previews don't download by surprise.** Quick Look (Space) asks before it
+  downloads a cloud-only file; moving onto another one while Quick Look is
+  open shows its name instead. The Preview pane and icons show a
+  placeholder rather than downloading. Copying, duplicating or moving to
+  another drive asks first when it would download files.
+- **Properties** counts a folder that's only in the cloud without opening
+  it, so its size shows as "at least" (≥).
+
+This works for iCloud Drive and for apps that keep files in the cloud the
+same way: OneDrive, Dropbox, Google Drive, Box and others.
+
 ## Views and panes
 
 | View | Shortcut |
@@ -385,7 +499,14 @@ Trash…** to delete its contents for good. This asks first and can't be undone.
 | Details (columns with date, type and size) | ⌘6 |
 | Tiles | ⌘7 |
 | Content | ⌘8 |
+| Columns | ⌘9 |
 
+- **Columns** shows the folders above this one side by side, from your
+  home folder (or the top of the drive), as in Finder. Click a folder in any
+  column to go there. **←** goes up a column and **→** goes into the
+  selected folder. Every column follows Sort, and hidden and cut items are
+  dimmed. A search shows its results as a list, then columns come back when
+  you clear it.
 - **⌘=** and **⌘-** make icons bigger or smaller.
 - **Preview pane (⌥P)** shows the selected file on the right.
 - **Details pane (⌥⇧P)** shows its size, dates and location.
@@ -414,6 +535,7 @@ Trash…** to delete its contents for good. This asks first and can't be undone.
 | ⇧⌘O | Documents |
 | ⌥⌘L | Downloads |
 | ⇧⌘A | Applications |
+| ⇧⌘P | Jump to a folder or command |
 
 | Search | |
 |---|---|
@@ -426,7 +548,7 @@ Trash…** to delete its contents for good. This asks first and can't be undone.
 |---|---|
 | Return | Open |
 | Space | Quick Look |
-| F2 or ⇧⌘Return | Rename |
+| F2 or ⇧⌘Return | Rename (several selected: rename them all with rules) |
 | Tab / ⇧Tab | While renaming: rename the next or previous item |
 | ⌘D | Duplicate |
 | ⇧⌘N | New folder |
@@ -442,7 +564,8 @@ Trash…** to delete its contents for good. This asks first and can't be undone.
 
 | View | |
 |---|---|
-| ⌘1 … ⌘8 | Extra Large Icons … Content |
+| ⌘1 … ⌘9 | Extra Large Icons … Columns |
+| ← / → | In Columns: back a column, or into the selected folder |
 | ⌘= / ⌘- | Bigger / smaller icons |
 | ⌥P | Preview pane |
 | ⌥⇧P | Details pane |
@@ -489,6 +612,12 @@ newest installer. Drag the app onto Applications again and choose
 **After an update, macOS asks about my folders again.** Each new version
 counts as a new app to macOS, so it asks again, and Full Disk Access has to
 be turned on again. The app also rebuilds its list of file names once.
+
+**How often does it index my Mac?** Once. After that it follows changes as
+they happen, including ones made while it was closed. It starts over only
+after an update, when you change Full Disk Access or which folders and
+drives are searched, when macOS lost track of changes, or when you ask it to
+in Settings › Search & Index. Search keeps working meanwhile.
 
 **How do I find a file by what's in it?** Choose **File contents
 (Spotlight)** in the search menu.

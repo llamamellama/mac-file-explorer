@@ -118,12 +118,59 @@ whole disk, and the App Sandbox would limit it to folders you pick one by one.
 - **Full Disk Access (optional):** this lets search see everything, with no questions. Turn it on in System Settings › Privacy & Security › Full Disk Access. The app never asks for it on its own; it only offers a button that opens that page.
 - **A new build** signed ad hoc is a new app to macOS. Full Disk Access, the folder answers and Gatekeeper's approval have to be given again. Give them only to a copy whose checksum you've checked.
 
+## Never losing a file by accident
+
+One small module, `Sources/ExplorerCore/SafeFile.swift`, is the only code
+that moves, replaces or deletes files. `scripts/check-file-safety.py` runs
+with the tests and fails if any other code does it directly.
+
+- **A move never replaces anything.** The file system enforces it in the
+  same step, so a file that appears at the last moment is safe. On drives
+  that can't (FAT, exFAT, some shares) the name is taken first with an empty
+  item.
+- **Unfinished work has no real name.** Copies, archives and extractions are
+  made in a private hidden folder (`.mfe-work-…`), then moved into place.
+  Cleaning up removes only that folder. A crash can leave one behind; it's
+  safe to delete.
+- **Moving to another drive** deletes an original file only if it was copied
+  in full and hasn't changed since. Anything added or changed meanwhile
+  stays, and the app says so.
+- **Undo** acts only on the very item it made, never on something else that
+  has its name now, and never overwrites. It says what it left alone.
+- **Essential folders** (your home folder and its standard folders, other
+  accounts, system folders, whole drives) can't be trashed, deleted or moved.
+- **Deleting can't be redirected.** It works from open folders and refuses
+  links, so a program that swaps a folder for a link meanwhile gets nowhere.
+- **⌘⌫ while typing** clears the text. Holding Delete deletes once.
+- **A search result that's gone** leads nowhere, rather than to its folder.
+- **Quitting** during a copy asks first.
+
+## Misuse by other programs
+
+The app may see folders other programs can't, so it must not do things on
+their behalf:
+
+- **The rename journal**, which lets a cut-off batch rename be put back, is
+  encrypted and authenticated with the Keychain key. One made or changed by
+  another program is ignored. A real one can only give an item its old name
+  in the same folder, and only after you agree.
+- **Helper tools** (`ditto`, `zip`, `tar`) get a small fixed environment, so
+  variables given to the app can't make them run something else.
+- **The app checks its own signature** when it opens, and won't run if any
+  file in it was changed.
+- **Copies** don't follow a link put in a folder while it's being copied.
+
+**What no app can prevent.** A program running as you can already change or
+delete your files without this app, show a fake copy of it, or change the
+clipboard. And an ad hoc signature shows that a copy is undamaged, not who
+made it; only a Developer ID does that.
+
 ## Deleting
 
 - **Delete** moves items to the Trash, and you can undo it. It asks first for 20 or more items, or for several search results, since those can be anywhere on the Mac.
-- **Delete Permanently** (Shift+Delete) and **Empty Trash** ask first, and Return means Cancel.
+- **Delete Permanently** (Shift+Delete) and **Empty Trash** ask first, naming what goes, and Return means Cancel.
 - **Replace in the copy and move dialog:**
-  - It puts the new item in place before the old one goes to the Trash, so a failed copy never loses the old one.
+  - The old item goes to the Trash only once the new one is ready, and comes back if the new one can't take its place. If files are missing from the new copy, both are kept.
   - Undo brings the old one back.
   - It refuses to replace the item being moved, or a folder that contains it, even under another spelling of its path.
   - Keep Both is the default.

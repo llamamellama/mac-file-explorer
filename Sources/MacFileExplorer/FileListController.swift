@@ -1,4 +1,5 @@
 import AppKit
+import ExplorerCore
 import Quartz
 
 /// The file list: a native table for Details view, a collection view for
@@ -13,6 +14,20 @@ final class FileListController: NSObject {
     private let tableScroll = NSScrollView()
     private let collectionScroll = NSScrollView()
     private let emptyLabel = NSTextField(labelWithString: "")
+    /// Column view: the main table sits inside it, between side columns.
+    private let strip = ColumnStrip()
+    private var inColumns = false
+    private var tableEdges: [NSLayoutConstraint] = []
+    private var savedHeader: NSTableHeaderView?
+    /// The folder the drag in progress would go into, as last shown.
+    private var dropTarget: URL?
+    /// Cloud-only files the user agreed to download when Quick Look opened.
+    private var quickLookAllowed: Set<URL> = []
+    /// The Name column's width in Details, put back after Columns.
+    private var savedNameWidth: CGFloat?
+    /// The empty-folder message sits in the middle of the list: of the whole
+    /// area normally, of the current folder's column in Columns.
+    private var emptyCenter: NSLayoutConstraint?
 
     private(set) var data: ListData = .empty
     private var rowMap: [RowKind]?       // nil when there are no group headers
@@ -58,24 +73,115 @@ final class FileListController: NSObject {
         emptyLabel.alignment = .center
         emptyLabel.lineBreakMode = .byWordWrapping
         emptyLabel.maximumNumberOfLines = 4
-        for v in [tableScroll, collectionScroll, emptyLabel] as [NSView] {
+        for v in [tableScroll, collectionScroll, strip.scroll, emptyLabel] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(v)
         }
+        tableEdges = edges(of: tableScroll)
+        NSLayoutConstraint.activate(tableEdges + edges(of: strip.scroll))
+        strip.scroll.isHidden = true
+        strip.onPick = { [weak self] folder, select in
+            self?.model?.navigate(to: folder, select: select.map { [$0] } ?? [])
+        }
         NSLayoutConstraint.activate([
-            tableScroll.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            tableScroll.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            tableScroll.topAnchor.constraint(equalTo: container.topAnchor),
-            tableScroll.bottomAnchor.constraint(equalTo: container.bottomAnchor),
             collectionScroll.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             collectionScroll.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             collectionScroll.topAnchor.constraint(equalTo: container.topAnchor),
             collectionScroll.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-            emptyLabel.centerXAnchor.constraint(equalTo: container.centerXAnchor),
             emptyLabel.topAnchor.constraint(equalTo: container.topAnchor, constant: 60),
             emptyLabel.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor, multiplier: 0.8),
         ])
         collectionScroll.isHidden = true
+        centerEmptyLabel(on: container)
+    }
+
+    private func centerEmptyLabel(on v: NSView) {
+        emptyCenter?.isActive = false
+        emptyCenter = emptyLabel.centerXAnchor.constraint(equalTo: v.centerXAnchor)
+        emptyCenter?.isActive = true
+    }
+
+    private func edges(of v: NSView) -> [NSLayoutConstraint] {
+        [v.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+         v.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+         v.topAnchor.constraint(equalTo: container.topAnchor),
+         v.bottomAnchor.constraint(equalTo: container.bottomAnchor)]
+    }
+
+    #if DEBUG
+    /// What VoiceOver reads for each name in the list that's on screen.
+    func debugAccessibleNames() -> [String] {
+        guard usesTable else { return [] }
+        let rows = table.rows(in: table.visibleRect)
+        guard let col = table.tableColumns.firstIndex(where: { $0.identifier.rawValue == "name" }) else { return [] }
+        return (rows.location..<(rows.location + rows.length)).compactMap {
+            (table.view(atColumn: col, row: $0, makeIfNecessary: false) as? NSTableCellView)?.textField?.accessibilityLabel()
+        }
+    }
+
+    var debugFocus: String {
+        guard let fr = container.window?.firstResponder else { return "nothing" }
+        if fr === table { return "main list" }
+        return String(describing: type(of: fr))
+    }
+
+    var debugStrip: ColumnStrip { strip }
+    #endif
+
+    // MARK: - Column view
+
+    /// Moves the table into the column strip or back.
+    private func setColumns(_ on: Bool) {
+        guard on != inColumns else { return }
+        // Moving the table to another view takes the keyboard from it; give
+        // it back if the list had it.
+        let window = container.window
+        let fr = window?.firstResponder
+        let hadFocus = fr === table || fr === collection || fr === window || fr == nil
+        inColumns = on
+        if on {
+            savedNameWidth = table.tableColumns.first { $0.identifier.rawValue == "name" }?.width
+            NSLayoutConstraint.deactivate(tableEdges)
+            strip.attach(main: tableScroll)
+            strip.scroll.isHidden = false
+            savedHeader = table.headerView
+            table.headerView = nil
+            centerEmptyLabel(on: tableScroll)
+        } else {
+            centerEmptyLabel(on: container)
+            if let v = strip.detach() {
+                v.translatesAutoresizingMaskIntoConstraints = false
+                container.addSubview(v, positioned: .below, relativeTo: emptyLabel)
+                tableEdges = edges(of: v)
+                NSLayoutConstraint.activate(tableEdges)
+            }
+            strip.scroll.isHidden = true
+            if let h = savedHeader { table.headerView = h }
+            if let w = savedNameWidth, let col = table.tableColumns.first(where: { $0.identifier.rawValue == "name" }) {
+                col.width = w
+            }
+            // With the header back, the top of the list is above y = 0.
+            tableScroll.tile()
+            if table.numberOfRows > 0 {
+                let sel = table.selectedRowIndexes.first ?? 0
+                table.scrollRowToVisible(min(sel, table.numberOfRows - 1))
+            }
+        }
+        if hadFocus, let window { window.makeFirstResponder(usesTable || on ? table : collection) }
+    }
+
+    /// Refreshes the side columns after the folder or the selection changes.
+    /// `reload` when the list itself was reloaded, so they read their
+    /// folders again too.
+    private func updateStrip(reload: Bool) {
+        guard inColumns, let m = model else { return }
+        let sel = selectedItemIndexes
+        var folder: URL?
+        if sel.count == 1, let i = sel.first, i < data.count, data.item(i).isFolder { folder = data.item(i).url }
+        let arrangement = ColumnStrip.Arrangement(sort: m.sortKey, ascending: m.sortAscending,
+                                                  foldersFirst: UserDefaults.standard.bool(forKey: Pref.foldersFirst),
+                                                  showHidden: m.showHidden, showExtensions: showExtensions)
+        strip.update(current: m.currentFolder, selectedFolder: folder, arrangement: arrangement, reload: reload)
     }
 
     // MARK: - Setup
@@ -163,6 +269,7 @@ final class FileListController: NSObject {
             updateSortIndicator()
             table.reloadData()
             table.selectRowIndexes(tableRows(for: selection), byExtendingSelection: false)
+            updateStrip(reload: true)
         } else {
             configureLayout()
             collection.reloadData()
@@ -200,6 +307,7 @@ final class FileListController: NSObject {
             collection.selectionIndexPaths = indexPaths(for: selection)
         }
         suppressSelection = false
+        if inColumns { strip.refreshVisible() }
     }
 
     private func contextKeyForModel() -> String {
@@ -210,14 +318,18 @@ final class FileListController: NSObject {
     private func updateMode() {
         // Large result sets always use the table.
         let forceTable = data.isSearch && data.count > 5000
-        let wantTable = mode == .details || forceTable
+        // Search results aren't one folder, so they show as a list.
+        let columns = mode == .columns && !data.isSearch
+        let wantTable = mode == .details || forceTable || columns || (mode == .columns && data.isSearch)
+        setColumns(columns)
         if wantTable != usesTable {
             usesTable = wantTable
             tableScroll.isHidden = !wantTable
             collectionScroll.isHidden = wantTable
         }
         let responder = usesTable ? table as NSView : collection
-        if let w = container.window, let fr = w.firstResponder as? NSView, fr === table || fr === collection, fr !== responder {
+        if let w = container.window, let fr = w.firstResponder,
+           fr === table || fr === collection || fr === w, fr !== responder {
             w.makeFirstResponder(responder)
         }
     }
@@ -338,6 +450,10 @@ final class FileListController: NSObject {
         let scroll = usesTable ? tableScroll : collectionScroll
         scroll.contentView.scroll(to: .zero)
         scroll.reflectScrolledClipView(scroll.contentView)
+        // The table's header floats over the top of the clip view, so y = 0
+        // leaves the first row under it. Asking for the first row lets the
+        // table allow for the header.
+        if usesTable && table.numberOfRows > 0 { table.scrollRowToVisible(0) }
     }
 
     func focus() {
@@ -347,6 +463,7 @@ final class FileListController: NSObject {
     fileprivate func selectionChanged() {
         guard !suppressSelection, let m = model else { return }
         m.selectedRows = selectedItemIndexes
+        updateStrip(reload: false)
         QLPreviewPanel.sharedIfVisible?.reloadData()
     }
 
@@ -356,8 +473,12 @@ final class FileListController: NSObject {
         let hidden = Set(UserDefaults.standard.stringArray(forKey: Pref.hiddenColumns) ?? [])
         for col in table.tableColumns {
             let id = col.identifier.rawValue
-            if id == "name" { continue }
-            col.isHidden = id == "folder" ? !search : hidden.contains(id)
+            if id == "name" {
+                // In column view the name fills the column.
+                col.width = inColumns ? ColumnStrip.mainColumnWidth - 24 : max(col.width, 50)
+                continue
+            }
+            col.isHidden = inColumns || (id == "folder" ? !search : hidden.contains(id))
         }
     }
 
@@ -423,6 +544,8 @@ final class FileListController: NSObject {
             m.refresh()
             return true
         case 51, 117:  // Delete / Forward Delete
+            // One press, one delete: holding the key doesn't go on to more.
+            if event.isARepeat { return true }
             let urls = m.selectedURLs
             guard !urls.isEmpty else { return true }
             // Backspace while typing a name to jump to a file fixes the typing;
@@ -435,6 +558,18 @@ final class FileListController: NSObject {
             return true
         case 125 where flags.contains(.command):  // Cmd+Down: open
             m.openSelection()
+            return true
+        case 123 where inColumns && flags.intersection([.command, .option, .control, .shift]).isEmpty:  // Left: up a column
+            if let current = m.currentFolder, current.path != "/" {
+                m.navigate(to: current.deletingLastPathComponent(), select: [current])
+            }
+            return true
+        case 124 where inColumns && flags.intersection([.command, .option, .control, .shift]).isEmpty:  // Right: into a folder
+            // The rows are the old folder's until the new one has loaded.
+            let sel = selectedItemIndexes
+            if !m.isLoading, sel.count == 1, let i = sel.first, i < data.count, data.item(i).isFolder {
+                m.navigate(to: data.item(i).url)
+            }
             return true
         case 53:  // Escape
             AppModel.shared.clearCut()
@@ -449,8 +584,14 @@ final class FileListController: NSObject {
 
     // MARK: - Rename
 
+    /// One item: rename it in place. Several: open batch rename.
     func beginRenameSelection() {
-        guard let i = selectedItemIndexes.first, selectedItemIndexes.count == 1 else { return }
+        if selectedItemIndexes.count > 1 {
+            let items = selectedItemIndexes.filter { $0 < data.count }.map { data.item($0) }.filter { !$0.isMissing }
+            if !items.isEmpty { model?.batchRenameTarget = BatchRenameTarget(items: items) }
+            return
+        }
+        guard let i = selectedItemIndexes.first else { return }
         beginRename(row: i)
     }
 
@@ -541,6 +682,12 @@ final class FileListController: NSObject {
         if QLPreviewPanel.sharedPreviewPanelExists() && panel.isVisible {
             panel.orderOut(nil)
         } else {
+            // Previewing a file that's only in the cloud downloads it; ask first.
+            // The panel shows at most 500 items.
+            let shown = selectedItemIndexes.filter { $0 < data.count }.prefix(500)
+            let cloud = shown.map { data.item($0) }.filter(\.isCloudOnly)
+            if !cloud.isEmpty && !CloudFiles.confirmPreviewDownload(cloud.map(\.url), window: model?.window) { return }
+            quickLookAllowed = Set(cloud.map(\.url))
             panel.makeKeyAndOrderFront(nil)
         }
     }
@@ -632,12 +779,16 @@ extension FileListController: NSTableViewDataSource, NSTableViewDelegate {
             let cell = tableView.makeView(withIdentifier: NameCell.identifier, owner: nil) as? NameCell ?? NameCell()
             let name = item.displayName(showExtensions: showExtensions)
             let terms = data.isSearch ? (model?.highlightTerms ?? []) : []
-            cell.textField?.attributedStringValue = NameCell.text(
+            cell.textField?.attributedStringValue = NameCell.badged(NameCell.text(
                 name, bold: terms, wordStartsOnly: !(model?.searchOptions.matchInsideWords ?? false),
-                color: item.isMissing ? .tertiaryLabelColor : .labelColor)
+                color: item.isMissing ? .tertiaryLabelColor : .labelColor), cloudOnly: item.isCloudOnly, tags: item.tags)
+            cell.textField?.setAccessibilityLabel(NameCell.accessibleName(name, item: item))
             cell.imageView?.image = IconCache.icon(for: item)
             cell.alphaValue = isDimmed(item) ? 0.5 : 1
-            cell.toolTip = item.isMissing ? L("This item no longer exists.") : (data.isSearch ? item.name : nil)
+            var tip = item.isMissing ? L("This item no longer exists.")
+                : (item.isCloudOnly ? L("Only in the cloud. Opening it downloads it.") : (data.isSearch ? FileItem.visible(item.name) : nil))
+            if !item.tags.isEmpty { tip = [tip, TagUI.tagList(item.tags)].compactMap { $0 }.joined(separator: "\n") }
+            cell.toolTip = tip
             return cell
         }
         let cell = tableView.makeView(withIdentifier: TextCell.identifier, owner: nil) as? TextCell ?? TextCell()
@@ -657,7 +808,7 @@ extension FileListController: NSTableViewDataSource, NSTableViewDelegate {
         cell.textField?.stringValue = text
         cell.textField?.alignment = id == "size" ? .right : .left
         cell.textField?.textColor = item.isMissing ? .tertiaryLabelColor : .secondaryLabelColor
-        cell.toolTip = id == "folder" ? item.parent.path
+        cell.toolTip = id == "folder" ? FileItem.visible(item.parent.path)
             : (id == "size" && item.sizeIsPartial ? L("macOS hasn't let the app read all of this folder, so its full size is unknown. Allow Full Disk Access to see it.") : nil)
         return cell
     }
@@ -684,20 +835,22 @@ extension FileListController: NSTableViewDataSource, NSTableViewDelegate {
 
     func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int,
                    proposedDropOperation dropOperation: NSTableView.DropOperation) -> NSDragOperation {
+        dropTarget = nil
         if dropOperation == .on, let i = itemIndex(forTableRow: row), data.item(i).isFolder {
+            dropTarget = data.item(i).url
             return dragOperation(for: info, into: data.item(i).url)
         }
         guard let folder = model?.targetFolder else { return [] }
+        dropTarget = folder
         tableView.setDropRow(-1, dropOperation: .on)
         return dragOperation(for: info, into: folder)
     }
 
     func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int,
                    dropOperation: NSTableView.DropOperation) -> Bool {
-        if row >= 0, let i = itemIndex(forTableRow: row), data.item(i).isFolder {
-            return performDrop(info, into: data.item(i).url)
-        }
-        guard let folder = model?.targetFolder else { return false }
+        // Into the folder that was highlighted, even if the list has moved
+        // under it since.
+        guard let folder = dropTarget else { return false }
         return performDrop(info, into: folder)
     }
 }
@@ -746,19 +899,19 @@ extension FileListController: NSCollectionViewDataSource, NSCollectionViewDelega
                         proposedIndexPath: AutoreleasingUnsafeMutablePointer<NSIndexPath>,
                         dropOperation: UnsafeMutablePointer<NSCollectionView.DropOperation>) -> NSDragOperation {
         let path = proposedIndexPath.pointee as IndexPath
+        dropTarget = nil
         if dropOperation.pointee == .on, let i = itemIndex(for: path), data.item(i).isFolder {
+            dropTarget = data.item(i).url
             return dragOperation(for: draggingInfo, into: data.item(i).url)
         }
         guard let folder = model?.targetFolder else { return [] }
+        dropTarget = folder
         return dragOperation(for: draggingInfo, into: folder)
     }
 
     func collectionView(_ collectionView: NSCollectionView, acceptDrop draggingInfo: NSDraggingInfo,
                         indexPath: IndexPath, dropOperation: NSCollectionView.DropOperation) -> Bool {
-        if dropOperation == .on, let i = itemIndex(for: indexPath), data.item(i).isFolder {
-            return performDrop(draggingInfo, into: data.item(i).url)
-        }
-        guard let folder = model?.targetFolder else { return false }
+        guard let folder = dropTarget else { return false }
         return performDrop(draggingInfo, into: folder)
     }
 
@@ -847,8 +1000,15 @@ extension FileListController: @preconcurrency QLPreviewPanelDataSource, @preconc
     func previewPanel(_ panel: QLPreviewPanel!, previewItemAt index: Int) -> QLPreviewItem! {
         guard let m = model else { return nil }
         let rows = Array(m.selectedRows.prefix(500))
-        guard index < rows.count else { return nil }
-        return m.listData.url(rows[index]) as NSURL
+        guard index < rows.count, rows[index] < m.listData.count else { return nil }
+        // With the panel open, moving onto a file that's only in the cloud
+        // shows its name instead of downloading it; only files agreed to
+        // when the panel opened are downloaded.
+        let item = m.listData.item(rows[index])
+        if item.isCloudOnly && !quickLookAllowed.contains(item.url) {
+            return CloudPlaceholder(title: FileItem.visible(item.name) + " — " + L("This file is only in the cloud."))
+        }
+        return item.url as NSURL
     }
 
     func previewPanel(_ panel: QLPreviewPanel!, handle event: NSEvent!) -> Bool {
@@ -1004,6 +1164,37 @@ final class NameCell: NSTableCellView {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// What VoiceOver reads for a name: the name, its tags, and whether it's
+    /// only in the cloud (the dots and the cloud are pictures).
+    static func accessibleName(_ name: String, item: FileItem) -> String {
+        var parts = [name]
+        if !item.tags.isEmpty { parts.append(TagUI.tagList(item.tags)) }
+        if item.isCloudOnly { parts.append(L("Only in the cloud")) }
+        return parts.joined(separator: ", ")
+    }
+
+    /// The name with its tag dots and, for a file only in the cloud, a
+    /// cloud after it.
+    static func badged(_ text: NSAttributedString, cloudOnly: Bool, tags: [FinderTag]) -> NSAttributedString {
+        let symbol = cloudOnly ? NSImage(systemSymbolName: "icloud.and.arrow.down", accessibilityDescription: L("Only in the cloud")) : nil
+        guard symbol != nil || !tags.isEmpty else { return text }
+        let s = NSMutableAttributedString(attributedString: text)
+        TagUI.appendDots(tags, to: s, fontSize: NSFont.systemFontSize)
+        if let symbol {
+            let attachment = NSTextAttachment()
+            attachment.image = symbol.withSymbolConfiguration(.init(pointSize: NSFont.systemFontSize - 1, weight: .regular)
+                .applying(.init(paletteColors: [.secondaryLabelColor])))
+            s.append(NSAttributedString(string: " "))
+            s.append(NSAttributedString(attachment: attachment))
+        }
+        // Shorten long names in the middle, as for any name, so the marks
+        // stay in view and the row stays one line.
+        let style = NSMutableParagraphStyle()
+        style.lineBreakMode = .byTruncatingMiddle
+        s.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: s.length))
+        return s
+    }
+
     /// The name, with each search word in bold so it's clear why it matched.
     /// With `wordStartsOnly`, only places where a word starts are bold,
     /// following the same rules as the search.
@@ -1122,7 +1313,7 @@ final class FileIconItem: NSCollectionViewItem {
         case .list: return NSSize(width: 240, height: 22)
         case .tiles: return NSSize(width: 280, height: 66)
         case .content: return NSSize(width: max(availableWidth - 4, 300), height: 50)
-        case .details: return NSSize(width: 200, height: 22)
+        case .details, .columns: return NSSize(width: 200, height: 22)
         }
     }
 
@@ -1148,8 +1339,20 @@ final class FileIconItem: NSCollectionViewItem {
         self.mode = mode
         representedURL = item.url
         iconView.image = image
-        nameLabel.stringValue = item.displayName(showExtensions: showExtensions)
-        nameLabel.textColor = item.isMissing ? .tertiaryLabelColor : .labelColor
+        // Tag dots, and a cloud mark for files that are only in the cloud.
+        let label = NSMutableAttributedString(string: item.displayName(showExtensions: showExtensions) + (item.isCloudOnly ? " \u{2601}\u{FE0E}" : ""),
+                                              attributes: [.font: nameLabel.font ?? .systemFont(ofSize: NSFont.systemFontSize),
+                                                           .foregroundColor: item.isMissing ? NSColor.tertiaryLabelColor : .labelColor])
+        TagUI.appendDots(item.tags, to: label, fontSize: nameLabel.font?.pointSize ?? NSFont.systemFontSize)
+        // The text's own style wins over the label's, so it follows the new
+        // mode here (layoutForMode below sets the label for it too).
+        let iconGrid = [ViewMode.extraLarge, .large, .medium].contains(mode)
+        let style = NSMutableParagraphStyle()
+        style.alignment = iconGrid ? .center : .left
+        style.lineBreakMode = iconGrid ? .byWordWrapping : .byTruncatingMiddle
+        label.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: label.length))
+        nameLabel.attributedStringValue = label
+        nameLabel.setAccessibilityLabel(NameCell.accessibleName(item.displayName(showExtensions: showExtensions), item: item))
         switch mode {
         case .tiles:
             detailLabel.stringValue = item.kind
@@ -1157,11 +1360,11 @@ final class FileIconItem: NSCollectionViewItem {
         case .content:
             detailLabel.stringValue = item.isFolder ? L("Folder") : "\(item.kind) · \(Format.size(item.size))"
             extraLabel.stringValue = L("Modified %@", Format.date(item.modified))
-            view.toolTip = item.url.path
+            view.toolTip = FileItem.visible(item.url.path)
         default:
             detailLabel.stringValue = ""
             extraLabel.stringValue = ""
-            view.toolTip = item.name
+            view.toolTip = FileItem.visible(item.name)
         }
         view.alphaValue = dimmed ? 0.5 : 1
         view.needsLayout = true
@@ -1194,7 +1397,7 @@ final class FileIconItem: NSCollectionViewItem {
             nameLabel.frame = NSRect(x: 2, y: 2, width: b.width - 4, height: max(b.height - icon - 10, 16))
             detailLabel.isHidden = true
             extraLabel.isHidden = true
-        case .small, .list, .details:
+        case .small, .list, .details, .columns:
             iconView.frame = NSRect(x: 4, y: (b.height - 16) / 2, width: 16, height: 16)
             nameLabel.alignment = .left
             nameLabel.maximumNumberOfLines = 1
@@ -1246,4 +1449,13 @@ final class ActionMenuItem: NSMenuItem {
     required init(coder: NSCoder) { fatalError() }
 
     @objc private func fire() { handler() }
+}
+
+/// What Quick Look shows for a file that's only in the cloud: its name, and
+/// nothing that would download it.
+final class CloudPlaceholder: NSObject, QLPreviewItem {
+    let title: String
+    init(title: String) { self.title = title }
+    var previewItemURL: URL! { nil }
+    var previewItemTitle: String! { title }
 }

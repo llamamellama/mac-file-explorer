@@ -7,6 +7,7 @@ struct MacFileExplorerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     init() {
+        BundleCheck.requireIntact()
         // Before any window or menu exists, so macOS's own text (menus, file
         // kinds, dates) is in the app's language too.
         Loc.applyToSystem()
@@ -38,6 +39,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = true
         MainActor.assumeIsolated { AppModel.shared.start() }
+        // A different window in front changes which commands can be used.
+        NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { MenuRefresh.soon() }
+        }
+    }
+
+    /// Quitting stops copies. Ask first, then let each one clean up after
+    /// itself before the app goes.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        MainActor.assumeIsolated {
+            let center = AppModel.shared.operations
+            guard !center.jobs.isEmpty else { return .terminateNow }
+            let a = NSAlert()
+            a.messageText = L("Files are still being copied or moved.")
+            a.informativeText = L("Quitting stops this. What's finished stays, and nothing is removed from where it was.")
+            a.addButton(withTitle: L("Keep Going"))
+            a.addButton(withTitle: L("Stop and Quit"))
+            guard a.runModal() == .alertSecondButtonReturn else { return .terminateCancel }
+            center.cancelAll()
+            Task { @MainActor in
+                while !center.jobs.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+                NSApp.reply(toApplicationShouldTerminate: true)
+            }
+            return .terminateLater
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -49,6 +75,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The "+" button in the native tab bar.
     @objc func newWindowForTab(_ sender: Any?) {
         MainActor.assumeIsolated { TabCoordinator.openTab(path: nil, from: NSApp.keyWindow) }
+    }
+}
+
+/// SwiftUI updates the menu bar's items (whether each can be used) only when
+/// a menu opens. Until then a keyboard shortcut for an item that couldn't be
+/// used a moment ago, such as ⌘I before a window was in front or ⌘D before
+/// anything was selected, does nothing. This asks it to update them now, as
+/// opening a menu does, whenever what they depend on changes.
+@MainActor
+enum MenuRefresh {
+    private static var scheduled = false
+
+    static func soon() {
+        guard !scheduled else { return }
+        scheduled = true
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                scheduled = false
+                for item in NSApp.mainMenu?.items ?? [] {
+                    if let menu = item.submenu { menu.delegate?.menuNeedsUpdate?(menu) }
+                }
+            }
+        }
     }
 }
 
@@ -185,10 +234,32 @@ enum AppLinks {
 
 // MARK: - Menu bar
 
+/// ⌘⌫ clears a line of text while typing. As a menu shortcut it would reach
+/// Move to Trash instead, with the file being renamed selected.
+@MainActor
+enum TextEditing {
+    /// True if the command came from the keyboard while text was being
+    /// edited; the text gets it.
+    static func takesDelete() -> Bool {
+        // Not while a window is asking something, either.
+        if NSApp.keyWindow?.isSheet == true, !(NSApp.keyWindow?.firstResponder is NSTextView) { NSSound.beep(); return true }
+        guard let text = NSApp.keyWindow?.firstResponder as? NSTextView, text.isEditable,
+              NSApp.currentEvent?.type == .keyDown else { return false }
+        text.deleteToBeginningOfLine(nil)
+        return true
+    }
+}
+
 struct ExplorerCommands: Commands {
-    @FocusedValue(\.explorer) private var model
+    @FocusedValue(\.explorer) private var focused
+    /// The front window's model. The focused value can lag a moment behind
+    /// the window in front, as right after a sheet closes, so fall back to
+    /// the key window's.
+    private var model: ExplorerModel? { focused ?? AppModel.shared.explorer(for: NSApp.keyWindow) }
 
     var body: some Commands {
+        // Whenever what the commands depend on changes, this runs again.
+        let _ = MenuRefresh.soon()
         CommandGroup(after: .appInfo) {
             Button(L("Check for Updates…")) { AppLinks.checkForUpdates() }
         }
@@ -216,13 +287,29 @@ struct ExplorerCommands: Commands {
             Button(L("Properties")) { if let m = model { m.propertiesTarget = .init(urls: m.selectedURLs.isEmpty ? (m.currentFolder.map { [$0] } ?? []) : m.selectedURLs) } }
                 .keyboardShortcut("i")
                 .disabled(model == nil)
+            // The selection is read only when a tag is chosen: the menu bar
+            // rebuilds this often, and a big selection is slow to read. The
+            // right-click Tags menu shows which tags the items have.
+            Menu(L("Tags")) {
+                ForEach(TagUI.choices(for: [])) { tag in
+                    Button {
+                        if let m = model { TagUI.toggle(tag, items: m.selectedItems, model: m) }
+                    } label: {
+                        Label { Text(tag.name) } icon: { Image(nsImage: TagUI.swatch(tag)) }
+                    }
+                }
+                Divider()
+                Button(L("New Tag…")) { if let m = model { TagUI.askForNewTag(m.selectedItems, model: m) } }
+                Button(L("Remove All Tags")) { if let m = model { TagUI.change(m.selectedItems, model: m, .removeAll) } }
+            }
+            .disabled(model?.selectedRows.isEmpty ?? true)
             Divider()
             Button(L("Compress to ZIP File")) { if let m = model { FileActions.compress(m.selectedURLs, model: m) } }
                 .disabled(model?.selectedRows.isEmpty ?? true)
-            Button(L("Move to Trash")) { if let m = model { FileActions.trash(m.selectedURLs, model: m) } }
+            Button(L("Move to Trash")) { if !TextEditing.takesDelete(), let m = model { FileActions.trash(m.selectedURLs, model: m) } }
                 .keyboardShortcut(.delete, modifiers: .command)
                 .disabled(model?.selectedRows.isEmpty ?? true)
-            Button(L("Delete Permanently…")) { if let m = model { FileActions.deletePermanently(m.selectedURLs, model: m) } }
+            Button(L("Delete Permanently…")) { if !TextEditing.takesDelete(), let m = model { FileActions.deletePermanently(m.selectedURLs, model: m) } }
                 .keyboardShortcut(.delete, modifiers: [.command, .shift])
                 .disabled(model?.selectedRows.isEmpty ?? true)
             Divider()
@@ -239,9 +326,9 @@ struct ExplorerCommands: Commands {
                 .keyboardShortcut("a", modifiers: [.command, .option])
             Button(L("Invert Selection")) { model?.list?.invertSelection() }
                 .keyboardShortcut("i", modifiers: [.command, .shift])
-            Button(L("Rename")) { model?.list?.beginRenameSelection() }
+            Button((model?.selectedRows.count ?? 0) > 1 ? L("Rename Items…") : L("Rename")) { model?.list?.beginRenameSelection() }
                 .keyboardShortcut(.return, modifiers: [.command, .shift])
-                .disabled(model?.selectedRows.count != 1)
+                .disabled(model?.selectedRows.isEmpty ?? true)
             Divider()
             Button(L("Find")) { model?.focusSearch() }
                 .keyboardShortcut("f")
@@ -312,6 +399,9 @@ struct ExplorerCommands: Commands {
             Button(L("Applications")) { model?.navigate(to: URL(fileURLWithPath: "/Applications")) }
                 .keyboardShortcut("a", modifiers: [.command, .shift])
             Divider()
+            Button(MenuCommands.finderTitle) { model?.showJumpPalette() }
+                .keyboardShortcut("p", modifiers: [.command, .shift])
+                .disabled(model == nil)
             Button(L("Go to Folder… (Address Bar)")) { model?.addressEditing = true }
                 .keyboardShortcut("l")
             Button(L("Go to Folder…")) { model?.addressEditing = true }

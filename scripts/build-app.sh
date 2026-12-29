@@ -111,7 +111,8 @@ if [[ "$IDENTITY" != "-" ]] && ! grep -qF "Authority=$IDENTITY" <<<"$DETAILS"; t
     echo "The app wasn't signed by $IDENTITY; not using it."
     exit 1
 fi
-if strings -a "$APP_STAGE/Contents/MacOS/MacFileExplorer" | grep -q "/Users/"; then
+# (/Users/Shared is on every Mac; the app names it so it's never deleted.)
+if strings -a "$APP_STAGE/Contents/MacOS/MacFileExplorer" | grep "/Users/" | grep -qvx "/Users/Shared"; then
     echo "The binary still contains a /Users/ path; not using it."
     exit 1
 fi

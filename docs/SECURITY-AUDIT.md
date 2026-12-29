@@ -219,3 +219,12 @@ and re-checked.
 1. **Before anyone else installs it:** fix M1, M2, M3 and M7. Drop `mfe` from the app or stop it saving (M4), and delete this Mac's `index-cli-v3.bin`. Strip personal paths from the installer. Publish a checksum, or better, sign and notarize with your own Developer ID (H1).
 2. **Next:** M5 and M6, the stored-data Low items, the Process hang, and the five-minute rewrite.
 3. **Then:** the remaining Low and Info items, and the doc corrections.
+
+---
+
+# Audit before 1.3 — December 2026
+
+Independent reviews covered file safety, security and the new features. The
+serious problems they found are fixed in 1.3, so please update.
+[SECURITY.md](SECURITY.md) describes how the app protects your files, and what
+no app can prevent.

@@ -138,8 +138,9 @@ the place of Ctrl, and Option takes the place of Alt.
 | Details view | Native table: sort, resize, reorder; right-click the header to choose columns | Built |
 | Columns | Name, Date modified, Type, Size, Date created, Extension; Folder for search results | Built |
 | Icon views | Extra large, Large, Medium, Small, List, Tiles, Content | Built |
+| Column view (Finder) | Folders from Home (or the top of the drive) down to this one, side by side, each in the list's sort order, watched for changes, hidden and cut items dimmed; click a column to go there; ← and → move between columns. Search results show as a list | Built |
 | Thumbnails | Quick Look thumbnails in Medium icons and larger | Built |
-| View shortcuts | Cmd+1…8 (Cmd+Shift+3/4/5 are Mac screenshot keys) | Built |
+| View shortcuts | Cmd+1…8, Cmd+9 for Columns (Cmd+Shift+3/4/5 are Mac screenshot keys) | Built |
 | Icon size | Cmd+Plus / Cmd+Minus | Built |
 | Group by | None, Name, Type, Date modified, Size | Built |
 | Folders first | On by default, like Windows | Built |
@@ -156,6 +157,7 @@ the place of Ctrl, and Option takes the place of Alt.
 | Cut / Copy / Paste | Cmd+X / Cmd+C / Cmd+V. Real Cut for files (Finder has none). Works with Finder's clipboard | Built |
 | Copy as path | Cmd+Option+C. Paths that aren't plain are quoted for Terminal | Built |
 | Rename | F2, Cmd+Shift+Return or the menu. Selects the name without the extension. Tab and Shift+Tab save and rename the next or previous item. A name that's taken keeps the typed text for editing | Built |
+| Batch rename | F2 with several selected: rules in order (replace text or a pattern, change case, add text, number, new name and number, add a date, remove characters), a preview of every name, and no rename while any name is empty, has / or :, is too long (255 UTF-16 units), clashes, is taken or would start with a dot. Patterns use POSIX regular expressions, as `regex:` does, so none can freeze the window. Each item is renamed straight to its new name with an exclusive rename that never replaces anything; items inside a renamed folder go first; a cycle of swaps moves one item aside under a hidden name that keeps its old one. Any failure puts every name back, and anything that can't be is listed. An encrypted journal of each batch lets the next launch offer to put back one cut off by a crash. Runs off the main thread. One undo step; items moved or renamed since keep their names | Built |
 | Duplicate | Cmd+D and the context menu: "Name - Copy" next to the original | Built |
 | Delete | Delete key or Cmd+Delete moves to Trash (asks for 20+ items or several search results). Shift+Delete or Shift+Cmd+Delete deletes forever after a prompt | Built |
 | Undo / Redo | Cmd+Z / Shift+Cmd+Z for rename, move, copy, trash, new folder | Built |
@@ -168,6 +170,8 @@ the place of Ctrl, and Option takes the place of Alt.
 | Open, Open with, Open in Terminal | Context menu. Opening a program macOS won't check, or more than 15 items, asks first | Built |
 | Open file location | For search results | Built |
 | Pin to Quick access | Context menu and sidebar | Built |
+| Finder tags | Colored dots after names; Tags submenu (check, dash for some, New Tag…, Remove All Tags) in the context menu, and in File. Written to the item itself (a link's own tags, never its target's) with every tag's color kept, from what's on disk at that moment, off the main thread; one undo step; a sidebar section of tags in use (from Spotlight) | Built |
+| Cloud files | iCloud Drive and File Provider apps (OneDrive, Dropbox …): a cloud mark on files only in the cloud (SF_DATALESS, also through a symbolic link), Download Now (for a folder, every cloud-only file in it), Remove Download (only for files their service reports fully uploaded with no conflicts; for a folder, each file). Quick Look, copies and moves to another drive ask before downloading; thumbnails, the Preview pane and Properties' totals never download (a per-thread "don't materialize" I/O policy) | Built |
 | Create shortcut | Makes a Finder alias | Built |
 | Share | Native share menu | Built |
 | Properties | Cmd+I: kind, location, size, size on disk, contents, dates, owner, permissions, Locked and Hidden | Built |
@@ -185,7 +189,8 @@ the place of Ctrl, and Option takes the place of Alt.
 | Keeps itself up to date | macOS FSEvents; catches changes made while the app was closed | Built |
 | Starts fast | Index saved to disk and reloaded at launch | Built |
 | Filters | `ext:`, `kind:`, `size:`, `dm:`/`datemodified:`, `dc:`/`datecreated:`, `folder:`, `file:`, `in:` (quoted values allowed) | Built |
-| Filter menus | Kind, Date modified, Date created, Size menus that insert the filter for you | Built |
+| Filter menus | Kind, Date modified, Date created, Tag, Size menus that insert the filter for you | Built |
+| Tags | `tag:` (`;` for any of several, `-tag:` to leave out, `*` and `?` in names, a quoted name taken as it is). Spotlight lists the tagged files (asked asynchronously with a 10-second limit and the search's cancel; its answer kept for 5 seconds; a warning if it's incomplete; `\"` for a quote mark in a quoted name); the search marks them in a bitmap, so tags combine with every other word and filter | Built |
 | Operators | Words are AND; `OR` or `|`; `-word` or `NOT word`; `"exact phrase"`; parentheses group, and NOT applies to a whole group. Expanded to at most 64 AND groups | Built |
 | Patterns | `regex:` with POSIX extended syntax plus `\d \w \b`; no back-references, so no pattern can make search hang | Built |
 | Wildcards | `*` and `?` match the whole name, e.g. `*.pdf`, `IMG_????.jpg` | Built |
@@ -200,6 +205,7 @@ the place of Ctrl, and Option takes the place of Alt.
 | Saved searches | Save Search… puts it in the sidebar | Built |
 | Group by folder | Sort › Group by Folder: a header per folder, best match first; double-click a header to open it. Up to 50,000 results | Built |
 | Search from any app | A system hot key, ⌃⌥Space by default (Settings › General). Needs no Accessibility permission | Built |
+| Jump to folder or command | ⇧⌘P: folders from the index as you type (exact names, then names that start with it, shallower first), typed paths (`~/Pro`), and every menu-bar command with its shortcut, read from the menus themselves; `>` lists only commands | Built |
 
 ### Languages
 

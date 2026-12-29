@@ -1,4 +1,5 @@
 import AppKit
+import ExplorerCore
 import SwiftUI
 
 /// The Properties window (Windows: Alt+Enter; here ⌘I).
@@ -40,7 +41,7 @@ struct PropertiesView: View {
             Image(nsImage: urls.count == 1 ? IconCache.pathIcon(urls[0].path) : NSImage(named: NSImage.multipleDocumentsName)!)
                 .resizable().frame(width: 48, height: 48)
             VStack(alignment: .leading) {
-                Text(urls.count == 1 ? urls[0].lastPathComponent : "\(Format.items(urls.count))")
+                Text(urls.count == 1 ? FileItem.visible(urls[0].lastPathComponent) : "\(Format.items(urls.count))")
                     .font(.title3.bold())
                     .textSelection(.enabled)
                     .lineLimit(2)
@@ -56,9 +57,11 @@ struct PropertiesView: View {
                                                   .isDirectoryKey, .isPackageKey, .fileSizeKey, .totalFileAllocatedSizeKey])
         let attrs = (try? FileManager.default.attributesOfItem(atPath: url.path)) ?? [:]
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 8) {
-            row(L("Location"), (url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath)
+            row(L("Location"), FileItem.visible((url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath))
             row(L("Size"), sizeText)
             row(L("Size on disk"), Format.size(totals.allocated) + (totals.done ? "" : "…"))
+            let tags = FinderTags.read(path: url.path)
+            if !tags.isEmpty { row(L("Tags"), tags.map { FileItem.visible($0.name) }.joined(separator: ", ")) }
             if v?.isDirectory == true && v?.isPackage != true {
                 row(L("Contains"), L("%@, %@", Lp("%@ file", "%@ files", totals.files, Format.count(totals.files)),
                                       Lp("%@ folder", "%@ folders", totals.folders, Format.count(totals.folders))) + (totals.done ? "" : "…"))
@@ -97,7 +100,8 @@ struct PropertiesView: View {
     }
 
     private var sizeText: String {
-        (totals.bytes < 1024 ? Format.size(totals.bytes) : L("%@ (%@ bytes)", Format.size(totals.bytes), Format.count(Int(totals.bytes))))
+        (totals.cloudOnlyFolders > 0 ? "≥ " : "")
+            + (totals.bytes < 1024 ? Format.size(totals.bytes) : L("%@ (%@ bytes)", Format.size(totals.bytes), Format.count(Int(totals.bytes))))
             + (totals.done ? "" : "…")
     }
 
@@ -168,26 +172,44 @@ struct PropertiesView: View {
                     let rv = try? root.resourceValues(forKeys: Set(keys))
                     if rv?.isDirectory == true && rv?.isSymbolicLink != true {
                         if roots.count > 1 { t.folders += 1 }
-                        let e = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys, options: [],
-                                                               errorHandler: { _, _ in true })
-                        while let u = e?.nextObject() as? URL {
-                            if Task.isCancelled { cont.finish(); return }
-                            let v = try? u.resourceValues(forKeys: Set(keys))
-                            // Another drive mounted inside this folder isn't part of it.
-                            if v?.isVolume == true {
-                                e?.skipDescendants()
-                                continue
-                            }
-                            if v?.isDirectory == true && v?.isSymbolicLink != true { t.folders += 1 } else {
-                                t.files += 1
-                                t.bytes += Int64(v?.fileSize ?? 0)
-                            }
-                            t.allocated += Int64(v?.totalFileAllocatedSize ?? 0)
-                            if Date().timeIntervalSince(lastReport) > 0.2 {
-                                lastReport = Date()
-                                cont.yield(t)
-                            }
+                        var top = stat()
+                        if lstat(root.path, &top) == 0, Dataless.check(top) {
+                            t.cloudOnlyFolders += 1
+                            continue
                         }
+                        // Folders that are only in the cloud are counted, not
+                        // opened: opening one would fetch its listing.
+                        let stopped = Dataless.withoutDownloading { () -> Bool in
+                            let e = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys, options: [],
+                                                                   errorHandler: { _, _ in true })
+                            while let u = e?.nextObject() as? URL {
+                                if Task.isCancelled { return true }
+                                let v = try? u.resourceValues(forKeys: Set(keys))
+                                // Another drive mounted inside this folder isn't part of it.
+                                if v?.isVolume == true {
+                                    e?.skipDescendants()
+                                    continue
+                                }
+                                if v?.isDirectory == true && v?.isSymbolicLink != true {
+                                    t.folders += 1
+                                    var st = stat()
+                                    if lstat(u.path, &st) == 0, Dataless.check(st) {
+                                        t.cloudOnlyFolders += 1
+                                        e?.skipDescendants()
+                                    }
+                                } else {
+                                    t.files += 1
+                                    t.bytes += Int64(v?.fileSize ?? 0)
+                                }
+                                t.allocated += Int64(v?.totalFileAllocatedSize ?? 0)
+                                if Date().timeIntervalSince(lastReport) > 0.2 {
+                                    lastReport = Date()
+                                    cont.yield(t)
+                                }
+                            }
+                            return false
+                        }
+                        if stopped { cont.finish(); return }
                     } else {
                         t.files += 1
                         t.bytes += Int64(rv?.fileSize ?? 0)
@@ -205,6 +227,9 @@ struct PropertiesView: View {
 }
 
 struct FolderTotals: Sendable {
+    /// Folders inside that are only in the cloud, so their contents aren't
+    /// counted: the totals are at least this much.
+    var cloudOnlyFolders = 0
     var bytes: Int64 = 0
     var allocated: Int64 = 0
     var files = 0

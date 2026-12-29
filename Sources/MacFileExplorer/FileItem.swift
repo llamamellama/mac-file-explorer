@@ -44,8 +44,15 @@ struct FileItem: Identifiable, Hashable {
     let kind: String
     /// For search results: the file is gone from disk.
     var isMissing = false
+    /// Only in the cloud: opening, previewing or copying it downloads it.
+    var isCloudOnly = false
+    /// In iCloud Drive or a cloud service's folder (OneDrive, Dropbox …), so
+    /// its download can be removed.
+    var isInCloud = false
     /// An app, program or installer: opening it runs something.
     let runsCode: Bool
+    /// Its Finder tags, read from the item itself.
+    var tags: [FinderTag] = []
 
     var id: URL { url }
     var ext: String { url.pathExtension }
@@ -69,7 +76,28 @@ struct FileItem: Identifiable, Hashable {
     static let resourceKeys: [URLResourceKey] = [
         .isDirectoryKey, .isPackageKey, .isSymbolicLinkKey, .isAliasFileKey, .isHiddenKey,
         .fileSizeKey, .contentModificationDateKey, .creationDateKey, .localizedTypeDescriptionKey, .localizedNameKey,
+        .isUbiquitousItemKey,
     ]
+
+    /// A file the cloud service has stored only online ("dataless" on disk).
+    /// The flag is set by iCloud and every File Provider service alike.
+    /// A file whose contents are only in the cloud: the item itself, or for
+    /// a symbolic link, the file it points to (opening the link downloads
+    /// that). A folder in that state only lacks its listing, which comes in
+    /// small, so folders don't count.
+    static func isCloudOnly(_ path: String, _ st: stat) -> Bool {
+        if isDataless(st) { return true }
+        guard (st.st_mode & S_IFMT) == S_IFLNK else { return false }
+        var target = stat()
+        return stat(path, &target) == 0 && (target.st_mode & S_IFMT) != S_IFDIR && isDataless(target)
+    }
+
+    static func isDataless(_ st: stat) -> Bool { st.st_flags & 0x4000_0000 != 0 }  // SF_DATALESS
+
+    /// The folders cloud services keep their files in.
+    static let cloudRoots = [NSHomeDirectory() + "/Library/CloudStorage/", NSHomeDirectory() + "/Library/Mobile Documents/"]
+
+    static func inCloudFolder(_ path: String) -> Bool { cloudRoots.contains { path.hasPrefix($0) } }
 
     /// Builds an item from resource values (folder listings, Spotlight results).
     init(url: URL) {
@@ -93,6 +121,12 @@ struct FileItem: Identifiable, Hashable {
         kind = isSymlink ? L("%@ (symbolic link)", baseKind) : baseKind
         isMissing = v == nil
         runsCode = !isFolder && FileItem.runsCode(url)
+        var st = stat()
+        if lstat(url.path, &st) == 0 {
+            isCloudOnly = !isFolder && FileItem.isCloudOnly(url.path, st)
+            tags = FinderTags.read(path: url.path)
+        }
+        isInCloud = (v?.isUbiquitousItem ?? false) || FileItem.inCloudFolder(url.path)
     }
 
     /// Builds an item from the search index, refreshing it from disk with lstat.
@@ -120,6 +154,9 @@ struct FileItem: Identifiable, Hashable {
         let baseKind = isFolder ? L("Folder") : TypeCache.describe(ext: (entry.name as NSString).pathExtension, isPackage: isPackage)
         kind = isSymlink ? L("Symbolic link") : baseKind
         runsCode = !isFolder && !isMissing && FileItem.runsCode(url)
+        isCloudOnly = exists && !isFolder && FileItem.isCloudOnly(entry.path, st)
+        isInCloud = FileItem.inCloudFolder(entry.path)
+        if exists { tags = FinderTags.read(path: entry.path) }
     }
 
     static func displayName(_ url: URL) -> String {
@@ -135,7 +172,7 @@ struct FileItem: Identifiable, Hashable {
 // MARK: - View options
 
 enum ViewMode: String, CaseIterable, Identifiable {
-    case extraLarge, large, medium, small, list, details, tiles, content
+    case extraLarge, large, medium, small, list, details, tiles, content, columns
     var id: String { rawValue }
 
     var title: String {
@@ -148,6 +185,7 @@ enum ViewMode: String, CaseIterable, Identifiable {
         case .details: return L("Details")
         case .tiles: return L("Tiles")
         case .content: return L("Content")
+        case .columns: return L("Columns")
         }
     }
 
@@ -161,11 +199,18 @@ enum ViewMode: String, CaseIterable, Identifiable {
         case .details: return "list.bullet"
         case .tiles: return "rectangle.grid.2x2"
         case .content: return "list.bullet.rectangle"
+        case .columns: return "rectangle.split.3x1"
         }
     }
 
-    /// Cmd+1 … Cmd+8, in the same order as Windows' Ctrl+Shift+1 … 8.
-    var shortcut: Character { Character(String(ViewMode.allCases.firstIndex(of: self)! + 1)) }
+    /// Cmd+1 … Cmd+8, in the same order as Windows' Ctrl+Shift+1 … 8, then
+    /// Cmd+9 for Columns.
+    var shortcut: Character {
+        let n = (ViewMode.allCases.firstIndex(of: self) ?? 0) + 1
+        // Only nine digits: a tenth view needs a shortcut of its own.
+        assert(n <= 9, "No ⌘-digit left for \(self)")
+        return n <= 9 ? Character(String(n)) : "0"
+    }
 
     var iconSize: CGFloat {
         switch self {
@@ -173,7 +218,7 @@ enum ViewMode: String, CaseIterable, Identifiable {
         case .large: return 96
         case .medium: return 56
         case .small, .list: return 16
-        case .details: return 16
+        case .details, .columns: return 16
         case .tiles: return 48
         case .content: return 32
         }
@@ -184,7 +229,7 @@ enum ViewMode: String, CaseIterable, Identifiable {
     /// Cmd+Plus / Cmd+Minus step through the icon views.
     var larger: ViewMode? {
         switch self {
-        case .details, .list, .small: return .medium
+        case .details, .list, .small, .columns: return .medium
         case .medium: return .large
         case .large: return .extraLarge
         default: return nil
@@ -391,7 +436,9 @@ final class ThumbnailCache {
     ]
 
     func thumbnail(for item: FileItem, size: CGFloat, completion: @escaping (NSImage) -> Void) -> NSImage? {
-        guard !item.isFolder, !item.isMissing, ThumbnailCache.thumbnailExtensions.contains(item.ext.lowercased()) else { return nil }
+        // A file that's only in the cloud would be downloaded to draw it.
+        guard !item.isFolder, !item.isMissing, !item.isCloudOnly,
+              ThumbnailCache.thumbnailExtensions.contains(item.ext.lowercased()) else { return nil }
         let key = "\(item.url.path)#\(Int(size))#\(item.modified?.timeIntervalSince1970 ?? 0)" as NSString
         if let img = cache.object(forKey: key) { return img }
         guard !inFlight.contains(key as String) else { return nil }

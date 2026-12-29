@@ -77,13 +77,19 @@ final class ListData {
         switch source {
         case let .folder(items): return items[i].url
         case let .index(r):
+            // The item the row shows, not whatever its place in the index
+            // holds by now.
+            if let shown = cache[i] { return shown.url }
             let info = r.info(at: i)
             return URL(fileURLWithPath: info.path, isDirectory: info.isDirectory)
         case let .urls(urls): return urls[i]
         }
     }
 
-    func urls(_ rows: IndexSet) -> [URL] { rows.filter { $0 < count }.map { url($0) } }
+    /// The rows' items, without results that have been deleted since.
+    func urls(_ rows: IndexSet) -> [URL] {
+        rows.filter { $0 < count }.map { url($0) }.filter { $0.path != FileIndex.gonePath }
+    }
 
     func items(_ rows: IndexSet) -> [FileItem] { rows.filter { $0 < count }.map { item($0) } }
 
@@ -120,12 +126,7 @@ final class ListData {
 
     static func folder(_ items: [FileItem], sort: SortKey, ascending: Bool, foldersFirst: Bool,
                        groupBy: GroupBy) -> ListData {
-        var sorted = items.sorted { a, b in
-            if foldersFirst && a.isFolder != b.isFolder { return a.isFolder }
-            let r = compare(a, b, by: sort)
-            if r == .orderedSame { return a.sortName.localizedStandardCompare(b.sortName) == .orderedAscending }
-            return ascending ? r == .orderedAscending : r == .orderedDescending
-        }
+        var sorted = sortedItems(items, sort: sort, ascending: ascending, foldersFirst: foldersFirst)
         guard groupBy != .none else { return ListData(source: .folder(sorted)) }
 
         // Stable grouping: keep the sort order within each group.
@@ -144,7 +145,17 @@ final class ListData {
         return ListData(source: .folder(sorted), sections: sections)
     }
 
-    static func compare(_ a: FileItem, _ b: FileItem, by key: SortKey) -> ComparisonResult {
+    /// A folder's items in the list's order. Safe on any thread.
+    nonisolated static func sortedItems(_ items: [FileItem], sort: SortKey, ascending: Bool, foldersFirst: Bool) -> [FileItem] {
+        items.sorted { a, b in
+            if foldersFirst && a.isFolder != b.isFolder { return a.isFolder }
+            let r = compare(a, b, by: sort)
+            if r == .orderedSame { return a.sortName.localizedStandardCompare(b.sortName) == .orderedAscending }
+            return ascending ? r == .orderedAscending : r == .orderedDescending
+        }
+    }
+
+    nonisolated static func compare(_ a: FileItem, _ b: FileItem, by key: SortKey) -> ComparisonResult {
         func cmp<T: Comparable>(_ x: T, _ y: T) -> ComparisonResult { x < y ? .orderedAscending : (x > y ? .orderedDescending : .orderedSame) }
         switch key {
         case .name, .relevance: return a.sortName.localizedStandardCompare(b.sortName)

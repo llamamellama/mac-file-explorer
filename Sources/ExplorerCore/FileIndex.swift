@@ -241,10 +241,17 @@ public final class FileIndex: @unchecked Sendable {
         String(decoding: nameBytes(i), as: UTF8.self)
     }
 
+    /// The path of anything deleted: nothing can be inside /dev/null.
+    public static let gonePath = "/dev/null/deleted"
+
     func pathUnlocked(_ i: Int) -> String {
         var chain: [Int] = []
         var cur = i
         while cur >= 0 {
+            // A deleted entry's name has been cleared, so its path would come
+            // out as the folder it was in. Give one that can't exist, so
+            // nothing done with it can reach that folder.
+            if entries[cur].has(.deleted) { return FileIndex.gonePath }
             chain.append(cur)
             cur = Int(entries[cur].parent)
         }
